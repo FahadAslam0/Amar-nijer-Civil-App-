@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Column - Amar Nijer Civil App</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{--paper:#F5F0E8;--paper2:#FAF7F0;--white:#fff;--ink:#1C1917;--ink2:#57534E;--ink3:#A8A29E;--blue:#1E40AF;--red:#C2410C;--hl:#FEF08A;--wash:#DBEAFE}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:'IBM Plex Sans',system-ui,sans-serif;
+    background-image:radial-gradient(circle,#C5BFB0 1px,transparent 1px);background-size:20px 20px}
+  main{max-width:560px;margin:0 auto;padding:20px 14px 44px}
+  .sheet{background:var(--paper2);border:1.5px solid var(--ink);box-shadow:4px 4px 0 var(--ink);padding:18px 16px;position:relative}
+  .reg{position:absolute;font-family:'IBM Plex Mono',monospace;color:var(--ink3)}
+  .tl{top:6px;left:8px}.tr{top:6px;right:8px}.bl{bottom:6px;left:8px}.br{bottom:6px;right:8px}
+  .kicker{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.12em;color:var(--ink2)}
+  h1{font-size:26px;margin:6px 0 2px}
+  .sub{color:var(--ink2);font-size:14px;margin:0}
+  a.back{color:var(--blue);font-family:'IBM Plex Mono',monospace;font-size:12px;text-decoration:none}
+  h2{font-size:13px;letter-spacing:.12em;margin:24px 0 10px;border-bottom:1.5px solid var(--ink);padding-bottom:6px}
+  h2 .no{color:var(--blue);font-family:'IBM Plex Mono',monospace}
+  .diagram{background:var(--white);border:1.5px solid var(--ink);box-shadow:2px 2px 0 var(--ink);padding:8px}
+  svg{width:100%;height:auto;display:block}
+  .note{font-family:'Caveat',cursive;font-size:19px;color:var(--red)}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  label{display:block;font-size:12px;color:var(--ink2);letter-spacing:.04em}
+  label .unit{font-family:'IBM Plex Mono',monospace;color:var(--ink3)}
+  input,select{width:100%;margin-top:5px;padding:11px 10px;font-size:16px;
+    font-family:'IBM Plex Mono',monospace;color:var(--ink);background:var(--white);
+    border:1.5px solid var(--ink);border-radius:3px;min-height:48px}
+  input:focus,select:focus{outline:2px solid var(--blue);outline-offset:1px}
+  .faces{display:flex;gap:8px;flex-wrap:wrap}
+  .face{flex:1;min-height:48px;background:var(--white);border:1.5px solid var(--ink);border-radius:999px;
+    font-family:'IBM Plex Sans',sans-serif;font-size:14px;cursor:pointer;box-shadow:2px 2px 0 var(--ink)}
+  .face[aria-pressed="true"]{background:var(--wash);border-color:var(--blue);color:var(--blue);font-weight:600}
+  .check{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--ink);min-height:48px}
+  .check input{width:22px;height:22px;min-height:0;margin:0;accent-color:var(--blue)}
+  .results{background:var(--white);border:1.5px solid var(--ink);box-shadow:2px 2px 0 var(--ink);padding:14px}
+  .row{display:flex;justify-content:space-between;gap:14px;padding:7px 0;border-bottom:1px dashed #D6CFC0;font-size:14px}
+  .row:last-child{border-bottom:0}
+  .row .v{font-family:'IBM Plex Mono',monospace;font-weight:600;text-align:right;white-space:nowrap}
+  .row.total .v{background:var(--hl);padding:0 5px}
+  .steps{font-family:'IBM Plex Mono',monospace;font-size:12.5px;line-height:1.75;color:var(--ink2);
+    background:var(--white);border:1.5px dashed var(--ink3);padding:12px;white-space:pre-wrap}
+  footer{margin-top:18px;font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--ink3);letter-spacing:.06em}
+</style>
+</head>
+<body>
+<main>
+<div class="sheet">
+  <span class="reg tl">+</span><span class="reg tr">+</span><span class="reg bl">+</span><span class="reg br">+</span>
+  <a class="back" href="index.html">&#8592; HOME SHEET</a>
+  <div class="kicker" style="margin-top:10px">EL-02 · MEMBER CALCULATION · MOCKUP v0.1</div>
+  <h1>Column</h1>
+  <p class="sub">Section, concrete, steel and plaster from one set of dimensions.</p>
+
+  <h2><span class="no">01</span> &nbsp;SECTION A-A</h2>
+  <div class="diagram"><svg id="svg" viewBox="0 0 360 320" role="img" aria-label="Column section diagram"></svg></div>
+  <div class="note" id="barNote"></div>
+
+  <h2><span class="no">02</span> &nbsp;DIMENSIONS</h2>
+  <div class="grid">
+    <label>Width b <span class="unit">(inch)</span><input id="b" type="number" inputmode="decimal" value="12" min="1" step="0.5"></label>
+    <label>Depth d <span class="unit">(inch)</span><input id="d" type="number" inputmode="decimal" value="12" min="1" step="0.5"></label>
+    <label>Height <span class="unit">(ft)</span><input id="h" type="number" inputmode="decimal" value="10" min="0.1" step="0.5"></label>
+    <label>Number of columns <span class="unit">(Nos)</span><input id="nos" type="number" inputmode="numeric" value="1" min="1" step="1"></label>
+    <label>Clear cover <span class="unit">(inch)</span><input id="cover" type="number" inputmode="decimal" value="1.5" min="0" step="0.25"></label>
+    <label>Concrete ratio
+      <select id="ratio">
+        <option value="1,1.5,3">1 : 1.5 : 3</option>
+        <option value="1,2,4" selected>1 : 2 : 4</option>
+        <option value="1,3,6">1 : 3 : 6</option>
+        <option value="1,4,8">1 : 4 : 8</option>
+      </select>
+    </label>
+  </div>
+
+  <h2><span class="no">03</span> &nbsp;REINFORCEMENT (FROM DRAWING)</h2>
+  <div class="grid">
+    <label>Main bar dia <span class="unit">(mm)</span><input id="mainDia" type="number" inputmode="numeric" value="16" min="6" step="1"></label>
+    <label>Main bars <span class="unit">(Nos)</span><input id="mainNos" type="number" inputmode="numeric" value="4" min="4" step="1"></label>
+    <label>Tie dia <span class="unit">(mm)</span><input id="tieDia" type="number" inputmode="numeric" value="8" min="6" step="1"></label>
+    <label>Tie spacing <span class="unit">(inch c/c)</span><input id="tieSp" type="number" inputmode="decimal" value="6" min="1" step="0.5"></label>
+  </div>
+  <label class="check"><input id="lap" type="checkbox"> Add lap length 50d to main bars</label>
+
+  <h2><span class="no">04</span> &nbsp;PLASTER FACES</h2>
+  <div class="faces" id="faces">
+    <button class="face" data-face="top" aria-pressed="true">Top</button>
+    <button class="face" data-face="right" aria-pressed="true">Right</button>
+    <button class="face" data-face="bottom" aria-pressed="true">Bottom</button>
+    <button class="face" data-face="left" aria-pressed="true">Left</button>
+  </div>
+  <div class="grid" style="margin-top:12px">
+    <label>Plaster thickness <span class="unit">(mm)</span><input id="plT" type="number" inputmode="decimal" value="12" min="1" step="1"></label>
+    <label>Plaster ratio
+      <select id="plRatio">
+        <option value="1,4" selected>1 : 4</option>
+        <option value="1,6">1 : 6</option>
+      </select>
+    </label>
+    <label>Wastage <span class="unit">(%, manual)</span><input id="wastage" type="number" inputmode="decimal" value="0" min="0" step="1"></label>
+  </div>
+
+  <h2><span class="no">05</span> &nbsp;RESULTS</h2>
+  <div class="results" id="results"></div>
+
+  <h2><span class="no">06</span> &nbsp;FORMULA STEPS</h2>
+  <div class="steps" id="steps"></div>
+
+  <footer>DRAWING NO. ANCA-EL02 · SCALE: NTS · ESTIMATION ONLY, NOT DESIGN</footer>
+</div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const faces = {top:true, right:true, bottom:true, left:true};
+document.querySelectorAll('.face').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    const f=btn.dataset.face; faces[f]=!faces[f];
+    btn.setAttribute('aria-pressed', faces[f]); calc();
+  });
+});
+document.querySelectorAll('input,select').forEach(el=>el.addEventListener('input',calc));
+const fmt=(n,d=2)=>Number(n).toLocaleString('en-IN',{minimumFractionDigits:d,maximumFractionDigits:d});
+
+function barPositions(n,x,y,w,h){
+  // distribute bars around the tie perimeter, corners first
+  const pts=[]; if(n<=4){return [[x,y],[x+w,y],[x+w,y+h],[x,y+h]].slice(0,n);}
+  const per=2*(w+h);
+  for(let i=0;i<n;i++){
+    let s=per*i/n;
+    if(s<w) pts.push([x+s,y]);
+    else if(s<w+h) pts.push([x+w,y+(s-w)]);
+    else if(s<2*w+h) pts.push([x+w-(s-w-h),y+h]);
+    else pts.push([x,y+h-(s-2*w-h)]);
+  }
+  return pts;
+}
+
+function calc(){
+  const b=+$('b').value||0, d=+$('d').value||0, h=+$('h').value||0,
+        nos=Math.max(1,Math.round(+$('nos').value||1)), cover=+$('cover').value||0,
+        mainDia=+$('mainDia').value||0, mainNos=Math.max(4,Math.round(+$('mainNos').value||4)),
+        tieDia=+$('tieDia').value||0, tieSp=+$('tieSp').value||6,
+        lap=$('lap').checked, wastage=+$('wastage').value||0,
+        plT=+$('plT').value||12;
+  const [rc,rs,ra]=$('ratio').value.split(',').map(Number);
+  const [pc,ps]=$('plRatio').value.split(',').map(Number);
+  const wMul=1+wastage/100;
+
+  // concrete
+  const concOne=(b/12)*(d/12)*h, conc=concOne*nos;
+  const dry=conc*1.54, parts=rc+rs+ra;
+  const cemBags=dry*rc/parts/1.25*wMul, sand=dry*rs/parts*wMul, agg=dry*ra/parts*wMul;
+
+  // steel
+  const lapFt=lap?50*mainDia/304.8:0;
+  const mainLenFt=(h+lapFt)*mainNos*nos;
+  const mainKg=mainDia*mainDia/162*mainLenFt*0.3048*wMul;
+  const tieLenFt=2*((b-2*cover)+(d-2*cover))/12 + 2*10*tieDia/304.8;
+  const tieCount=(Math.ceil(h*12/tieSp)+1)*nos;
+  const tieKg=tieDia*tieDia/162*tieLenFt*tieCount*0.3048*wMul;
+
+  // plaster
+  const faceWidth=(faces.top?b:0)+(faces.bottom?b:0)+(faces.left?d:0)+(faces.right?d:0);
+  const plArea=faceWidth/12*h*nos;
+  const plWet=plArea*(plT/304.8), plDry=plWet*1.33;
+  const plCem=plDry*pc/(pc+ps)/1.25*wMul, plSand=plDry*ps/(pc+ps)*wMul;
+
+  draw(b,d,cover,mainDia,mainNos,tieDia);
+  $('barNote').textContent = mainNos+'-'+mainDia+' main, '+tieDia+' ties @ '+tieSp+'" c/c';
+  $('results').innerHTML = `
+    <div class="row"><span>Concrete, per column</span><span class="v">${fmt(concOne)} cft</span></div>
+    <div class="row total"><span>Concrete, ${nos} Nos</span><span class="v">${fmt(conc)} cft (${fmt(conc*0.0283168,3)} m3)</span></div>
+    <div class="row"><span>Cement</span><span class="v">${fmt(cemBags)} bags</span></div>
+    <div class="row"><span>Sand</span><span class="v">${fmt(sand)} cft</span></div>
+    <div class="row"><span>Aggregate</span><span class="v">${fmt(agg)} cft</span></div>
+    <div class="row"><span>Main steel</span><span class="v">${fmt(mainKg)} kg</span></div>
+    <div class="row"><span>Ties (${tieCount} Nos)</span><span class="v">${fmt(tieKg)} kg</span></div>
+    <div class="row total"><span>Total steel</span><span class="v">${fmt(mainKg+tieKg)} kg</span></div>
+    <div class="row"><span>Plaster area</span><span class="v">${fmt(plArea)} sft</span></div>
+    <div class="row"><span>Plaster cement / sand</span><span class="v">${fmt(plCem)} bags / ${fmt(plSand)} cft</span></div>`;
+  $('steps').textContent =
+`Concrete = (${b}/12) x (${d}/12) x ${h} x ${nos} = ${fmt(conc)} cft
+Dry volume = ${fmt(conc)} x 1.54 = ${fmt(dry)} cft, ratio ${rc}:${rs}:${ra}
+Cement = ${fmt(dry)} x ${rc}/${parts} / 1.25 = ${fmt(cemBags/wMul)} bags
+Main steel = ${mainNos} bars x ${fmt(h+lapFt)} ft x ${nos} Nos
+  weight = ${mainDia}^2/162 x ${fmt(mainLenFt*0.3048)} m = ${fmt(mainKg/wMul)} kg
+Tie length = 2[(${b}-2x${cover})+(${d}-2x${cover})]/12 + hooks = ${fmt(tieLenFt)} ft
+Tie count = ceil(${h}x12/${tieSp}) + 1 = ${tieCount/nos} per column
+Plaster area = ${faceWidth}" faces /12 x ${h} ft x ${nos} = ${fmt(plArea)} sft
+Wastage ${wastage}% applied to materials${wastage?'':' (none)'}.`;
+}
+
+function draw(b,d,cover,mainDia,mainNos,tieDia){
+  const W=360,H=320,pad=58;
+  const scale=Math.min((W-2*pad)/Math.max(b,1),(H-2*pad)/Math.max(d,1));
+  const w=b*scale, h=d*scale, x=(W-w)/2, y=(H-h)/2;
+  const c=cover*scale, inset=c+Math.max(3,tieDia*scale/25.4);
+  const bars=barPositions(mainNos,x+inset,y+inset,w-2*inset,h-2*inset);
+  const barR=Math.max(3.5,mainDia*scale/25.4/2);
+  const faceLine=(on,x1,y1,x2,y2)=>on?`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#1E40AF" stroke-width="5" opacity="0.55"/>`:'';
+  $('svg').innerHTML=`
+  <defs><pattern id="hatch" width="7" height="7" patternTransform="rotate(45)" patternUnits="userSpaceOnUse">
+    <line x1="0" y1="0" x2="0" y2="7" stroke="#D6CFC0" stroke-width="1"/></pattern></defs>
+  <rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#hatch)" stroke="#1C1917" stroke-width="2"/>
+  ${faceLine(faces.top,x,y,x+w,y)}${faceLine(faces.bottom,x,y+h,x+w,y+h)}
+  ${faceLine(faces.left,x,y,x,y+h)}${faceLine(faces.right,x+w,y,x+w,y+h)}
+  <rect x="${x+c}" y="${y+c}" width="${w-2*c}" height="${h-2*c}" fill="none" stroke="#57534E" stroke-width="1.6"/>
+  ${bars.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="${barR}" fill="#1C1917"/>`).join('')}
+  <g stroke="#C2410C" stroke-width="1.2">
+    <line x1="${x}" y1="${y-26}" x2="${x+w}" y2="${y-26}"/>
+    <line x1="${x}" y1="${y-32}" x2="${x}" y2="${y-6}"/><line x1="${x+w}" y1="${y-32}" x2="${x+w}" y2="${y-6}"/>
+    <path d="M${x} ${y-26} l8 -3 v6 z" fill="#C2410C"/><path d="M${x+w} ${y-26} l-8 -3 v6 z" fill="#C2410C"/>
+    <line x1="${x+w+26}" y1="${y}" x2="${x+w+26}" y2="${y+h}"/>
+    <line x1="${x+w+6}" y1="${y}" x2="${x+w+32}" y2="${y}"/><line x1="${x+w+6}" y1="${y+h}" x2="${x+w+32}" y2="${y+h}"/>
+    <path d="M${x+w+26} ${y} l-3 8 h6 z" fill="#C2410C"/><path d="M${x+w+26} ${y+h} l-3 -8 h6 z" fill="#C2410C"/>
+  </g>
+  <text x="${W/2}" y="${y-34}" text-anchor="middle" font-family="IBM Plex Mono" font-size="13" fill="#C2410C">${b}" (${Math.round(b*25.4)} mm)</text>
+  <text x="${x+w+40}" y="${H/2}" text-anchor="middle" font-family="IBM Plex Mono" font-size="13" fill="#C2410C" transform="rotate(90 ${x+w+40} ${H/2})">${d}" (${Math.round(d*25.4)} mm)</text>
+  <text x="${x+6}" y="${y+h+22}" font-family="Caveat" font-size="18" fill="#57534E">cover ${cover}"</text>`;
+}
+calc();
+</script>
+</body>
+</html>
