@@ -58,6 +58,7 @@
   .rowhead .name{font-size:17px;font-weight:600}
   .rowhead .name a{color:var(--ink);text-decoration:none;border-bottom:1.5px dotted var(--blue)}
   .why{font-size:13.5px;color:var(--ink2);line-height:1.55;margin:5px 0 0}
+  .basis{font-family:'IBM Plex Mono',monospace;font-size:11.5px;color:var(--blue);line-height:1.6;margin:6px 0 0}
   .rowhead .check{margin-left:auto;min-height:0;padding-top:2px}
   .inputs{margin-top:11px}
   .results{background:var(--white);border:1.5px solid var(--ink);box-shadow:2px 2px 0 var(--ink);padding:14px}
@@ -111,9 +112,11 @@
   <div id="dampWarn"></div>
 
   <h2><span class="no">02</span> &nbsp;MATERIAL SEQUENCE, IN WORK ORDER</h2>
-  <p class="sub">Every coverage, coats and rate is editable. Rates are reference
-  prices from the database research; brands in the same tier usually vary
-  only about 5 to 10%.</p>
+  <p class="sub">Every coverage, coats and rate is editable. Coverage defaults
+  are manufacturer datasheet midpoints from Bangladeshi brand catalogs, and
+  each row shows its basis: reference product, pack price and coverage range.
+  Rates are <b>material cost only, no labour/application</b>. Brands in the
+  same tier usually vary only about 5 to 10%.</p>
   <div id="sequence"></div>
 
   <h2><span class="no">03</span> &nbsp;ACCESSORIES</h2>
@@ -210,24 +213,32 @@ function renderQuestions(){
                 or negligible), shown so the work order is complete.
    rate null  : price not in database, user types their own rate. */
 const PAINT_SPEC={
- economy:    {name:'Plastic Paint (economy)', cov:100, rate:2.43,
-   why:'Water-based economy paint. Matt finish, easy to apply.'},
- standard:   {name:'Standard Emulsion', cov:100, rate:2.91,
-   why:'Washable smooth finish. Reference rate: Berger Easy Clean class.'},
- luxury:     {name:'Luxury Emulsion', cov:120, rate:4.45,
-   why:'Silk sheen, richest look. Reference rate: Berger Luxury Silk class.'},
- weathercoat:{name:'Weathercoat', cov:90, rate:2.73,
-   why:'Exterior paint made to face sun and rain.'},
+ economy:    {name:'Plastic Paint (economy)', cov:140, rate:2.43,
+   why:'Water-based economy paint. Matt finish, easy to apply.',
+   basis:'Basis: Berger Robbialac Acrylic Plastic, \u09f31,240/3.64L retailer (Sindabad, checked 19 Dec 2026); datasheet coverage 130-150 sft/L/coat, midpoint used.'},
+ standard:   {name:'Standard Emulsion', cov:152.50, rate:2.91,
+   why:'Washable smooth finish, good for most rooms.',
+   basis:'Basis: Berger Easy Clean, \u09f38,000/18L retailer 2024 (stale, verify current price); datasheet coverage 140-165 sft/L/coat, midpoint used.'},
+ luxury:     {name:'Luxury Emulsion', cov:155, rate:4.45,
+   why:'Silk sheen, richest look, most washable.',
+   basis:'Basis: Berger Luxury Silk, \u09f32,510/3.64L retailer (out of stock when checked 19 Dec 2026); datasheet coverage 150-160 sft/L/coat, midpoint used.'},
+ weathercoat:{name:'Weathercoat', cov:152.50, rate:2.73,
+   why:'Exterior paint made to face sun and rain.',
+   basis:'Basis: Berger WeatherCoat Smooth, \u09f37,500/18L retailer 2024 (stale, verify current price); datasheet coverage 140-165 sft/L/coat, midpoint used.'},
  elastomeric:{name:'Elastomeric Waterproof Paint', cov:45, rate:null,
    why:'Stretchy waterproof coating. Seals hairline cracks on outer walls.'},
- distemper:  {name:'Distemper', cov:80, rate:1.12,
-   why:'Cheapest coating, powdery matt. Acceptable on ceilings.'},
- plastic:    {name:'Plastic / Emulsion Paint', cov:100, rate:2.43,
-   why:'Smoother and longer lasting than distemper.'},
- gloss:      {name:'Synthetic Enamel, Gloss', cov:120, rate:3.10,
-   why:'Oil-based shiny paint for wood and metal.'},
- satin:      {name:'Synthetic Enamel, Satin', cov:120, rate:3.10,
-   why:'Oil-based soft-sheen paint for wood and metal.'}
+ distemper:  {name:'Distemper', cov:125, rate:1.12,
+   why:'Cheapest coating, powdery matt. Acceptable on ceilings.',
+   basis:'Basis: Berger Robbialac SPD distemper, \u09f32,500/18L retailer 2024 (stale, verify current price); datasheet coverage 115-135 sft/L/coat, midpoint used.'},
+ plastic:    {name:'Plastic / Emulsion Paint', cov:140, rate:2.43,
+   why:'Smoother and longer lasting than distemper.',
+   basis:'Basis: Berger Robbialac Acrylic Plastic, \u09f31,240/3.64L retailer (Sindabad, checked 19 Dec 2026); datasheet coverage 130-150 sft/L/coat, midpoint used.'},
+ gloss:      {name:'Synthetic Enamel, Gloss', cov:147.50, rate:3.10,
+   why:'Oil-based shiny paint for wood and metal.',
+   basis:'Basis: Berger Robbialac Synthetic Enamel, about \u09f31,595-1,710/3.64L retailer (Sindabad, checked 19 Dec 2026, shade-dependent); datasheet coverage 135-160 sft/L/coat, midpoint used.'},
+ satin:      {name:'Synthetic Enamel, Satin', cov:147.50, rate:3.10,
+   why:'Oil-based soft-sheen paint for wood and metal.',
+   basis:'Basis: Berger Robbialac Synthetic Enamel class, about \u09f31,595-1,710/3.64L retailer (Sindabad, checked 19 Dec 2026); datasheet coverage 135-160 sft/L/coat, midpoint used.'}
 };
 function sequenceFor(){
   const s=state.surface,c=state.condition,p=PAINT_SPEC[state.finish];
@@ -238,22 +249,25 @@ function sequenceFor(){
   const sandNote={kind:'note',name:'Sandpaper (after putty)',
     why:'Rub the dried putty smooth so the primer sits flat. Quantity counted under Accessories.',
     on:true};
-  const putty={kind:'coat',name:'Wall Putty',unit:'kg',cov:12,coats:2,rate:2.02,
+  const putty={kind:'coat',name:'Wall Putty',unit:'kg',cov:42.50,coats:2,rate:2.02,
     why:'Fills pores and small undulations. This is what makes the wall feel smooth.',
+    basis:'Basis: Berger Robbialac Wall Putty, \u09f32,148/25kg retailer (Sindabad, checked 19 Dec 2026); datasheet coverage 35-50 sft/kg/coat, midpoint used. Yes, 1 kg really covers about 35-50 sft in one coat; putty is a thin skim, not a thick layer.',
     on:c==='new'||c==='damp'};
-  const primer={kind:'coat',name:'Primer / Sealer',unit:'L',cov:120,coats:1,rate:null,
+  const primer={kind:'coat',name:'Primer / Sealer',unit:'L',cov:165,coats:1,rate:null,
     why:'Seals the putty and gives paint a uniform base, so colour looks even and paint lasts.',
+    basis:'Basis: typical published primer/sealer coverage 130-200 sft/L/coat in BD brand catalogs, midpoint 165 used. No pack price found in research, so rate is left empty for your local price.',
     on:c!=='repaint'};
   const paint={kind:'coat',name:p.name,unit:'L',cov:p.cov,coats:2,rate:p.rate,
-    why:p.why,on:true};
+    why:p.why,basis:p.basis,on:true};
   if(isWM()){
     rows.push({kind:'note',name:'Sandpaper (surface prep)',
       why:'Sand smooth and remove rust or loose old paint. Quantity counted under Accessories.',on:true});
     rows.push({kind:'coat',
       name:s==='wood'?'Wood Primer':'Metal Primer (red oxide)',unit:'L',
-      cov:120,coats:1,rate:null,
+      cov:165,coats:1,rate:null,
       why:s==='wood'?'Seals bare wood so enamel does not soak in unevenly.'
                     :'Anti-rust base coat. Never put enamel on bare metal directly.',
+      basis:'Basis: typical published primer coverage 130-200 sft/L/coat in BD brand catalogs, midpoint 165 used. No pack price found in research, rate left empty.',
       on:c==='new'});
     rows.push({kind:'note',name:'Dent Putty (filling)',
       why:'Fill dents, nail holes and joints after primer, then sand smooth. Small quantity, bought as needed.',on:true});
@@ -276,7 +290,7 @@ function buildSequence(){
   $('sequence').innerHTML=rows.map((r,i)=>{
     const head=`<div class="rowhead"><span class="step">STEP ${i+1}</span>
       <div><span class="name"><a href="materials.html">${r.name}</a></span>
-      <p class="why">${r.why}</p></div>
+      <p class="why">${r.why}</p>${r.basis?`<p class="basis">${r.basis}</p>`:''}</div>
       <label class="check"><input type="checkbox" class="row-on" ${r.on?'checked':''}></label></div>`;
     if(r.kind==='note')return `<div class="rowcard" data-kind="note" data-name="${r.name}">${head}
       <div class="secres"><b>Step only</b> - no separate material cost in this estimate.</div></div>`;
@@ -286,7 +300,7 @@ function buildSequence(){
           <input class="row-cov" type="number" inputmode="decimal" value="${r.cov}" min="0.01" step="1"></label>
         <label>Coats <span class="unit">(Nos)</span>
           <input class="row-coats" type="number" inputmode="numeric" value="${r.coats}" min="0" step="1"></label>
-        <label>Rate <span class="unit">(taka/sft/coat)</span>
+        <label>Material rate <span class="unit">(\u09f3/sft/coat, material only, no labour)</span>
           <input class="row-rate" type="number" inputmode="decimal"
             value="${r.rate===null?'':r.rate}" min="0" step="0.01"
             placeholder="add your rate"></label>
@@ -410,9 +424,10 @@ Ladder excluded: equipment, borrow or buy separately, not in per-sft rate.`;
  <div class="row total"><span>Cost per sft</span><span class="v">${taka(perSft)} / sft</span></div>
  <div class="row"><span>Brand variation band (about +/-10%)</span>
    <span class="v">${taka(total*0.9)} to ${taka(total*1.1)}</span></div>`;
-  $('summaryNote').textContent=unknownRows.length?
-`Total excludes ${unknownRows.join(', ')}: price not in database yet, add your rate in that row and it joins the total.`:
-'All rows priced. Brand to brand in the same tier, expect roughly 5 to 10% variation.';
+  $('summaryNote').textContent=(unknownRows.length?
+`Total excludes ${unknownRows.join(', ')}: price not in database yet, add your rate in that row and it joins the total. `:
+'All rows priced. Brand to brand in the same tier, expect roughly 5 to 10% variation. ')
++'Labour/application cost is NOT included: rates are material only. Add painter labour separately.';
 }
 $('applyHelper').addEventListener('click',()=>{
   const len=+$('hLen').value||0,ht=+$('hHt').value||0,

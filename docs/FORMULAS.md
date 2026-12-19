@@ -202,9 +202,11 @@ One element screen with type/shape chips, shared engine:
 ## Finishing, area-based (19 Dec 2026)
 
 Finishing is estimated by area in sft, not per element.
-- Paint: qty = area x coats / coverage. Defaults editable:
-  putty 12 sft/kg/coat x2, primer 120 sft/L/coat x1,
-  paint 100 sft/L/coat x2.
+- Paint: qty = area x coats / coverage. Coverage defaults are
+  manufacturer datasheet midpoints from BD brand catalogs
+  (docs/research/paint-brands-bd.md), editable; earlier generic
+  defaults (putty 12, emulsion 100, primer 120) were wrong and
+  replaced 19 Dec 2026.
 - Paint guided wizard (mockup/paint.html, FN-01): four questions
   (surface: interior/exterior/ceiling/wood/metal; condition:
   new plaster / repaint / damp, or new bare / old painted for
@@ -213,19 +215,30 @@ Finishing is estimated by area in sft, not per element.
   generates the material sequence in work order; each row has
   editable coverage, coats and rate, a blue calculation box and
   a link to the Materials Database type.
-  - Cost per coating row = area x coats x rate, where rate is
-    taka per sft per coat (reference brand from database
+  - Cost per coating row = area x coats x material rate, where
+    rate is taka per sft per coat, MATERIAL ONLY, labour/
+    application not included (reference brand from database
     research, other brands in tier within about +/-10%):
     putty 2.02, distemper 1.12, plastic/economy 2.43,
     standard emulsion 2.91, luxury emulsion 4.45,
-    weathercoat 2.73, enamel 3.10. Primer, elastomeric and
-    waterproofing prices were not found in research: quantity
-    shown, rate left empty for the user, excluded from total
-    until a rate is entered. Implied price per litre/kg =
-    rate x coverage, shown in the blue box.
-  - Coverage defaults (sft/unit/coat): putty 12 kg, primer 120,
-    plastic/standard 100, luxury 120, weathercoat 90,
-    elastomeric 45, distemper 80, enamel 120, waterproofing 20
+    weathercoat 2.73, enamel 3.10. Each row shows its basis:
+    reference product, pack price, coverage range, source/date.
+    Primer, elastomeric and waterproofing prices were not found
+    in research: quantity shown, rate left empty for the user,
+    excluded from total until a rate is entered. Implied price
+    per litre/kg = rate x coverage, shown in the blue box.
+  - Coverage defaults (sft/unit/coat, datasheet midpoints):
+    wall putty 42.50 kg (Berger Robbialac 35-50, taka 2,148/25kg
+    Sindabad checked 19 Dec 2026), primer/sealer 165 (typical
+    published 130-200), distemper 125 (115-135, SPD taka
+    2,500/18L stale 2024), plastic/economy 140 (130-150,
+    Robbialac Acrylic Plastic taka 1,240/3.64L), standard
+    emulsion 152.50 (140-165, Easy Clean taka 8,000/18L stale
+    2024), luxury emulsion 155 (150-160, Luxury Silk taka
+    2,510/3.64L out of stock), weathercoat 152.50 (140-165,
+    WeatherCoat Smooth taka 7,500/18L stale 2024), enamel
+    147.50 (135-160, Robbialac Synthetic about taka
+    1,595-1,710/3.64L), elastomeric 45, waterproofing 20
     (3 coats). Paint coats default 2, primer 1, putty 2.
   - Sequences: new wall = prep, putty, sandpaper, primer, paint.
     Repaint = prep, putty off by default (toggle), primer
@@ -244,14 +257,20 @@ Finishing is estimated by area in sft, not per element.
     and cost, shown separately.
   - Summary: known-rate material subtotal, accessories + tool
     kit, total known cost, cost per sft, +/-10% brand band,
-    and explicit list of rows excluded for missing rate.
-  - Worked example: 1,000 sft interior, new plaster, standard
-    emulsion, wastage 0: putty 166.67 kg / taka 4,040.00;
-    primer 8.33 L excluded (no rate); paint 20.00 L /
-    taka 5,820.00; sandpaper 20 sheets / taka 980.00; tape
-    4 rolls / taka 200.00; drop sheets 5 pcs excluded;
-    tool kit taka 2,300.00. Total known taka 13,340.00 =
-    taka 13.34/sft, band taka 12,006.00 to 14,674.00.
+    explicit list of rows excluded for missing rate, and note
+    that labour/application is not included.
+  - Worked example (corrected coverage): 1,000 sft interior,
+    new plaster, standard emulsion, wastage 0: putty
+    1,000x2/42.50 = 47.06 kg / taka 4,040.00; primer
+    1,000/165 = 6.06 L excluded (no rate); paint
+    1,000x2/152.50 = 13.11 L / taka 5,820.00; sandpaper
+    20 sheets / taka 980.00; tape 4 rolls / taka 200.00;
+    drop sheets 5 pcs excluded; tool kit taka 2,300.00.
+    Total known taka 13,340.00 = taka 13.34/sft material +
+    accessories, band taka 12,006.00 to 14,674.00, labour
+    excluded. Cost unchanged from earlier example because
+    material rate is per sft/coat; quantities corrected down
+    (putty 166.67 -> 47.06 kg, paint 20.00 -> 13.11 L).
 - Tiles: net tiles = area / tile area, wastage manual, boxes
   exact. Bedding mortar by thickness and ratio, grout editable
   kg per 100 sft, skirting by running ft.
