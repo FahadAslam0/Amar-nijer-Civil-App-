@@ -271,6 +271,66 @@ Finishing is estimated by area in sft, not per element.
     excluded. Cost unchanged from earlier example because
     material rate is per sft/coat; quantities corrected down
     (putty 166.67 -> 47.06 kg, paint 20.00 -> 13.11 L).
-- Tiles: net tiles = area / tile area, wastage manual, boxes
-  exact. Bedding mortar by thickness and ratio, grout editable
-  kg per 100 sft, skirting by running ft.
+- Tiles guided wizard (mockup/tiles.html, FN-02, 19 Dec 2026):
+  estimation is area (sft) based; the main distinction is tile
+  TYPE and price. Four questions: where (floor / wall / bathroom
+  floor+wall / outdoor-parking), type (options depend on where,
+  each with plain why + where-used explanation: ceramic wall,
+  ceramic floor, bathroom anti-skid, porcelain/homogeneous,
+  glazed vitrified GVT, double-charge, rustic, parking/pavement,
+  mosaic sheet, mosaic-look printed ceramic), size (depends on
+  type: wall 8x12, 12x18, 12x24; floor 12x12, 16x16, 24x24,
+  32x32, 24x48), area sft with length x width helper and manual
+  wastage % (default 10).
+  - Price: prominent editable "Your price (enter shop rate)"
+    taka/sft field, MATERIAL ONLY, no labour. Low/mid/upper band
+    buttons only pre-fill a starting suggestion from dealer
+    listings (docs/research/tile-brands-bd.md, checked
+    19 Dec 2026; brands publish no price list). Real shop rates
+    to be entered manually later (user has a friend in a tile
+    store). Mid suggestions: ceramic wall 8x12 taka 50,
+    12x18 75, 12x24 90; ceramic floor 12x12 70, 16x16 85,
+    24x24 95 (band 78-120); anti-skid 85; homogeneous 24x24 105;
+    GVT 140; double-charge 125; large format 32x32 160,
+    24x48 220; rustic 120; parking 60; mosaic sheet 200;
+    mosaic-look 90. Full low/upper bands in research s9.
+  - Quantity: purchased area = area x (1 + wastage). Tiles pcs
+    exact = purchased area / one-tile sft (nominal geometry).
+    Boxes exact = purchased area / sft-per-box; ceil shown as
+    boxes to buy. Packing known only for 24x24 (4 pc,
+    15.50 sft/box, 60x60 cm metric; pcs use nominal 4.00 sft).
+    Other sizes: sft/box is an editable assumption flagged in
+    the UI, confirm with dealer. Tile cost = purchased area x
+    your price, i.e. charged on purchased area including
+    wastage, stated in the blue box.
+  - Bedding choice: cement-sand mortar (thickness default
+    0.75 in floor, ratio default 1:4 custom; wet vol =
+    area x thickness/12 cft, dry = wet x 1.33, cement bags =
+    dry x c/(c+s) / 1.25, sand cft = dry x s/(c+s); cement
+    taka/bag and sand taka/cft rates empty/editable, excluded
+    from total until entered) OR tile adhesive (25 kg bag
+    taka 675 mid editable, coverage 32.50 sft/bag at 6 mm
+    editable; bags exact = area/coverage, ceil shown).
+  - Grout: cement (taka 325/kg) or epoxy (taka 1,250/kg);
+    consumption kg/sft editable assumption, cement default
+    0.05 flagged as assumption, epoxy 0.012 from 70-100 sft/kg
+    on 24x24. Spacers: pcs/sft editable assumption (default
+    0.50) at taka 0.70/pc. Skirting optional running ft,
+    height default 4 in; material rate/rft derived =
+    your tile price x height/12 (= price/3 at 4 in, cut from
+    floor tile, before cutting/labour).
+  - Summary: per-row qty + cost, total known cost, cost per
+    sft, your price vs suggestion band, rows excluded for
+    missing rate, material-only note (fixing labour, cutting,
+    transport excluded). Blue calculation box per section,
+    highlighted results, max 2 decimals, material names link
+    to materials.html.
+  - Worked example: 100 sft floor, ceramic 24x24, your price
+    taka 95 (mid suggestion), wastage 10%: purchased area
+    110.00 sft, tiles 27.50 pcs, boxes 7.10 exact (buy 8),
+    tile cost taka 10,450.00. Bedding mortar 0.75 in, 1:4:
+    wet 6.25 cft, dry 8.31 cft, cement 1.33 bags, sand
+    6.65 cft, cost excluded (rates not entered). Cement grout
+    5.00 kg / taka 1,625.00. Spacers 50.00 pcs / taka 35.00.
+    Skirting 0. Total known taka 12,110.00 = taka 121.10/sft,
+    labour excluded.

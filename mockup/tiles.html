@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tiles - Amar Nijer Civil App</title>
+<title>Tiles Estimation - Amar Nijer Civil App</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -18,39 +18,63 @@
   .tl{top:6px;left:8px}.tr{top:6px;right:8px}.bl{bottom:6px;left:8px}.br{bottom:6px;right:8px}
   .kicker{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.12em;color:var(--ink2)}
   h1{font-size:26px;margin:6px 0 2px}
-  .sub{color:var(--ink2);font-size:14px;margin:0}
+  .sub{color:var(--ink2);font-size:14px;margin:0;line-height:1.55}
   a.back{color:var(--blue);font-family:'IBM Plex Mono',monospace;font-size:12px;text-decoration:none}
   h2{font-size:13px;letter-spacing:.12em;margin:24px 0 10px;border-bottom:1.5px solid var(--ink);padding-bottom:6px}
   h2 .no{color:var(--blue);font-family:'IBM Plex Mono',monospace}
-  .diagram{background:var(--white);border:1.5px solid var(--ink);box-shadow:2px 2px 0 var(--ink);padding:8px}
-  svg{width:100%;height:auto;display:block}
-  .note{font-family:'Caveat',cursive;font-size:19px;color:var(--red)}
+  .q{font-size:16px;font-weight:600;margin:18px 0 8px}
+  .opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .opt{text-align:left;background:var(--white);border:1.5px solid var(--ink);box-shadow:2px 2px 0 var(--ink);
+    padding:11px 12px;cursor:pointer;font-family:inherit;color:var(--ink);min-height:72px;border-radius:3px}
+  .opt[aria-pressed="true"]{background:var(--wash);border-color:var(--blue)}
+  .opt .t{font-weight:600;font-size:15px}
+  .opt[aria-pressed="true"] .t{color:var(--blue)}
+  .opt .d{font-size:12.5px;color:var(--ink2);margin-top:3px;line-height:1.45}
   .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
   label{display:block;font-size:12px;color:var(--ink2);letter-spacing:.04em}
   label .unit{font-family:'IBM Plex Mono',monospace;color:var(--ink3)}
-  input,select{width:100%;margin-top:5px;padding:11px 10px;font-size:16px;
+  input{width:100%;margin-top:5px;padding:11px 10px;font-size:16px;
     font-family:'IBM Plex Mono',monospace;color:var(--ink);background:var(--white);
     border:1.5px solid var(--ink);border-radius:3px;min-height:48px}
-  input:focus,select:focus{outline:2px solid var(--blue);outline-offset:1px}
-  .faces{display:flex;gap:8px;flex-wrap:wrap}
-  .face{flex:1;min-height:48px;background:var(--white);border:1.5px solid var(--ink);border-radius:999px;
-    font-family:'IBM Plex Sans',sans-serif;font-size:14px;cursor:pointer;box-shadow:2px 2px 0 var(--ink)}
-  .face[aria-pressed="true"]{background:var(--wash);border-color:var(--blue);color:var(--blue);font-weight:600}
+  input:focus{outline:2px solid var(--blue);outline-offset:1px}
   .check{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--ink);min-height:48px}
-  .check input{width:22px;height:22px;min-height:0;margin:0;accent-color:var(--blue)}
+  .check input{width:22px;height:22px;min-height:0;margin:0;accent-color:var(--blue);flex:none}
+  .apply{width:100%;margin-top:12px;min-height:48px;background:var(--white);border:1.5px solid var(--blue);
+    color:var(--blue);border-radius:999px;font-family:'IBM Plex Sans',sans-serif;font-size:14px;
+    font-weight:600;cursor:pointer;box-shadow:2px 2px 0 var(--ink)}
+  .secres{margin-top:12px;background:var(--wash);border:1.5px solid var(--blue);padding:10px 12px;
+    font-family:'IBM Plex Mono',monospace;font-size:13px;line-height:1.7;overflow-x:auto}
+  .secres b{color:var(--blue)}
+  .secres mark{background:var(--hl);padding:0 4px}
+  .warn{margin-top:12px;background:var(--white);border:1.5px solid var(--red);padding:11px 12px;
+    font-size:13.5px;line-height:1.55;color:var(--ink)}
+  .warn b{color:var(--red)}
+  .rowcard{background:var(--white);border:1.5px solid var(--ink);box-shadow:2px 2px 0 var(--ink);
+    padding:13px 14px;margin-top:14px}
+  .rowcard.off{opacity:.55}
+  .rowhead{display:flex;align-items:flex-start;gap:10px}
+  .step{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--blue);letter-spacing:.08em;padding-top:3px;flex:none}
+  .rowhead .name{font-size:17px;font-weight:600}
+  .rowhead .name a{color:var(--ink);text-decoration:none;border-bottom:1.5px dotted var(--blue)}
+  .why{font-size:13.5px;color:var(--ink2);line-height:1.55;margin:5px 0 0}
+  .basis{font-family:'IBM Plex Mono',monospace;font-size:11.5px;color:var(--blue);line-height:1.6;margin:6px 0 0}
+  .rowhead .check{margin-left:auto;min-height:0;padding-top:2px}
+  .inputs{margin-top:11px}
   .results{background:var(--white);border:1.5px solid var(--ink);box-shadow:2px 2px 0 var(--ink);padding:14px}
   .row{display:flex;justify-content:space-between;gap:14px;padding:7px 0;border-bottom:1px dashed #D6CFC0;font-size:14px}
   .row:last-child{border-bottom:0}
   .row .v{font-family:'IBM Plex Mono',monospace;font-weight:600;text-align:right;white-space:nowrap}
   .row.total .v{background:var(--hl);padding:0 5px}
-  .secres{margin-top:12px;background:var(--wash);border:1.5px solid var(--blue);padding:10px 12px;
-    font-family:'IBM Plex Mono',monospace;font-size:13px;line-height:1.7}
-  .secres b{color:var(--blue)}
-  .ratio3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:8px}
-  .ratio2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
-  .steps{font-family:'IBM Plex Mono',monospace;font-size:12.5px;line-height:1.75;color:var(--ink2);
-    background:var(--white);border:1.5px dashed var(--ink3);padding:12px;white-space:pre-wrap}
-  footer{margin-top:18px;font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--ink3);letter-spacing:.06em}
+  .note{font-family:'Caveat',cursive;font-size:19px;color:var(--red);margin-top:10px;line-height:1.35}
+  footer{margin-top:18px;font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--ink3);letter-spacing:.06em;line-height:1.7}
+  @media(max-width:420px){.grid3{grid-template-columns:1fr 1fr}}
+
+  .opts.chips{grid-template-columns:1fr 1fr 1fr}
+  .opts.chips .opt{min-height:56px;text-align:center}
+  .opt .band{font-family:'IBM Plex Mono',monospace;font-size:11.5px;color:var(--blue);margin-top:4px}
+  .pricefield label{font-size:14px;font-weight:600;color:var(--ink)}
+  .pricefield input{font-size:22px;font-weight:600;border:2px solid var(--blue);background:var(--wash)}
 </style>
 </head>
 <body>
@@ -58,174 +82,457 @@
 <div class="sheet">
   <span class="reg tl">+</span><span class="reg tr">+</span><span class="reg bl">+</span><span class="reg br">+</span>
   <a class="back" href="index.html">&#8592; HOME SHEET</a>
-  <div class="kicker" style="margin-top:10px">FN-02 · FINISHING · AREA BASED · MOCKUP v0.1</div>
-  <h1>Tiles</h1>
-  <p class="sub">Give the area in square feet, get tiles, boxes, bedding and grout.</p>
-  <div class="faces" style="margin-top:14px" id="unitToggle">
-    <button class="face" data-unit="sft" aria-pressed="true">Square feet</button>
-    <button class="face" data-unit="m2" aria-pressed="false">Square metre</button>
-  </div>
+  <div class="kicker" style="margin-top:10px">FN-02 · FINISHING · GUIDED ESTIMATION · MOCKUP v0.2</div>
+  <h1>Tiles Estimation</h1>
+  <p class="sub">Tiles are simple: area in square feet, and the real
+  distinction is the <b>type</b> of tile and its price. Answer four
+  questions; the app explains each type, then works out tiles, boxes,
+  bedding, grout and skirting. Price bands are only a starting suggestion:
+  type your own shop rate over them. Tap any material name for the
+  <a href="materials.html">Materials Database</a>.</p>
 
-  <h2><span class="no">01</span> &nbsp;TILE GRID</h2>
-  <div class="diagram"><svg id="svg" viewBox="0 0 720 320" role="img" aria-label="Tile grid plan diagram"></svg></div>
-  <div class="note" id="tileNote"></div>
-
-  <h2><span class="no">02</span> &nbsp;AREA &amp; TILE</h2>
+  <h2><span class="no">01</span> &nbsp;FOUR QUESTIONS</h2>
+  <div class="q">Q1. Where are the tiles going?</div>
+  <div class="opts" id="qWhere"></div>
+  <div id="whereNote"></div>
+  <div class="q">Q2. What type of tile?</div>
+  <p class="sub">Each type explains what it is and where it is used.
+  The taka band is a market starting suggestion only, material only.</p>
+  <div class="opts" id="qType" style="margin-top:10px"></div>
+  <div class="q">Q3. What size?</div>
+  <div class="opts chips" id="qSize"></div>
+  <div class="q">Q4. How much area?</div>
   <div class="grid">
-    <label>Tile area <span class="unit" data-u="area">(sft)</span><input id="area" type="number" inputmode="decimal" value="100" min="0" step="1"></label>
-    <label>Tiles per box <span class="unit">(Nos)</span><input id="perBox" type="number" inputmode="numeric" value="4" min="1" step="1"></label>
-    <label>Helper length <span class="unit" data-u="ft">(ft, optional)</span><input id="helpL" type="number" inputmode="decimal" value="" step="0.25" placeholder="e.g. 10"></label>
-    <label>Helper width <span class="unit" data-u="ft">(ft, optional)</span><input id="helpW" type="number" inputmode="decimal" value="" step="0.25" placeholder="e.g. 10"></label>
-    <label>Tile size preset
-      <select id="preset">
-        <option value="12,12">12" x 12"</option>
-        <option value="12,24">12" x 24"</option>
-        <option value="24,24" selected>24" x 24"</option>
-        <option value="32,32">32" x 32"</option>
-        <option value="custom">Custom size...</option>
-      </select>
-    </label>
-    <label>Wastage / cutting <span class="unit">(%, manual)</span><input id="wastage" type="number" inputmode="decimal" value="10" min="0" step="1"></label>
-    <label>Tile length <span class="unit">(inch)</span><input id="tileL" type="number" inputmode="decimal" value="24" min="1" step="0.5"></label>
-    <label>Tile width <span class="unit">(inch)</span><input id="tileW" type="number" inputmode="decimal" value="24" min="1" step="0.5"></label>
+    <label>Tile area <span class="unit">(sft)</span>
+      <input id="area" type="number" inputmode="decimal" value="100" min="0" step="10"></label>
+    <label>Wastage <span class="unit">(%, cutting and breakage)</span>
+      <input id="wastage" type="number" inputmode="decimal" value="10" min="0" step="1"></label>
   </div>
-  <div class="secres" id="secTiles"></div>
-
-  <h2><span class="no">03</span> &nbsp;BEDDING MORTAR</h2>
-  <div class="grid">
-    <label>Mortar thickness <span class="unit">(inch)</span><input id="bedT" type="number" inputmode="decimal" value="0.75" min="0" step="0.25"></label>
-    <label>Mortar ratio
-      <select id="bedRatio">
-        <option value="1,4" selected>1 : 4</option>
-        <option value="1,6">1 : 6</option>
-        <option value="custom">Custom ratio...</option>
-      </select>
-      <span class="ratio2" id="customBed" hidden>
-        <input id="cbC" type="number" inputmode="decimal" value="1" step="0.25" aria-label="Cement part">
-        <input id="cbS" type="number" inputmode="decimal" value="3" step="0.25" aria-label="Sand part">
-      </span>
-    </label>
-    <label>Grout <span class="unit">(kg per 100 sft)</span><input id="groutRate" type="number" inputmode="decimal" value="5" min="0" step="0.5"></label>
+  <p class="sub" style="margin-top:14px">Do not know the area? Measure the room:</p>
+  <div class="grid" style="margin-top:8px">
+    <label>Length <span class="unit">(ft)</span>
+      <input id="hLen" type="number" inputmode="decimal" value="10" min="0" step="0.5"></label>
+    <label>Width / height <span class="unit">(ft)</span>
+      <input id="hWid" type="number" inputmode="decimal" value="10" min="0" step="0.5"></label>
   </div>
-  <div class="secres" id="secBedding"></div>
+  <button class="apply" id="applyHelper" type="button">Use helper area</button>
+  <div class="secres" id="secArea"></div>
 
-  <h2><span class="no">04</span> &nbsp;SKIRTING</h2>
-  <div class="grid">
-    <label>Running length <span class="unit">(ft)</span><input id="skirtLen" type="number" inputmode="decimal" value="0" min="0" step="1"></label>
-    <label>Skirting height <span class="unit">(inch)</span><input id="skirtH" type="number" inputmode="decimal" value="4" min="0" step="0.5"></label>
+  <h2><span class="no">02</span> &nbsp;TILES AND YOUR PRICE</h2>
+  <p class="sub">The band buttons only fill a starting suggestion into the
+  price box. <b>Your price is what counts:</b> enter the rate from your
+  shop or dealer. Costs are material only, no labour.</p>
+  <div class="opts chips" id="qBand" style="margin-top:10px"></div>
+  <div class="rowcard" id="tileCard">
+    <div class="rowhead"><span class="step">MAIN</span>
+      <div><span class="name"><a href="materials.html" id="tileName">Tiles</a></span>
+      <p class="why" id="tileWhy"></p>
+      <p class="why" id="tileWhere"></p>
+      <p class="basis" id="tileBasis"></p></div></div>
+    <div class="inputs pricefield">
+      <label>Your price (enter shop rate) <span class="unit">(taka/sft, material only)</span>
+        <input id="tileRate" type="number" inputmode="decimal" value="95" min="0" step="1"></label>
+    </div>
+    <div class="grid inputs">
+      <label>Box packing <span class="unit">(sft/box, editable)</span>
+        <input id="sftBox" type="number" inputmode="decimal" value="15.50" min="0.01" step="0.5"></label>
+    </div>
+    <p class="basis" id="boxBasis"></p>
+    <div class="secres" id="tileBox"></div>
   </div>
-  <div class="secres" id="secSkirting"></div>
 
-  <h2><span class="no">05</span> &nbsp;SUMMARY</h2>
+  <h2><span class="no">03</span> &nbsp;BEDDING, GROUT AND SMALL ITEMS</h2>
+  <div class="q">How will the tiles be fixed?</div>
+  <div class="opts" id="qBedding"></div>
+
+  <div class="rowcard" id="mortarCard">
+    <div class="rowhead"><span class="step">BED</span>
+      <div><span class="name"><a href="materials.html">Cement-Sand Bedding Mortar</a></span>
+      <p class="why">Thick cement-sand bed, the common Bangladeshi floor
+      practice. Also levels an uneven floor.</p>
+      <p class="basis">Basis: dry-volume factor 1.33, 1 cement bag = 1.25 cft.
+      Cement and sand prices are not in the database yet, add your rates.</p></div></div>
+    <div class="grid inputs">
+      <label>Bed thickness <span class="unit">(inch)</span>
+        <input id="bedThk" type="number" inputmode="decimal" value="0.75" min="0" step="0.25"></label>
+      <label>Ratio cement : sand <span class="unit">(custom)</span>
+        <span style="display:flex;gap:6px">
+          <input id="ratioC" type="number" inputmode="decimal" value="1" min="0.01" step="0.5">
+          <input id="ratioS" type="number" inputmode="decimal" value="4" min="0" step="0.5">
+        </span></label>
+      <label>Cement rate <span class="unit">(taka/bag, add yours)</span>
+        <input id="cementRate" type="number" inputmode="decimal" value="" min="0" step="10" placeholder="add your rate"></label>
+      <label>Sand rate <span class="unit">(taka/cft, add yours)</span>
+        <input id="sandRate" type="number" inputmode="decimal" value="" min="0" step="1" placeholder="add your rate"></label>
+    </div>
+    <div class="secres" id="mortarBox"></div>
+  </div>
+
+  <div class="rowcard" id="adhesiveCard" hidden>
+    <div class="rowhead"><span class="step">BED</span>
+      <div><span class="name"><a href="materials.html">Tile Adhesive</a></span>
+      <p class="why">Ready-mix powder, thin bed with a notched trowel.
+      Better grip, recommended for large tiles and walls. Floor must
+      already be level.</p>
+      <p class="basis">Basis: standard adhesive taka 600-750 per 25 kg bag,
+      coverage 30-35 sft/bag at 6 mm bed, Dhaka market Nov 2026.</p></div></div>
+    <div class="grid inputs">
+      <label>Bag price <span class="unit">(taka/25 kg bag)</span>
+        <input id="adhPrice" type="number" inputmode="decimal" value="675" min="0" step="25"></label>
+      <label>Coverage <span class="unit">(sft/bag)</span>
+        <input id="adhCov" type="number" inputmode="decimal" value="32.50" min="0.01" step="0.5"></label>
+    </div>
+    <div class="secres" id="adhesiveBox"></div>
+  </div>
+
+  <div class="rowcard" id="groutCard">
+    <div class="rowhead"><span class="step">JOINT</span>
+      <div><span class="name"><a href="materials.html">Grout (joint filler)</a></span>
+      <p class="why">Fills the gaps between tiles. Cement grout is normal;
+      epoxy is waterproof and stain-proof, good for bathrooms and kitchens,
+      but costs much more.</p>
+      <p class="basis" id="groutBasis"></p></div>
+      <label class="check"><input type="checkbox" id="groutOn" checked></label></div>
+    <div class="opts chips" id="qGrout" style="margin-top:11px"></div>
+    <div class="grid inputs">
+      <label>Consumption <span class="unit">(kg/sft, assumption)</span>
+        <input id="groutKg" type="number" inputmode="decimal" value="0.05" min="0" step="0.01"></label>
+      <label>Grout rate <span class="unit">(taka/kg)</span>
+        <input id="groutRate" type="number" inputmode="decimal" value="325" min="0" step="25"></label>
+    </div>
+    <div class="secres" id="groutBox"></div>
+  </div>
+
+  <div class="rowcard" id="spacerCard">
+    <div class="rowhead"><span class="step">JOINT</span>
+      <div><span class="name"><a href="materials.html">Tile Spacers</a></span>
+      <p class="why">Small plastic crosses that keep joint gaps equal
+      while fixing.</p>
+      <p class="basis">Basis: Daraz BD listings checked 19 Dec 2026,
+      about taka 350 for 500 pcs. Pieces per sft is an editable assumption.</p></div>
+      <label class="check"><input type="checkbox" id="spacerOn" checked></label></div>
+    <div class="grid inputs">
+      <label>Assumption <span class="unit">(pcs/sft, editable)</span>
+        <input id="spacerPer" type="number" inputmode="decimal" value="0.50" min="0" step="0.1"></label>
+      <label>Price <span class="unit">(taka/pc)</span>
+        <input id="spacerPrice" type="number" inputmode="decimal" value="0.70" min="0" step="0.05"></label>
+    </div>
+    <div class="secres" id="spacerBox"></div>
+  </div>
+
+  <div class="rowcard" id="skirtCard">
+    <div class="rowhead"><span class="step">EDGE</span>
+      <div><span class="name"><a href="materials.html">Skirting (floor edge strip)</a></span>
+      <p class="why">Narrow tile strip along the bottom of the wall,
+      protects the wall from mop water. Measured in running feet:
+      room perimeter minus door openings. Leave 0 if not needed.</p>
+      <p class="basis">Basis: cut from the floor tile itself, so material
+      rate per running ft = your tile price x height/12. At 4 inch height
+      that is price / 3, before cutting and labour.</p></div></div>
+    <div class="grid inputs">
+      <label>Skirting length <span class="unit">(running ft)</span>
+        <input id="skirtRft" type="number" inputmode="decimal" value="0" min="0" step="1"></label>
+      <label>Skirting height <span class="unit">(inch)</span>
+        <input id="skirtHt" type="number" inputmode="decimal" value="4" min="0" step="0.5"></label>
+    </div>
+    <div class="secres" id="skirtBox"></div>
+  </div>
+
+  <h2><span class="no">04</span> &nbsp;SUMMARY</h2>
   <div class="results" id="results"></div>
-  <footer>DRAWING NO. ANCA-FN02 · SCALE: NTS · EXACT QUANTITIES, NO PURCHASE ROUNDING</footer>
+  <div class="note" id="summaryNote"></div>
+  <footer>DRAWING NO. ANCA-FN02 · SCALE: NTS · PRICE BANDS ARE STARTING
+  SUGGESTIONS ONLY, ENTER YOUR SHOP RATE · MATERIAL ONLY, LABOUR NOT INCLUDED</footer>
 </div>
 </main>
+
 <script>
 const $=id=>document.getElementById(id);
 const fmt=(n,d=2)=>Number(n).toLocaleString('en-IN',{minimumFractionDigits:d,maximumFractionDigits:d});
-const hl=v=>`<mark style="background:var(--hl);padding:0 4px">${v}</mark>`;
-let unitMode='sft';
-document.querySelectorAll('input,select').forEach(el=>el.addEventListener('input',calc));
-$('preset').addEventListener('change',()=>{
-  if($('preset').value!=='custom'){
-    const [l,w]=$('preset').value.split(',').map(Number);
-    $('tileL').value=l; $('tileW').value=w;
+const hl=v=>`<mark>${v}</mark>`;
+const taka=n=>'&#2547;'+fmt(n);
+
+/* Catalogue: type x size price bands, taka/sft, starting suggestion only.
+   Source: docs/research/tile-brands-bd.md s9, dealer listings 19 Dec 2026.
+   User enters real shop rate in "Your price" field; band just pre-fills it.
+   box = default sft/box; known only for 24x24 (4 pc, 15.5 sft). */
+const SIZES={
+ '8x12':{t:'8 x 12 in',w:8,h:12,box:13.33},
+ '12x18':{t:'12 x 18 in',w:12,h:18,box:12},
+ '12x24':{t:'12 x 24 in',w:12,h:24,box:12},
+ '12x12':{t:'12 x 12 in',w:12,h:12,box:12},
+ '16x16':{t:'16 x 16 in',w:16,h:16,box:10.67},
+ '24x24':{t:'24 x 24 in',w:24,h:24,box:15.50,boxKnown:true},
+ '32x32':{t:'32 x 32 in',w:32,h:32,box:20.67},
+ '24x48':{t:'24 x 48 in',w:24,h:48,box:16},
+ 'sheet':{t:'12 x 12 in sheet',w:12,h:12,box:11}
+};
+const LARGE={'32x32':[115,160,280],'24x48':[180,220,350]};
+const TYPES={
+ 'ceramic-wall':{name:'Ceramic Wall Tile',
+   why:'Glazed ceramic made for walls. Light, easy to cut and fix, glossy surface wipes clean. Not strong enough for floors, foot traffic will crack it.',
+   where:'Where used: bathroom walls, kitchen walls, basin area. Small sizes suit small bathrooms; 12x24 gives a modern, fewer-joints look.',
+   basis:'Starting band from dealer listings: 8x12 taka 36-38, 12x24 taka 75-110 per sft.',
+   sizes:{'8x12':[36,50,70],'12x18':[55,75,100],'12x24':[75,90,110]}},
+ 'ceramic-floor':{name:'Ceramic Floor Tile',
+   why:'The normal Bangladeshi floor tile. Glazed top over a red or white clay body, printed designs from plain to marble-look. Good strength for home use at the lowest floor price.',
+   where:'Where used: bedrooms, living, dining, general floors. 24x24 is the common size today; 12x12 and 16x16 for small rooms and tight budgets.',
+   basis:'Starting band: RAK 24x24 taka 78-98, Akij 91-98 per sft dealer listings.',
+   sizes:{'12x12':[55,70,90],'16x16':[65,85,110],'24x24':[78,95,120]}},
+ 'antiskid':{name:'Bathroom Anti-Skid Floor Tile',
+   why:'Ceramic floor tile with a matt, rough surface so wet feet grip instead of slipping. Safety matters more than shine here.',
+   where:'Where used: bathroom floors, kitchen floors, wash areas, balcony. Never use glossy floor tile in a bathroom.',
+   basis:'Starting band within ceramic floor ranges, matt anti-skid finish.',
+   sizes:{'12x12':[60,85,120],'16x16':[60,85,120]}},
+ 'homogeneous':{name:'Porcelain / Homogeneous Tile',
+   why:'Same material all the way through the tile, fired harder, absorbs almost no water. If it chips, the inside colour matches the top, so damage barely shows.',
+   where:'Where used: heavy-use floors, commercial space, stairs, areas where durability matters more than printed design.',
+   basis:'Starting band: Akij homogeneous taka 78-80, polished 93-95 per sft.',
+   sizes:{'24x24':[80,105,150],...LARGE}},
+ 'gvt':{name:'Glazed Vitrified Tile (GVT)',
+   why:'Vitrified, glass-like hard body with a glazed printed top. Marble, stone and wood looks with mirror polish. The premium-look floor tile.',
+   where:'Where used: living rooms, drawing rooms, lobbies, feature walls in large size. Polished GVT is slippery when wet, keep out of bathrooms.',
+   basis:'Starting band: Great Wall glaze polished MRP taka 110, dealer taka 115-120 per sft.',
+   sizes:{'24x24':[110,140,200],...LARGE}},
+ 'double-charge':{name:'Double-Charge Vitrified Tile',
+   why:'Two layers of powder pressed together, so the coloured wear layer on top is extra thick. Built to survive years of heavy foot traffic.',
+   where:'Where used: shops, offices, corridors, busy family floors where normal ceramic would wear dull.',
+   basis:'Starting band: Akij double charge taka 120-130 per sft.',
+   sizes:{'24x24':[110,125,150],...LARGE}},
+ 'rustic':{name:'Rustic Tile',
+   why:'Matt, textured surface with stone, brick or terracotta look. Hides dust and scratches, gives a traditional or outdoor character.',
+   where:'Where used: balcony, exterior walls, feature walls, courtyards, traditional-style rooms. Texture also gives grip outdoors.',
+   basis:'Starting band: rustic ranges taka 80-220 per sft by size and finish.',
+   sizes:{'12x12':[80,120,220],'16x16':[80,120,220],'24x24':[80,120,220],'12x24':[80,120,220]}},
+ 'parking':{name:'Parking / Pavement Tile',
+   why:'Thick concrete tile, plain and heavy. Made to carry car weight and weather, not for looks. Thickness decides strength and price.',
+   where:'Where used: car parking, driveway, rooftop, yard paving. Check thickness before buying, thin tile cracks under wheels.',
+   basis:'Starting band: concrete paver lists taka 46-110 per 12x12 piece by grade and thickness.',
+   sizes:{'12x12':[40,60,110]}},
+ 'mosaic':{name:'Mosaic Sheet',
+   why:'Many small pieces fixed on a mesh sheet, glass or ceramic. Bends around curves and columns, rich decorative effect, many joints to grout.',
+   where:'Where used: feature strips, bathroom floors and walls, basin backsplash, swimming-pool style areas. Usually an accent, not whole rooms, because of price.',
+   basis:'Starting band: mosaic taka 120-400 per sft local; imported sheets excluded.',
+   sizes:{'sheet':[130,200,350]}},
+ 'mosaic-look':{name:'Mosaic-Look Printed Ceramic',
+   why:'Ordinary ceramic tile printed to imitate mosaic. You get the mosaic pattern at normal ceramic price and easy fixing.',
+   where:'Where used: kitchen backsplash, bathroom accent wall, budget feature areas.',
+   basis:'Starting band: mosaic-pattern ceramic taka 70-110 per sft.',
+   sizes:{'12x24':[70,90,110],'24x24':[70,90,110]}}
+};
+const WHERE=[
+ {id:'floor',t:'Floor',d:'Room floors: bedroom, living, dining.',
+  types:['ceramic-floor','homogeneous','gvt','double-charge','rustic','mosaic','mosaic-look']},
+ {id:'wall',t:'Wall',d:'Bathroom, kitchen or feature walls.',
+  types:['ceramic-wall','rustic','mosaic','mosaic-look','gvt']},
+ {id:'bathroom',t:'Bathroom floor + wall',d:'Wet area. Anti-skid floor, glazed wall.',
+  types:['antiskid','ceramic-wall','mosaic','mosaic-look','rustic']},
+ {id:'outdoor',t:'Outdoor / parking',d:'Parking, driveway, rooftop, balcony.',
+  types:['parking','rustic','ceramic-floor']}
+];
+const BEDDING=[
+ {id:'mortar',t:'Cement-sand mortar',d:'Thick bed, levels uneven floors. Common practice.'},
+ {id:'adhesive',t:'Tile adhesive',d:'Thin ready-mix bed. Large tiles and walls.'}
+];
+const GROUTS=[
+ {id:'cement',t:'Cement grout',kg:0.05,rate:325,
+  basis:'Basis: cement grout taka 300-350/kg, Dhaka market Nov 2026. Consumption 0.05 kg/sft is an editable assumption.'},
+ {id:'epoxy',t:'Epoxy grout',kg:0.012,rate:1250,
+  basis:'Basis: epoxy grout taka 1,200-1,300/kg; 1 kg covers about 70-100 sft on 24x24, so about 0.012 kg/sft. Small wall tiles use more.'}
+];
+const BANDS=[{id:'low',t:'Low',d:'budget suggestion'},{id:'mid',t:'Mid',d:'typical suggestion'},{id:'upper',t:'Upper',d:'premium suggestion'}];
+const state={where:'floor',type:'ceramic-floor',size:'24x24',band:'mid',bedding:'mortar',grout:'cement'};
+const bandIdx=()=>({low:0,mid:1,upper:2}[state.band]);
+const curBand=()=>TYPES[state.type].sizes[state.size];
+
+function renderOpts(elId,options,key,extra){
+  $(elId).innerHTML=options.map(o=>
+   `<button type="button" class="opt" data-id="${o.id}" aria-pressed="${state[key]===o.id}">
+      <span class="t">${o.t}</span>${o.d?`<div class="d">${o.d}</div>`:''}${extra?extra(o):''}</button>`).join('');
+  $(elId).querySelectorAll('.opt').forEach(btn=>btn.addEventListener('click',()=>{
+    state[key]=btn.dataset.id;
+    if(key==='where'){
+      const types=WHERE.find(w=>w.id===state.where).types;
+      if(!types.includes(state.type))state.type=types[0];
+      fixSize();syncRate();
+    }
+    if(key==='type'){fixSize();syncRate();}
+    if(key==='size'||key==='band')syncRate();
+    if(key==='grout'){
+      const g=GROUTS.find(x=>x.id===state.grout);
+      $('groutKg').value=g.kg;$('groutRate').value=g.rate;
+    }
+    renderQuestions();calc();
+  }));
+}
+function fixSize(){
+  const sizes=Object.keys(TYPES[state.type].sizes);
+  if(!sizes.includes(state.size))state.size=sizes.includes('24x24')?'24x24':sizes[0];
+}
+function syncRate(){
+  $('tileRate').value=curBand()[bandIdx()];
+  $('sftBox').value=SIZES[state.size].box;
+}
+function renderQuestions(){
+  renderOpts('qWhere',WHERE,'where');
+  $('whereNote').innerHTML=state.where==='bathroom'?
+`<div class="warn"><b>Bathroom note:</b> floor and wall usually use different
+tiles. Estimate the floor area with anti-skid, then run again for the wall
+area with ceramic wall tile. If both use the same tile, enter combined area once.</div>`:'';
+  const typeIds=WHERE.find(w=>w.id===state.where).types;
+  renderOpts('qType',typeIds.map(id=>{
+    const t=TYPES[id],b=t.sizes[state.size]||Object.values(t.sizes)[0];
+    return {id,t:t.name,d:t.why,band:b};
+  }),'type',o=>`<div class="band">suggestion taka ${o.band[0]}-${o.band[2]} /sft, mid ${o.band[1]}</div>`);
+  renderOpts('qSize',Object.keys(TYPES[state.type].sizes).map(id=>({
+    id,t:SIZES[id].t,d:'suggestion mid taka '+TYPES[state.type].sizes[id][1]+'/sft'})),'size');
+  renderOpts('qBand',BANDS.map(b=>({id:b.id,
+    t:b.t+' - taka '+curBand()[{low:0,mid:1,upper:2}[b.id]],d:b.d})),'band');
+  renderOpts('qBedding',BEDDING,'bedding');
+  renderOpts('qGrout',GROUTS.map(g=>({id:g.id,t:g.t,d:'taka '+g.rate+'/kg'})),'grout');
+  const t=TYPES[state.type];
+  $('tileName').textContent=t.name+' - '+SIZES[state.size].t;
+  $('tileWhy').textContent=t.why;
+  $('tileWhere').textContent=t.where;
+  $('tileBasis').textContent=t.basis+' Band is a starting suggestion only; enter your shop rate below.';
+  $('boxBasis').textContent=SIZES[state.size].boxKnown?
+   'Basis: 24x24 box packing is known, 4 pieces = about 15.50 sft/box (60x60 cm metric). Pieces use nominal 4.00 sft/piece, boxes use 15.50 sft/box, so counts differ slightly.':
+   'Assumption: pieces per box for this size was not found in brand sources. Sft/box is editable, confirm packing with your dealer.';
+  $('groutBasis').textContent=GROUTS.find(g=>g.id===state.grout).basis;
+  $('mortarCard').hidden=state.bedding!=='mortar';
+  $('adhesiveCard').hidden=state.bedding!=='adhesive';
+}
+
+function calc(){
+  const area=Math.max(0,+$('area').value||0);
+  const wastage=Math.max(0,+$('wastage').value||0);
+  const purchased=area*(1+wastage/100);
+  const len=+$('hLen').value||0,wid=+$('hWid').value||0;
+  $('secArea').innerHTML=
+`<b>Area</b><br>
+Tile area to cover = ${hl(fmt(area)+' sft')} (${fmt(area/10.7639)} m2)<br>
+Helper check: ${fmt(len)} x ${fmt(wid)} = ${fmt(len*wid)} sft<br>
+With ${fmt(wastage,0)}% wastage, area to purchase = ${hl(fmt(purchased)+' sft')}`;
+
+  const summaryRows=[],unknown=[];
+  const s=SIZES[state.size],tileSft=s.w*s.h/144;
+  const rate=Math.max(0,+$('tileRate').value||0);
+  const sftBox=Math.max(0.01,+$('sftBox').value||0.01);
+  const pcs=purchased/tileSft,boxes=purchased/sftBox,tileCost=purchased*rate;
+  const band=curBand();
+  $('tileBox').innerHTML=
+`<b>Tiles calculation</b><br>
+One tile = ${s.w} x ${s.h} in = ${fmt(tileSft)} sft<br>
+Tiles needed = purchased area / one tile = ${fmt(purchased)} / ${fmt(tileSft)}<br>
+= ${hl(fmt(pcs)+' pcs')} exact<br>
+Boxes = purchased area / packing = ${fmt(purchased)} / ${fmt(sftBox)} sft per box<br>
+= ${hl(fmt(boxes)+' boxes')} exact, buy ${fmt(Math.ceil(boxes),0)} boxes<br>
+Cost is charged on purchased area including wastage, because that is what you buy:<br>
+Cost = ${fmt(purchased)} sft x your price ${taka(rate)}/sft = ${hl(taka(tileCost))}<br>
+Suggestion band for reference: low taka ${band[0]} = ${taka(purchased*band[0])} · upper taka ${band[2]} = ${taka(purchased*band[2])}`;
+  summaryRows.push(`<div class="row"><span>${TYPES[state.type].name} ${s.t}</span>
+    <span class="v">${fmt(pcs)} pcs · ${fmt(boxes)} boxes · ${taka(tileCost)}</span></div>`);
+
+  let bedCost=0;
+  if(state.bedding==='mortar'){
+    const thk=Math.max(0,+$('bedThk').value||0);
+    const rc=Math.max(0.01,+$('ratioC').value||1),rs=Math.max(0,+$('ratioS').value||0);
+    const wet=area*thk/12,dry=wet*1.33;
+    const cemCft=dry*rc/(rc+rs),sandCft=dry*rs/(rc+rs),bags=cemCft/1.25;
+    const crRaw=$('cementRate').value,srRaw=$('sandRate').value;
+    const cr=crRaw===''?null:Math.max(0,+crRaw||0);
+    const sr=srRaw===''?null:Math.max(0,+srRaw||0);
+    const cCost=cr===null?null:bags*cr,sCost=sr===null?null:sandCft*sr;
+    if(cCost!==null)bedCost+=cCost;else unknown.push('cement');
+    if(sCost!==null)bedCost+=sCost;else unknown.push('sand');
+    $('mortarBox').innerHTML=
+`<b>Bedding mortar calculation</b><br>
+Wet volume = area x thickness = ${fmt(area)} sft x ${fmt(thk)} in / 12 = ${fmt(wet)} cft<br>
+Dry volume = ${fmt(wet)} x 1.33 = ${fmt(dry)} cft<br>
+Ratio ${fmt(rc,0)} : ${fmt(rs,0)} - cement = ${fmt(dry)} x ${fmt(rc,0)}/${fmt(rc+rs,0)} = ${fmt(cemCft)} cft<br>
+Cement = ${fmt(cemCft)} / 1.25 cft per bag = ${hl(fmt(bags)+' bags')}<br>
+Sand = ${fmt(dry)} x ${fmt(rs,0)}/${fmt(rc+rs,0)} = ${hl(fmt(sandCft)+' cft')}<br>
+${cCost===null?'Cement cost = rate not in database, add your rate above'
+  :`Cement cost = ${fmt(bags)} bags x ${taka(cr)} = ${hl(taka(cCost))}`}<br>
+${sCost===null?'Sand cost = rate not in database, add your rate above'
+  :`Sand cost = ${fmt(sandCft)} cft x ${taka(sr)} = ${hl(taka(sCost))}`}`;
+    summaryRows.push(`<div class="row"><span>Bedding cement</span>
+      <span class="v">${fmt(bags)} bags${cCost!==null?' · '+taka(cCost):' · rate needed'}</span></div>`);
+    summaryRows.push(`<div class="row"><span>Bedding sand</span>
+      <span class="v">${fmt(sandCft)} cft${sCost!==null?' · '+taka(sCost):' · rate needed'}</span></div>`);
+  }else{
+    const price=Math.max(0,+$('adhPrice').value||0);
+    const cov=Math.max(0.01,+$('adhCov').value||0.01);
+    const bags=area/cov;bedCost=bags*price;
+    $('adhesiveBox').innerHTML=
+`<b>Tile adhesive calculation</b><br>
+Bags = area / coverage = ${fmt(area)} sft / ${fmt(cov)} sft per bag<br>
+= ${hl(fmt(bags)+' bags')} exact, buy ${fmt(Math.ceil(bags),0)} bags<br>
+Cost = ${fmt(bags)} bags x ${taka(price)} = ${hl(taka(bedCost))}<br>
+(About ${taka(price/cov)} per sft of adhesive material)`;
+    summaryRows.push(`<div class="row"><span>Tile adhesive</span>
+      <span class="v">${fmt(bags)} bags · ${taka(bedCost)}</span></div>`);
   }
+
+  let groutCost=0;
+  const groutOn=$('groutOn').checked;
+  $('groutCard').classList.toggle('off',!groutOn);
+  const gKg=Math.max(0,+$('groutKg').value||0),gRate=Math.max(0,+$('groutRate').value||0);
+  const groutQty=groutOn?area*gKg:0;groutCost=groutQty*gRate;
+  $('groutBox').innerHTML=!groutOn?'<b>Grout:</b> not included':
+`<b>Grout calculation</b><br>
+Quantity = area x consumption = ${fmt(area)} sft x ${fmt(gKg,3)} kg/sft<br>
+= ${hl(fmt(groutQty)+' kg')}<br>
+Cost = ${fmt(groutQty)} kg x ${taka(gRate)}/kg = ${hl(taka(groutCost))}`;
+  if(groutOn)summaryRows.push(`<div class="row"><span>Grout (${state.grout})</span>
+    <span class="v">${fmt(groutQty)} kg · ${taka(groutCost)}</span></div>`);
+
+  let spacerCost=0;
+  const spacerOn=$('spacerOn').checked;
+  $('spacerCard').classList.toggle('off',!spacerOn);
+  const spPer=Math.max(0,+$('spacerPer').value||0),spPrice=Math.max(0,+$('spacerPrice').value||0);
+  const spQty=spacerOn?area*spPer:0;spacerCost=spQty*spPrice;
+  $('spacerBox').innerHTML=!spacerOn?'<b>Spacers:</b> not included':
+`<b>Spacers calculation</b><br>
+Quantity = area x assumption = ${fmt(area)} sft x ${fmt(spPer)} pcs/sft<br>
+= ${hl(fmt(spQty)+' pcs')}<br>
+Cost = ${fmt(spQty)} x ${taka(spPrice)} = ${hl(taka(spacerCost))}`;
+  if(spacerOn)summaryRows.push(`<div class="row"><span>Tile spacers</span>
+    <span class="v">${fmt(spQty)} pcs · ${taka(spacerCost)}</span></div>`);
+
+  const rft=Math.max(0,+$('skirtRft').value||0),skHt=Math.max(0,+$('skirtHt').value||0);
+  const skRate=rate*skHt/12,skCost=rft*skRate;
+  $('skirtBox').innerHTML=rft===0?'<b>Skirting:</b> not included, enter running ft to add it':
+`<b>Skirting calculation</b><br>
+Material rate = your tile price x height/12 = ${taka(rate)} x ${fmt(skHt)}/12<br>
+= ${taka(skRate)} per running ft (cut from floor tile)<br>
+Cost = ${fmt(rft)} rft x ${taka(skRate)} = ${hl(taka(skCost))}`;
+  if(rft>0)summaryRows.push(`<div class="row"><span>Skirting</span>
+    <span class="v">${fmt(rft)} rft · ${taka(skCost)}</span></div>`);
+
+  const total=tileCost+bedCost+groutCost+spacerCost+skCost;
+  const perSft=area>0?total/area:0;
+  $('results').innerHTML=
+`<div class="row"><span>Tile area</span><span class="v">${fmt(area)} sft</span></div>
+ ${summaryRows.join('')}
+ <div class="row total"><span>Total known cost</span><span class="v">${taka(total)}</span></div>
+ <div class="row total"><span>Cost per sft</span><span class="v">${taka(perSft)} / sft</span></div>
+ <div class="row"><span>Your tile price used</span>
+   <span class="v">${taka(rate)} /sft (suggestion band ${band[0]}-${band[2]})</span></div>`;
+  $('summaryNote').textContent=(unknown.length?
+`Total excludes ${unknown.join(' and ')}: rate not in database yet, add your rate above and it joins the total. `:
+'All rows priced. ')
++'Material only: tile-fixing labour, cutting charges and transport are NOT included. '
++'Tile cost is on purchased area including wastage.';
+}
+$('applyHelper').addEventListener('click',()=>{
+  $('area').value=((+$('hLen').value||0)*(+$('hWid').value||0)).toFixed(2);
   calc();
 });
-['tileL','tileW'].forEach(id=>$(id).addEventListener('input',()=>{ $('preset').value='custom'; }));
-['helpL','helpW'].forEach(id=>$(id).addEventListener('input',()=>{
-  const l=parseFloat($('helpL').value), w=parseFloat($('helpW').value);
-  if(l>0 && w>0) $('area').value=+(l*w).toFixed(2);
-}));
-document.querySelectorAll('#unitToggle .face').forEach(btn=>{
-  btn.addEventListener('click',()=>{
-    const next=btn.dataset.unit; if(next===unitMode)return;
-    const toM2=next==='m2';
-    $('area').value=+(toM2?$('area').value*0.092903:$('area').value/0.092903).toFixed(2);
-    ['helpL','helpW'].forEach(id=>{const e=$(id); if(e.value) e.value=+(toM2?e.value*0.3048:e.value/0.3048).toFixed(2);});
-    unitMode=next;
-    document.querySelectorAll('#unitToggle .face').forEach(x=>x.setAttribute('aria-pressed',x.dataset.unit===next));
-    document.querySelectorAll('[data-u="area"]').forEach(e=>e.textContent=toM2?'(m2)':'(sft)');
-    document.querySelectorAll('[data-u="ft"]').forEach(e=>e.textContent=toM2?'(m, optional)':'(ft, optional)');
-    calc();
-  });
-});
-function calc(){
-  const m2=unitMode==='m2';
-  const areaSft=(+$('area').value||0)/(m2?0.092903:1);
-  const tileL=+$('tileL').value||0, tileW=+$('tileW').value||0;
-  const perBox=Math.max(1,+$('perBox').value||1);
-  const wastage=+$('wastage').value||0, wMul=1+wastage/100;
-  const tileArea=tileL*tileW/144;
-  const netTiles=tileArea>0?areaSft/tileArea:0;
-  const grossTiles=netTiles*wMul;
-  const boxes=grossTiles/perBox;
-
-  const bedT=+$('bedT').value||0;
-  $('customBed').hidden=$('bedRatio').value!=='custom';
-  const [bc,bs]=$('bedRatio').value==='custom'
-    ? [+$('cbC').value||1, +$('cbS').value||0]
-    : $('bedRatio').value.split(',').map(Number);
-  const wet=areaSft*bedT/12, dry=wet*1.33;
-  const cem=dry*bc/(bc+bs)/1.25, sand=dry*bs/(bc+bs);
-  const grout=areaSft/100*(+$('groutRate').value||0);
-
-  const skirtLen=+$('skirtLen').value||0, skirtH=+$('skirtH').value||0;
-  const skirtArea=skirtLen*skirtH/12;
-  const skirtPieces=tileL>0?skirtLen/(tileL/12):0;
-
-  draw(tileL,tileW,areaSft);
-  $('tileNote').textContent=`${fmt(tileL)}" x ${fmt(tileW)}" tile = ${fmt(tileArea)} sft each`;
-  $('secTiles').innerHTML=
-`<b>Tile calculation</b><br>
-One tile = ${fmt(tileL)}" x ${fmt(tileW)}" / 144 = ${fmt(tileArea)} sft<br>
-Net tiles = ${fmt(areaSft)} sft / ${fmt(tileArea)} sft = ${fmt(netTiles)} Nos<br>
-With ${wastage}% wastage = ${hl(fmt(grossTiles)+' Nos')}<br>
-Boxes = ${fmt(grossTiles)} / ${perBox} per box = ${hl(fmt(boxes)+' boxes')} (exact, round up when buying)`;
-  $('secBedding').innerHTML=
-`<b>Bedding + grout calculation</b><br>
-Wet mortar = ${fmt(areaSft)} sft x ${fmt(bedT)}" / 12 = ${fmt(wet)} cft<br>
-Dry mortar = ${fmt(wet)} x 1.33 = ${fmt(dry)} cft, ratio ${bc} : ${bs}<br>
-Cement = ${hl(fmt(cem)+' bags')}, Sand = ${hl(fmt(sand)+' cft')}<br>
-Grout = ${fmt(areaSft)} / 100 x ${fmt(+$('groutRate').value||0)} kg = ${hl(fmt(grout)+' kg')}`;
-  $('secSkirting').innerHTML=skirtLen>0?
-`<b>Skirting calculation</b><br>
-Area = ${fmt(skirtLen)} ft x ${fmt(skirtH)}" / 12 = ${hl(fmt(skirtArea)+' sft')}<br>
-Pieces cut from ${fmt(tileL)}" tile length = ${fmt(skirtLen)} / ${fmt(tileL/12)} ft = ${hl(fmt(skirtPieces)+' pieces')}`
-:`<b>Skirting:</b> enter running length to calculate`;
-  $('results').innerHTML=`
-    <div class="row total"><span>Tiles with ${wastage}% wastage</span><span class="v">${fmt(grossTiles)} Nos</span></div>
-    <div class="row total"><span>Boxes (${perBox} per box)</span><span class="v">${fmt(boxes)} boxes</span></div>
-    <div class="row"><span>Bedding cement / sand</span><span class="v">${fmt(cem)} bags / ${fmt(sand)} cft</span></div>
-    <div class="row"><span>Grout</span><span class="v">${fmt(grout)} kg</span></div>
-    <div class="row"><span>Skirting</span><span class="v">${skirtLen>0?fmt(skirtArea)+' sft, '+fmt(skirtPieces)+' pieces':'not included'}</span></div>`;
-}
-function draw(tileL,tileW,areaSft){
-  const x0=70,y0=52,W=520,H=210;
-  const cols=Math.max(2,Math.min(14,Math.round(W/Math.max(tileL,1)*1.6)));
-  const rows=Math.max(2,Math.min(8,Math.round(cols*tileW/Math.max(tileL,1)*H/W)));
-  const cw=W/cols, ch=H/rows;
-  let grid='';
-  for(let i=0;i<=cols;i++) grid+=`<line x1="${x0+i*cw}" y1="${y0}" x2="${x0+i*cw}" y2="${y0+H}" stroke="#57534E" stroke-width="1.4"/>`;
-  for(let j=0;j<=rows;j++) grid+=`<line x1="${x0}" y1="${y0+j*ch}" x2="${x0+W}" y2="${y0+j*ch}" stroke="#57534E" stroke-width="1.4"/>`;
-  $('svg').innerHTML=`
-  <text x="360" y="26" text-anchor="middle" font-family="IBM Plex Mono" font-size="13" letter-spacing="2" fill="#57534E">TILE GRID PLAN</text>
-  <rect x="${x0}" y="${y0}" width="${W}" height="${H}" fill="#FFFFFF" stroke="#1C1917" stroke-width="2"/>
-  ${grid}
-  <rect x="${x0}" y="${y0}" width="${cw}" height="${ch}" fill="#DBEAFE" opacity="0.65"/>
-  <g stroke="#C2410C" stroke-width="1.2">
-    <line x1="${x0}" y1="${y0-16}" x2="${x0+cw}" y2="${y0-16}"/>
-    <path d="M${x0} ${y0-16} l8 -3 v6 z" fill="#C2410C"/><path d="M${x0+cw} ${y0-16} l-8 -3 v6 z" fill="#C2410C"/>
-    <line x1="${x0-18}" y1="${y0}" x2="${x0-18}" y2="${y0+ch}"/>
-    <path d="M${x0-18} ${y0} l-3 8 h6 z" fill="#C2410C"/><path d="M${x0-18} ${y0+ch} l-3 -8 h6 z" fill="#C2410C"/>
-  </g>
-  <text x="${x0+cw/2}" y="${y0-24}" text-anchor="middle" font-family="IBM Plex Mono" font-size="12" fill="#C2410C">${fmt(tileL)}"</text>
-  <text x="${x0-30}" y="${y0+ch/2}" text-anchor="middle" font-family="IBM Plex Mono" font-size="12" fill="#C2410C" transform="rotate(-90 ${x0-30} ${y0+ch/2})">${fmt(tileW)}"</text>
-  <text x="360" y="${y0+H+34}" text-anchor="middle" font-family="IBM Plex Mono" font-size="13" fill="#C2410C">area ${fmt(areaSft)} sft (${fmt(areaSft*0.092903)} m2) · pattern NTS</text>`;
-}
+document.querySelectorAll('input').forEach(el=>el.addEventListener('input',calc));
+renderQuestions();
 calc();
+
 </script>
 </body>
 </html>
