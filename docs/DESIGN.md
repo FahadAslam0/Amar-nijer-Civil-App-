@@ -59,3 +59,14 @@ marks. Never glassy, neon, soft, or generic SaaS.
 
 Technical specification language. Short labels, numbered sections,
 callouts. No marketing copy.
+
+## Standing rule: section result boxes (19 Dec 2026)
+
+Every calculator section ends with a blue result box containing a
+simple step-by-step calculation, not just the answer: the inputs
+used (e.g. steel length provided), the unit rate (e.g. weight per
+metre/foot), the total, then the result with wastage. The actual
+result is highlighted. This applies to every section of every
+element and Quick Work calculator built from now on, in mockup and
+Android alike. The highlighted summary at the bottom of the screen
+stays in addition.

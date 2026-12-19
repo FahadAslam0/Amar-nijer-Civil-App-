@@ -222,9 +222,30 @@ function calc(){
 
   draw(b,d,cover,mainDia,mainNos,tieDia);
   $('barNote').textContent = mainNos+'-'+mainDia+' main, '+tieDia+' ties @ '+tieSp+'" c/c';
-  $('secConcrete').innerHTML=`<b>Concrete:</b> ${fmt(conc)} cft total · cement ${fmt(cemBags)} bags · sand ${fmt(sand)} cft · aggregate ${fmt(agg)} cft`;
-  $('secSteel').innerHTML=`<b>Steel:</b> main ${fmt(mainKg)} kg + ties ${tieCount} Nos ${fmt(tieKg)} kg = <b>${fmt(mainKg+tieKg)} kg</b>`;
-  $('secPlaster').innerHTML=`<b>Plaster:</b> ${fmt(plArea)} sft · cement ${fmt(plCem)} bags · sand ${fmt(plSand)} cft`;
+  const hl=v=>`<mark style="background:var(--hl);padding:0 4px">${v}</mark>`;
+  $('secConcrete').innerHTML=
+`<b>Concrete calculation</b><br>
+Volume = ${fmt(b/12)} x ${fmt(d/12)} x ${fmt(h)} ft x ${nos} Nos = ${hl(fmt(conc)+' cft')}<br>
+Dry volume = ${fmt(conc)} x 1.54 = ${fmt(dry)} cft, ratio ${rc} : ${rs} : ${ra}<br>
+Cement = ${fmt(dry)} x ${rc}/${parts} / 1.25 = ${fmt(cemBags/wMul)} bags<br>
+Sand = ${fmt(sand/wMul)} cft, Aggregate = ${fmt(agg/wMul)} cft<br>
+With ${wastage}% wastage: cement ${hl(fmt(cemBags)+' bags')}, sand ${hl(fmt(sand)+' cft')}, aggregate ${hl(fmt(agg)+' cft')}`;
+  const mainUnit=mainDia*mainDia/162, tieUnit=tieDia*tieDia/162;
+  $('secSteel').innerHTML=
+`<b>Steel calculation</b><br>
+Main: ${mainNos} bars x ${fmt(h+lapFt)} ft x ${nos} Nos = ${fmt(mainLenFt)} ft (${fmt(mainLenFt*0.3048)} m)<br>
+Unit weight ${mainDia} mm = ${mainDia}^2/162 = ${fmt(mainUnit,3)} kg/m (${fmt(mainUnit*0.3048,3)} kg/ft)<br>
+Main weight = ${fmt(mainLenFt*0.3048)} m x ${fmt(mainUnit,3)} = ${fmt(mainKg/wMul)} kg<br>
+Ties: ${tieCount} Nos x ${fmt(tieLenFt)} ft = ${fmt(tieLenFt*tieCount)} ft (${fmt(tieLenFt*tieCount*0.3048)} m)<br>
+Unit weight ${tieDia} mm = ${fmt(tieUnit,3)} kg/m, tie weight = ${fmt(tieKg/wMul)} kg<br>
+Net total = ${fmt((mainKg+tieKg)/wMul)} kg, with ${wastage}% wastage = ${hl(fmt(mainKg+tieKg)+' kg')}`;
+  $('secPlaster').innerHTML=
+`<b>Plaster calculation</b><br>
+Area = ${faceWidth}" selected faces / 12 x ${fmt(h)} ft x ${nos} Nos = ${hl(fmt(plArea)+' sft')}<br>
+Wet volume = ${fmt(plArea)} sft x ${fmt(plT)} mm = ${fmt(plWet)} cft<br>
+Dry volume = ${fmt(plWet)} x 1.33 = ${fmt(plDry)} cft, ratio ${pc} : ${ps}<br>
+Cement = ${fmt(plCem/wMul)} bags, Sand = ${fmt(plSand/wMul)} cft<br>
+With ${wastage}% wastage: cement ${hl(fmt(plCem)+' bags')}, sand ${hl(fmt(plSand)+' cft')}`;
   $('results').innerHTML = `
     <div class="row"><span>Concrete, per column</span><span class="v">${fmt(concOne)} cft</span></div>
     <div class="row total"><span>Concrete, ${nos} Nos</span><span class="v">${fmt(conc)} cft (${fmt(conc*0.0283168,3)} m3)</span></div>
