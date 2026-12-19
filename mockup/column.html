@@ -155,8 +155,8 @@ document.querySelectorAll('#unitToggle .face').forEach(btn=>{
     const next=btn.dataset.unit; if(next===unitMode) return;
     const toMetric=next==='metric';
     lenIds.forEach(id=>{const el=$(id); el.value=+(toMetric?el.value*25.4:el.value/25.4).toFixed(2);});
-    $('h').value=+(toMetric?$('h').value*0.3048:$('h').value/0.3048).toFixed(3);
-    $('plT').value=+(toMetric?$('plT').value*25.4:$('plT').value/25.4).toFixed(3);
+    $('h').value=+(toMetric?$('h').value*0.3048:$('h').value/0.3048).toFixed(2);
+    $('plT').value=+(toMetric?$('plT').value*25.4:$('plT').value/25.4).toFixed(2);
     unitMode=next;
     document.querySelectorAll('#unitToggle .face').forEach(x=>x.setAttribute('aria-pressed',x.dataset.unit===next));
     document.querySelectorAll('[data-u="len"]').forEach(e=>e.textContent=toMetric?'(mm)':'(inch)');

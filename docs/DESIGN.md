@@ -70,3 +70,7 @@ result is highlighted. This applies to every section of every
 element and Quick Work calculator built from now on, in mockup and
 Android alike. The highlighted summary at the bottom of the screen
 stays in addition.
+
+Number display: maximum two digits after the decimal point,
+especially millimetre values after unit conversion (304.80 mm,
+not long decimal strings). Applies everywhere.
