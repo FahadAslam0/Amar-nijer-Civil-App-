@@ -42,6 +42,11 @@
   .row:last-child{border-bottom:0}
   .row .v{font-family:'IBM Plex Mono',monospace;font-weight:600;text-align:right;white-space:nowrap}
   .row.total .v{background:var(--hl);padding:0 5px}
+  .secres{margin-top:12px;background:var(--wash);border:1.5px solid var(--blue);padding:10px 12px;
+    font-family:'IBM Plex Mono',monospace;font-size:13px;line-height:1.7}
+  .secres b{color:var(--blue)}
+  .ratio3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:8px}
+  .ratio2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
   .steps{font-family:'IBM Plex Mono',monospace;font-size:12.5px;line-height:1.75;color:var(--ink2);
     background:var(--white);border:1.5px dashed var(--ink3);padding:12px;white-space:pre-wrap}
   footer{margin-top:18px;font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--ink3);letter-spacing:.06em}
@@ -55,6 +60,10 @@
   <div class="kicker" style="margin-top:10px">EL-02 · MEMBER CALCULATION · MOCKUP v0.1</div>
   <h1>Column</h1>
   <p class="sub">Section, concrete, steel and plaster from one set of dimensions.</p>
+  <div class="faces" style="margin-top:14px" id="unitToggle">
+    <button class="face" data-unit="imperial" aria-pressed="true">Inch / ft</button>
+    <button class="face" data-unit="metric" aria-pressed="false">mm / m</button>
+  </div>
 
   <h2><span class="no">01</span> &nbsp;SECTION A-A</h2>
   <div class="diagram"><svg id="svg" viewBox="0 0 360 320" role="img" aria-label="Column section diagram"></svg></div>
@@ -62,29 +71,38 @@
 
   <h2><span class="no">02</span> &nbsp;DIMENSIONS</h2>
   <div class="grid">
-    <label>Width b <span class="unit">(inch)</span><input id="b" type="number" inputmode="decimal" value="12" min="1" step="0.5"></label>
-    <label>Depth d <span class="unit">(inch)</span><input id="d" type="number" inputmode="decimal" value="12" min="1" step="0.5"></label>
-    <label>Height <span class="unit">(ft)</span><input id="h" type="number" inputmode="decimal" value="10" min="0.1" step="0.5"></label>
+    <label>Width b <span class="unit" data-u="len">(inch)</span><input id="b" type="number" inputmode="decimal" value="12" min="1" step="0.5"></label>
+    <label>Depth d <span class="unit" data-u="len">(inch)</span><input id="d" type="number" inputmode="decimal" value="12" min="1" step="0.5"></label>
+    <label>Height <span class="unit" data-u="ht">(ft)</span><input id="h" type="number" inputmode="decimal" value="10" min="0.1" step="0.5"></label>
     <label>Number of columns <span class="unit">(Nos)</span><input id="nos" type="number" inputmode="numeric" value="1" min="1" step="1"></label>
-    <label>Clear cover <span class="unit">(inch)</span><input id="cover" type="number" inputmode="decimal" value="1.5" min="0" step="0.25"></label>
+    <label>Clear cover <span class="unit" data-u="len">(inch)</span><input id="cover" type="number" inputmode="decimal" value="1.5" min="0" step="0.25"></label>
     <label>Concrete ratio
       <select id="ratio">
         <option value="1,1.5,3">1 : 1.5 : 3</option>
         <option value="1,2,4" selected>1 : 2 : 4</option>
         <option value="1,3,6">1 : 3 : 6</option>
         <option value="1,4,8">1 : 4 : 8</option>
+        <option value="custom">Custom ratio...</option>
       </select>
+      <span class="ratio3" id="customRatio" hidden>
+        <input id="crC" type="number" inputmode="decimal" value="1" step="0.25" aria-label="Cement part">
+        <input id="crS" type="number" inputmode="decimal" value="1.25" step="0.25" aria-label="Sand part">
+        <input id="crA" type="number" inputmode="decimal" value="2.5" step="0.25" aria-label="Aggregate part">
+      </span>
     </label>
   </div>
+
+  <div class="secres" id="secConcrete"></div>
 
   <h2><span class="no">03</span> &nbsp;REINFORCEMENT (FROM DRAWING)</h2>
   <div class="grid">
     <label>Main bar dia <span class="unit">(mm)</span><input id="mainDia" type="number" inputmode="numeric" value="16" min="6" step="1"></label>
     <label>Main bars <span class="unit">(Nos)</span><input id="mainNos" type="number" inputmode="numeric" value="4" min="4" step="1"></label>
     <label>Tie dia <span class="unit">(mm)</span><input id="tieDia" type="number" inputmode="numeric" value="8" min="6" step="1"></label>
-    <label>Tie spacing <span class="unit">(inch c/c)</span><input id="tieSp" type="number" inputmode="decimal" value="6" min="1" step="0.5"></label>
+    <label>Tie spacing <span class="unit" data-u="sp">(inch c/c)</span><input id="tieSp" type="number" inputmode="decimal" value="6" min="1" step="0.5"></label>
   </div>
   <label class="check"><input id="lap" type="checkbox"> Add lap length 50d to main bars</label>
+  <div class="secres" id="secSteel"></div>
 
   <h2><span class="no">04</span> &nbsp;PLASTER FACES</h2>
   <div class="faces" id="faces">
@@ -94,17 +112,24 @@
     <button class="face" data-face="left" aria-pressed="true">Left</button>
   </div>
   <div class="grid" style="margin-top:12px">
-    <label>Plaster thickness <span class="unit">(mm)</span><input id="plT" type="number" inputmode="decimal" value="12" min="1" step="1"></label>
+    <label>Plaster thickness <span class="unit" data-u="th">(inch)</span><input id="plT" type="number" inputmode="decimal" value="0.47" min="1" step="1"></label>
     <label>Plaster ratio
       <select id="plRatio">
         <option value="1,4" selected>1 : 4</option>
         <option value="1,6">1 : 6</option>
+        <option value="custom">Custom ratio...</option>
       </select>
+      <span class="ratio2" id="customPlRatio" hidden>
+        <input id="cpC" type="number" inputmode="decimal" value="1" step="0.25" aria-label="Cement part">
+        <input id="cpS" type="number" inputmode="decimal" value="3" step="0.25" aria-label="Sand part">
+      </span>
     </label>
     <label>Wastage <span class="unit">(%, manual)</span><input id="wastage" type="number" inputmode="decimal" value="0" min="0" step="1"></label>
   </div>
 
-  <h2><span class="no">05</span> &nbsp;RESULTS</h2>
+  <div class="secres" id="secPlaster"></div>
+
+  <h2><span class="no">05</span> &nbsp;SUMMARY</h2>
   <div class="results" id="results"></div>
 
   <h2><span class="no">06</span> &nbsp;FORMULA STEPS</h2>
@@ -123,6 +148,24 @@ document.querySelectorAll('.face').forEach(btn=>{
   });
 });
 document.querySelectorAll('input,select').forEach(el=>el.addEventListener('input',calc));
+let unitMode='imperial';
+const lenIds=['b','d','cover','tieSp'];
+document.querySelectorAll('#unitToggle .face').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    const next=btn.dataset.unit; if(next===unitMode) return;
+    const toMetric=next==='metric';
+    lenIds.forEach(id=>{const el=$(id); el.value=+(toMetric?el.value*25.4:el.value/25.4).toFixed(2);});
+    $('h').value=+(toMetric?$('h').value*0.3048:$('h').value/0.3048).toFixed(3);
+    $('plT').value=+(toMetric?$('plT').value*25.4:$('plT').value/25.4).toFixed(3);
+    unitMode=next;
+    document.querySelectorAll('#unitToggle .face').forEach(x=>x.setAttribute('aria-pressed',x.dataset.unit===next));
+    document.querySelectorAll('[data-u="len"]').forEach(e=>e.textContent=toMetric?'(mm)':'(inch)');
+    document.querySelectorAll('[data-u="sp"]').forEach(e=>e.textContent=toMetric?'(mm c/c)':'(inch c/c)');
+    document.querySelectorAll('[data-u="ht"]').forEach(e=>e.textContent=toMetric?'(m)':'(ft)');
+    document.querySelectorAll('[data-u="th"]').forEach(e=>e.textContent=toMetric?'(mm)':'(inch)');
+    calc();
+  });
+});
 const fmt=(n,d=2)=>Number(n).toLocaleString('en-IN',{minimumFractionDigits:d,maximumFractionDigits:d});
 
 function barPositions(n,x,y,w,h){
@@ -140,14 +183,22 @@ function barPositions(n,x,y,w,h){
 }
 
 function calc(){
-  const b=+$('b').value||0, d=+$('d').value||0, h=+$('h').value||0,
-        nos=Math.max(1,Math.round(+$('nos').value||1)), cover=+$('cover').value||0,
+  const metric=unitMode==='metric';
+  const b=(+$('b').value||0)/(metric?25.4:1), d=(+$('d').value||0)/(metric?25.4:1),
+        h=(+$('h').value||0)/(metric?0.3048:1),
+        nos=Math.max(1,Math.round(+$('nos').value||1)), cover=(+$('cover').value||0)/(metric?25.4:1),
         mainDia=+$('mainDia').value||0, mainNos=Math.max(4,Math.round(+$('mainNos').value||4)),
-        tieDia=+$('tieDia').value||0, tieSp=+$('tieSp').value||6,
+        tieDia=+$('tieDia').value||0, tieSp=(+$('tieSp').value||6)/(metric?25.4:1),
         lap=$('lap').checked, wastage=+$('wastage').value||0,
-        plT=+$('plT').value||12;
-  const [rc,rs,ra]=$('ratio').value.split(',').map(Number);
-  const [pc,ps]=$('plRatio').value.split(',').map(Number);
+        plT=metric?(+$('plT').value||12):(+$('plT').value||0.472)*25.4;
+  $('customRatio').hidden=$('ratio').value!=='custom';
+  $('customPlRatio').hidden=$('plRatio').value!=='custom';
+  const [rc,rs,ra]=$('ratio').value==='custom'
+    ? [+$('crC').value||1,+$('crS').value||0,+$('crA').value||0]
+    : $('ratio').value.split(',').map(Number);
+  const [pc,ps]=$('plRatio').value==='custom'
+    ? [+$('cpC').value||1,+$('cpS').value||0]
+    : $('plRatio').value.split(',').map(Number);
   const wMul=1+wastage/100;
 
   // concrete
@@ -171,6 +222,9 @@ function calc(){
 
   draw(b,d,cover,mainDia,mainNos,tieDia);
   $('barNote').textContent = mainNos+'-'+mainDia+' main, '+tieDia+' ties @ '+tieSp+'" c/c';
+  $('secConcrete').innerHTML=`<b>Concrete:</b> ${fmt(conc)} cft total · cement ${fmt(cemBags)} bags · sand ${fmt(sand)} cft · aggregate ${fmt(agg)} cft`;
+  $('secSteel').innerHTML=`<b>Steel:</b> main ${fmt(mainKg)} kg + ties ${tieCount} Nos ${fmt(tieKg)} kg = <b>${fmt(mainKg+tieKg)} kg</b>`;
+  $('secPlaster').innerHTML=`<b>Plaster:</b> ${fmt(plArea)} sft · cement ${fmt(plCem)} bags · sand ${fmt(plSand)} cft`;
   $('results').innerHTML = `
     <div class="row"><span>Concrete, per column</span><span class="v">${fmt(concOne)} cft</span></div>
     <div class="row total"><span>Concrete, ${nos} Nos</span><span class="v">${fmt(conc)} cft (${fmt(conc*0.0283168,3)} m3)</span></div>

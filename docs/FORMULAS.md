@@ -163,6 +163,22 @@ selector (area = L x H x sides). The same plaster face selector
 applies to shear walls, columns and beams as described under
 Plaster.
 
+## Units, custom ratios, constants database
+
+- Unit toggle at the top of every calculator: Inch/ft or mm/m.
+  Switching converts the entered values, labels and diagram; the
+  calculation itself never changes. Bar diameters stay in mm.
+- Ratios: preset dropdown plus Custom ratio with editable parts
+  (e.g. 1 : 1.25 : 2.5) for concrete and plaster/mortar, since
+  design criteria vary.
+- Results appear at the bottom of each input section (concrete,
+  steel, plaster) and again in the highlighted summary.
+- Planned: a Materials & Constants database, managed like names in
+  a list, where the user adds his own materials (cement, water,
+  sand types, aggregates), ratios and constant values once and
+  picks them as chips in calculators. Presets ship as starting
+  entries, all editable.
+
 ## Editable assumptions summary
 
 Global defaults, overridable per calculation: cement bag volume,
