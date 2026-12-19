@@ -311,11 +311,37 @@ Finishing is estimated by area in sft, not per element.
     from total until entered) OR tile adhesive (25 kg bag
     taka 675 mid editable, coverage 32.50 sft/bag at 6 mm
     editable; bags exact = area/coverage, ceil shown).
-  - Grout: cement (taka 325/kg) or epoxy (taka 1,250/kg);
-    consumption kg/sft editable assumption, cement default
-    0.05 flagged as assumption, epoxy 0.012 from 70-100 sft/kg
-    on 24x24. Spacers: pcs/sft editable assumption (default
-    0.50) at taka 0.70/pc. Skirting optional running ft,
+  - Work sequence (user site practice, shown in wizard):
+    1 fit tiles with joints left empty, 2 clean all tiles
+    with Vixol, 3 sandpaper surface/edges, 4 wipe off
+    cleaning agent and dust with gauze cloth, 5 tiles
+    putting in the joints. Cleaning rows appear in this
+    order before the putting row.
+  - Spacers: pcs/sft editable assumption (default 0.50) at
+    taka 0.70/pc. Cleaning agent Vixol: litres = area /
+    coverage, default 1 L per 100 sft editable assumption to
+    verify, at taka 140/L editable (retail Vixol 1000 ml
+    taka 140-150, Rokomari/BosheBoshe checked 19 Dec 2026;
+    trade wholesale about taka 60-70/L); acidic, never on
+    marble/natural stone. Sandpaper: sheets = area /
+    coverage, default 1 sheet per 50 sft editable assumption
+    at taka 49/sheet, after Vixol cleaning. Gauze cloth
+    (cleaning wipe): pcs = area / coverage, default 1 pc per
+    50 sft editable assumption flagged to verify; price field
+    empty/editable (not in database, excluded from total
+    until entered, no invented rate); wipes off Vixol and
+    dust after sandpaper, before putting. All rows
+    toggleable.
+  - Tiles putting (joint filler; site name "tiles putting",
+    also heard as tiles pudding, technical name grout): cement
+    putting default taka 70/kg editable (trade wholesale
+    indication taka 40-70/kg, BD tile-mistri trade posts Oct
+    2026; retail cement grout taka 300-350/kg noted as
+    alternative) or epoxy putting (taka 1,250/kg); consumption
+    kg/sft editable assumption, cement default 0.05 flagged as
+    assumption, epoxy 0.012 from 70-100 sft/kg on 24x24.
+    Skirting optional
+    running ft,
     height default 4 in; material rate/rft derived =
     your tile price x height/12 (= price/3 at 4 in, cut from
     floor tile, before cutting/labour).
@@ -330,7 +356,10 @@ Finishing is estimated by area in sft, not per element.
     110.00 sft, tiles 27.50 pcs, boxes 7.10 exact (buy 8),
     tile cost taka 10,450.00. Bedding mortar 0.75 in, 1:4:
     wet 6.25 cft, dry 8.31 cft, cement 1.33 bags, sand
-    6.65 cft, cost excluded (rates not entered). Cement grout
-    5.00 kg / taka 1,625.00. Spacers 50.00 pcs / taka 35.00.
-    Skirting 0. Total known taka 12,110.00 = taka 121.10/sft,
-    labour excluded.
+    6.65 cft, cost excluded (rates not entered). Spacers
+    50.00 pcs / taka 35.00. Vixol 1.00 L / taka 140.00.
+    Sandpaper 2.00 sheets / taka 98.00. Gauze cloth 2.00 pcs,
+    cost excluded (price not entered). Cement tiles putting
+    5.00 kg x taka 70 = taka 350.00. Skirting 0. Total known
+    taka 11,073.00 = taka 110.73/sft, labour excluded, and
+    excluding cement, sand and gauze cloth rates not entered.

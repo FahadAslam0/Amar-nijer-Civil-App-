@@ -87,7 +87,8 @@
   <p class="sub">Tiles are simple: area in square feet, and the real
   distinction is the <b>type</b> of tile and its price. Answer four
   questions; the app explains each type, then works out tiles, boxes,
-  bedding, grout and skirting. Price bands are only a starting suggestion:
+  bedding, Vixol cleaning, sandpaper, gauze cloth wipe, tiles
+  putting (joint filler) and skirting. Price bands are only a starting suggestion:
   type your own shop rate over them. Tap any material name for the
   <a href="materials.html">Materials Database</a>.</p>
 
@@ -141,7 +142,7 @@
     <div class="secres" id="tileBox"></div>
   </div>
 
-  <h2><span class="no">03</span> &nbsp;BEDDING, GROUT AND SMALL ITEMS</h2>
+  <h2><span class="no">03</span> &nbsp;BEDDING, CLEANING SEQUENCE, TILES PUTTING AND SMALL ITEMS</h2>
   <div class="q">How will the tiles be fixed?</div>
   <div class="opts" id="qBedding"></div>
 
@@ -185,23 +186,14 @@
     <div class="secres" id="adhesiveBox"></div>
   </div>
 
-  <div class="rowcard" id="groutCard">
-    <div class="rowhead"><span class="step">JOINT</span>
-      <div><span class="name"><a href="materials.html">Grout (joint filler)</a></span>
-      <p class="why">Fills the gaps between tiles. Cement grout is normal;
-      epoxy is waterproof and stain-proof, good for bathrooms and kitchens,
-      but costs much more.</p>
-      <p class="basis" id="groutBasis"></p></div>
-      <label class="check"><input type="checkbox" id="groutOn" checked></label></div>
-    <div class="opts chips" id="qGrout" style="margin-top:11px"></div>
-    <div class="grid inputs">
-      <label>Consumption <span class="unit">(kg/sft, assumption)</span>
-        <input id="groutKg" type="number" inputmode="decimal" value="0.05" min="0" step="0.01"></label>
-      <label>Grout rate <span class="unit">(taka/kg)</span>
-        <input id="groutRate" type="number" inputmode="decimal" value="325" min="0" step="25"></label>
-    </div>
-    <div class="secres" id="groutBox"></div>
-  </div>
+  <div class="warn"><b>Work sequence (site practice):</b>
+  <ol style="margin:8px 0 0;padding-left:20px;line-height:1.7">
+    <li>Fit the tiles, joints left empty.</li>
+    <li>Clean all tiles with Vixol.</li>
+    <li>Sandpaper the tile surface and edges.</li>
+    <li>Wipe off cleaning agent and dust with gauze cloth.</li>
+    <li>Do the tiles putting in the joints.</li>
+  </ol></div>
 
   <div class="rowcard" id="spacerCard">
     <div class="rowhead"><span class="step">JOINT</span>
@@ -218,6 +210,86 @@
         <input id="spacerPrice" type="number" inputmode="decimal" value="0.70" min="0" step="0.05"></label>
     </div>
     <div class="secres" id="spacerBox"></div>
+  </div>
+
+  <div class="rowcard" id="vixolCard">
+    <div class="rowhead"><span class="step">CLEAN</span>
+      <div><span class="name"><a href="materials.html">Cleaning Agent (Vixol)</a></span>
+      <p class="why">First cleaning step after tiles are fitted with
+      joints still empty: acidic cleaner removes cement haze and stains
+      from the tile surface before sandpaper, gauze wipe and putting.</p>
+      <p class="basis">Basis: retail Vixol 1000 ml taka 140-150
+      (Rokomari/BosheBoshe, checked 19 Dec 2026); trade wholesale about
+      taka 60-70/L. Coverage 1 L per 100 sft is an editable assumption,
+      verify on site.</p></div>
+      <label class="check"><input type="checkbox" id="vixolOn" checked></label></div>
+    <div class="warn"><b>Warning:</b> Vixol is acidic. Never use it on
+    marble or natural stone, it will etch and dull the surface. Test on a
+    hidden corner first, and dilute as the label says.</div>
+    <div class="grid inputs">
+      <label>Coverage <span class="unit">(sft/L, assumption)</span>
+        <input id="vixolCov" type="number" inputmode="decimal" value="100" min="0.01" step="10"></label>
+      <label>Rate <span class="unit">(taka/L)</span>
+        <input id="vixolRate" type="number" inputmode="decimal" value="140" min="0" step="5"></label>
+    </div>
+    <div class="secres" id="vixolBox"></div>
+  </div>
+
+  <div class="rowcard" id="sandpaperCard">
+    <div class="rowhead"><span class="step">PREP</span>
+      <div><span class="name"><a href="materials.html">Sandpaper</a></span>
+      <p class="why">After Vixol cleaning, sandpaper cleans tile edges
+      and surface and removes remaining cement marks, before the gauze
+      wipe and tiles putting.</p>
+      <p class="basis">Basis: editable assumption, 1 sheet per 50 sft at
+      taka 49/sheet. Adjust to your site practice.</p></div>
+      <label class="check"><input type="checkbox" id="sandpaperOn" checked></label></div>
+    <div class="grid inputs">
+      <label>Coverage <span class="unit">(sft/sheet, assumption)</span>
+        <input id="sandCov" type="number" inputmode="decimal" value="50" min="0.01" step="5"></label>
+      <label>Price <span class="unit">(taka/sheet)</span>
+        <input id="sandPrice" type="number" inputmode="decimal" value="49" min="0" step="1"></label>
+    </div>
+    <div class="secres" id="sandpaperBox"></div>
+  </div>
+
+  <div class="rowcard" id="gauzeCard">
+    <div class="rowhead"><span class="step">WIPE</span>
+      <div><span class="name"><a href="materials.html">Gauze Cloth (cleaning wipe)</a></span>
+      <p class="why">Wipes off the Vixol / cleaning agent and dust after
+      sandpaper, so the tile surface and empty joints are clean and dry
+      before tiles putting goes in.</p>
+      <p class="basis">Basis: editable assumption, 1 pc per 50 sft,
+      flagged as assumption to verify on site. Price is not in the
+      database yet, add your rate; excluded from total until entered.</p></div>
+      <label class="check"><input type="checkbox" id="gauzeOn" checked></label></div>
+    <div class="grid inputs">
+      <label>Coverage <span class="unit">(sft/pc, assumption)</span>
+        <input id="gauzeCov" type="number" inputmode="decimal" value="50" min="0.01" step="5"></label>
+      <label>Price <span class="unit">(taka/pc, add yours)</span>
+        <input id="gauzePrice" type="number" inputmode="decimal" value="" min="0" step="1" placeholder="add your rate"></label>
+    </div>
+    <div class="secres" id="gauzeBox"></div>
+  </div>
+
+  <div class="rowcard" id="groutCard">
+    <div class="rowhead"><span class="step">JOINT</span>
+      <div><span class="name"><a href="materials.html">Tiles Putting (joint filler)</a></span>
+      <p class="why">Fills the gaps between tiles. On site this is called
+      <b>tiles putting</b> (also heard as tiles pudding); grout is the
+      technical name for the same material. Cement putting is normal;
+      epoxy putting is waterproof and stain-proof, good for bathrooms and
+      kitchens, but costs much more.</p>
+      <p class="basis" id="groutBasis"></p></div>
+      <label class="check"><input type="checkbox" id="groutOn" checked></label></div>
+    <div class="opts chips" id="qGrout" style="margin-top:11px"></div>
+    <div class="grid inputs">
+      <label>Consumption <span class="unit">(kg/sft, assumption)</span>
+        <input id="groutKg" type="number" inputmode="decimal" value="0.05" min="0" step="0.01"></label>
+      <label>Tiles putting rate <span class="unit">(taka/kg)</span>
+        <input id="groutRate" type="number" inputmode="decimal" value="70" min="0" step="5"></label>
+    </div>
+    <div class="secres" id="groutBox"></div>
   </div>
 
   <div class="rowcard" id="skirtCard">
@@ -310,7 +382,7 @@ const TYPES={
    basis:'Starting band: concrete paver lists taka 46-110 per 12x12 piece by grade and thickness.',
    sizes:{'12x12':[40,60,110]}},
  'mosaic':{name:'Mosaic Sheet',
-   why:'Many small pieces fixed on a mesh sheet, glass or ceramic. Bends around curves and columns, rich decorative effect, many joints to grout.',
+   why:'Many small pieces fixed on a mesh sheet, glass or ceramic. Bends around curves and columns, rich decorative effect, many joints to fill with tiles putting.',
    where:'Where used: feature strips, bathroom floors and walls, basin backsplash, swimming-pool style areas. Usually an accent, not whole rooms, because of price.',
    basis:'Starting band: mosaic taka 120-400 per sft local; imported sheets excluded.',
    sizes:{'sheet':[130,200,350]}},
@@ -335,10 +407,10 @@ const BEDDING=[
  {id:'adhesive',t:'Tile adhesive',d:'Thin ready-mix bed. Large tiles and walls.'}
 ];
 const GROUTS=[
- {id:'cement',t:'Cement grout',kg:0.05,rate:325,
-  basis:'Basis: cement grout taka 300-350/kg, Dhaka market Nov 2026. Consumption 0.05 kg/sft is an editable assumption.'},
- {id:'epoxy',t:'Epoxy grout',kg:0.012,rate:1250,
-  basis:'Basis: epoxy grout taka 1,200-1,300/kg; 1 kg covers about 70-100 sft on 24x24, so about 0.012 kg/sft. Small wall tiles use more.'}
+ {id:'cement',t:'Cement putting',kg:0.05,rate:70,
+  basis:'Basis: trade wholesale indication taka 40-70/kg (BD tile-mistri trade posts, Oct 2026), default taka 70/kg editable. Retail cement grout is taka 300-350/kg if bought retail. Consumption 0.05 kg/sft is an editable assumption.'},
+ {id:'epoxy',t:'Epoxy putting',kg:0.012,rate:1250,
+  basis:'Basis: epoxy grout/putting taka 1,200-1,300/kg; 1 kg covers about 70-100 sft on 24x24, so about 0.012 kg/sft. Small wall tiles use more.'}
 ];
 const BANDS=[{id:'low',t:'Low',d:'budget suggestion'},{id:'mid',t:'Mid',d:'typical suggestion'},{id:'upper',t:'Upper',d:'premium suggestion'}];
 const state={where:'floor',type:'ceramic-floor',size:'24x24',band:'mid',bedding:'mortar',grout:'cement'};
@@ -474,19 +546,6 @@ Cost = ${fmt(bags)} bags x ${taka(price)} = ${hl(taka(bedCost))}<br>
       <span class="v">${fmt(bags)} bags · ${taka(bedCost)}</span></div>`);
   }
 
-  let groutCost=0;
-  const groutOn=$('groutOn').checked;
-  $('groutCard').classList.toggle('off',!groutOn);
-  const gKg=Math.max(0,+$('groutKg').value||0),gRate=Math.max(0,+$('groutRate').value||0);
-  const groutQty=groutOn?area*gKg:0;groutCost=groutQty*gRate;
-  $('groutBox').innerHTML=!groutOn?'<b>Grout:</b> not included':
-`<b>Grout calculation</b><br>
-Quantity = area x consumption = ${fmt(area)} sft x ${fmt(gKg,3)} kg/sft<br>
-= ${hl(fmt(groutQty)+' kg')}<br>
-Cost = ${fmt(groutQty)} kg x ${taka(gRate)}/kg = ${hl(taka(groutCost))}`;
-  if(groutOn)summaryRows.push(`<div class="row"><span>Grout (${state.grout})</span>
-    <span class="v">${fmt(groutQty)} kg · ${taka(groutCost)}</span></div>`);
-
   let spacerCost=0;
   const spacerOn=$('spacerOn').checked;
   $('spacerCard').classList.toggle('off',!spacerOn);
@@ -500,6 +559,63 @@ Cost = ${fmt(spQty)} x ${taka(spPrice)} = ${hl(taka(spacerCost))}`;
   if(spacerOn)summaryRows.push(`<div class="row"><span>Tile spacers</span>
     <span class="v">${fmt(spQty)} pcs · ${taka(spacerCost)}</span></div>`);
 
+  let vixolCost=0;
+  const vixolOn=$('vixolOn').checked;
+  $('vixolCard').classList.toggle('off',!vixolOn);
+  const vixolCov=Math.max(0.01,+$('vixolCov').value||0.01),vixolRate=Math.max(0,+$('vixolRate').value||0);
+  const vixolQty=vixolOn?area/vixolCov:0;vixolCost=vixolQty*vixolRate;
+  $('vixolBox').innerHTML=!vixolOn?'<b>Vixol:</b> not included':
+`<b>Vixol calculation</b><br>
+Quantity = area / coverage = ${fmt(area)} sft / ${fmt(vixolCov)} sft per L<br>
+= ${hl(fmt(vixolQty)+' L')} (assumption, verify on site)<br>
+Cost = ${fmt(vixolQty)} L x ${taka(vixolRate)}/L = ${hl(taka(vixolCost))}`;
+  if(vixolOn)summaryRows.push(`<div class="row"><span>Cleaning agent (Vixol)</span>
+    <span class="v">${fmt(vixolQty)} L · ${taka(vixolCost)}</span></div>`);
+
+  let sandCost=0;
+  const sandOn=$('sandpaperOn').checked;
+  $('sandpaperCard').classList.toggle('off',!sandOn);
+  const sandCov=Math.max(0.01,+$('sandCov').value||0.01),sandPrice=Math.max(0,+$('sandPrice').value||0);
+  const sandQty=sandOn?area/sandCov:0;sandCost=sandQty*sandPrice;
+  $('sandpaperBox').innerHTML=!sandOn?'<b>Sandpaper:</b> not included':
+`<b>Sandpaper calculation</b><br>
+Sheets = area / coverage = ${fmt(area)} sft / ${fmt(sandCov)} sft per sheet<br>
+= ${hl(fmt(sandQty)+' sheets')} exact, buy ${fmt(Math.ceil(sandQty),0)} sheets<br>
+Cost = ${fmt(sandQty)} sheets x ${taka(sandPrice)} = ${hl(taka(sandCost))}`;
+  if(sandOn)summaryRows.push(`<div class="row"><span>Sandpaper</span>
+    <span class="v">${fmt(sandQty)} sheets · ${taka(sandCost)}</span></div>`);
+
+  let gauzeCost=0;
+  const gauzeOn=$('gauzeOn').checked;
+  $('gauzeCard').classList.toggle('off',!gauzeOn);
+  const gauzeCov=Math.max(0.01,+$('gauzeCov').value||0.01);
+  const gauzePriceRaw=$('gauzePrice').value;
+  const gauzePrice=gauzePriceRaw===''?null:Math.max(0,+gauzePriceRaw||0);
+  const gauzeQty=gauzeOn?area/gauzeCov:0;
+  if(gauzeOn&&gauzePrice!==null)gauzeCost=gauzeQty*gauzePrice;
+  if(gauzeOn&&gauzePrice===null)unknown.push('gauze cloth');
+  $('gauzeBox').innerHTML=!gauzeOn?'<b>Gauze cloth:</b> not included':
+`<b>Gauze cloth calculation</b><br>
+Pieces = area / coverage = ${fmt(area)} sft / ${fmt(gauzeCov)} sft per pc<br>
+= ${hl(fmt(gauzeQty)+' pcs')} exact, buy ${fmt(Math.ceil(gauzeQty),0)} pcs (assumption, verify on site)<br>
+${gauzePrice===null?'Cost = price not in database, add your rate above'
+  :`Cost = ${fmt(gauzeQty)} pcs x ${taka(gauzePrice)} = ${hl(taka(gauzeCost))}`}`;
+  if(gauzeOn)summaryRows.push(`<div class="row"><span>Gauze cloth (cleaning wipe)</span>
+    <span class="v">${fmt(gauzeQty)} pcs${gauzePrice!==null?' · '+taka(gauzeCost):' · rate needed'}</span></div>`);
+
+  let groutCost=0;
+  const groutOn=$('groutOn').checked;
+  $('groutCard').classList.toggle('off',!groutOn);
+  const gKg=Math.max(0,+$('groutKg').value||0),gRate=Math.max(0,+$('groutRate').value||0);
+  const groutQty=groutOn?area*gKg:0;groutCost=groutQty*gRate;
+  $('groutBox').innerHTML=!groutOn?'<b>Tiles putting:</b> not included':
+`<b>Tiles putting calculation</b><br>
+Quantity = area x consumption = ${fmt(area)} sft x ${fmt(gKg,3)} kg/sft<br>
+= ${hl(fmt(groutQty)+' kg')}<br>
+Cost = ${fmt(groutQty)} kg x ${taka(gRate)}/kg = ${hl(taka(groutCost))}`;
+  if(groutOn)summaryRows.push(`<div class="row"><span>Tiles putting (${state.grout})</span>
+    <span class="v">${fmt(groutQty)} kg · ${taka(groutCost)}</span></div>`);
+
   const rft=Math.max(0,+$('skirtRft').value||0),skHt=Math.max(0,+$('skirtHt').value||0);
   const skRate=rate*skHt/12,skCost=rft*skRate;
   $('skirtBox').innerHTML=rft===0?'<b>Skirting:</b> not included, enter running ft to add it':
@@ -510,7 +626,7 @@ Cost = ${fmt(rft)} rft x ${taka(skRate)} = ${hl(taka(skCost))}`;
   if(rft>0)summaryRows.push(`<div class="row"><span>Skirting</span>
     <span class="v">${fmt(rft)} rft · ${taka(skCost)}</span></div>`);
 
-  const total=tileCost+bedCost+groutCost+spacerCost+skCost;
+  const total=tileCost+bedCost+spacerCost+vixolCost+sandCost+gauzeCost+groutCost+skCost;
   const perSft=area>0?total/area:0;
   $('results').innerHTML=
 `<div class="row"><span>Tile area</span><span class="v">${fmt(area)} sft</span></div>
