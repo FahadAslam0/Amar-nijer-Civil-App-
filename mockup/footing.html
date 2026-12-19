@@ -60,7 +60,13 @@
   <div class="kicker" style="margin-top:10px">EL-01 · MEMBER CALCULATION · MOCKUP v0.1</div>
   <h1>Footing</h1>
   <p class="sub">Rectangular pad: concrete, bottom steel both ways, PCC.</p>
-  <div class="faces" style="margin-top:14px" id="unitToggle">
+  <div class="faces" style="margin-top:14px" id="typeToggle">
+    <button class="face" data-type="isolated" aria-pressed="true">Isolated</button>
+    <button class="face" data-type="sloped" aria-pressed="false">Sloped</button>
+    <button class="face" data-type="strip" aria-pressed="false">Strip</button>
+    <button class="face" data-type="raft" aria-pressed="false">Raft / Mat</button>
+  </div>
+  <div class="faces" style="margin-top:8px" id="unitToggle">
     <button class="face" data-unit="imperial" aria-pressed="true">Inch / ft</button>
     <button class="face" data-unit="metric" aria-pressed="false">mm / m</button>
   </div>
@@ -90,6 +96,11 @@
       </span>
     </label>
   </div>
+  <div class="grid" id="slopedInputs" hidden style="margin-top:12px">
+    <label>Top length <span class="unit" data-u="ft">(ft)</span><input id="topL" type="number" inputmode="decimal" value="1.5" step="0.25"></label>
+    <label>Top width <span class="unit" data-u="ft">(ft)</span><input id="topB" type="number" inputmode="decimal" value="1.5" step="0.25"></label>
+    <label>Flat bottom depth <span class="unit" data-u="in">(inch)</span><input id="flatDepth" type="number" inputmode="decimal" value="9" step="1"></label>
+  </div>
   <div class="secres" id="secConcrete"></div>
 
   <h2><span class="no">03</span> &nbsp;BOTTOM STEEL (FROM DRAWING)</h2>
@@ -98,6 +109,12 @@
     <label>Along L: spacing <span class="unit" data-u="sp">(inch c/c)</span><input id="spX" type="number" inputmode="decimal" value="6" step="0.5"></label>
     <label>Along B: bar dia <span class="unit">(mm)</span><input id="diaY" type="number" inputmode="numeric" value="16" step="1"></label>
     <label>Along B: spacing <span class="unit" data-u="sp">(inch c/c)</span><input id="spY" type="number" inputmode="decimal" value="6" step="0.5"></label>
+  </div>
+  <div class="grid" id="raftInputs" hidden style="margin-top:12px">
+    <label>Top mesh along L: dia <span class="unit">(mm)</span><input id="diaTX" type="number" inputmode="numeric" value="12" step="1"></label>
+    <label>Top mesh along L: spacing <span class="unit" data-u="sp">(inch c/c)</span><input id="spTX" type="number" inputmode="decimal" value="6" step="0.5"></label>
+    <label>Top mesh along B: dia <span class="unit">(mm)</span><input id="diaTY" type="number" inputmode="numeric" value="12" step="1"></label>
+    <label>Top mesh along B: spacing <span class="unit" data-u="sp">(inch c/c)</span><input id="spTY" type="number" inputmode="decimal" value="6" step="0.5"></label>
   </div>
   <label class="check"><input id="hook" type="checkbox"> Add hook allowance 10d each end</label>
   <div class="secres" id="secSteel"></div>
@@ -132,14 +149,23 @@
 const $=id=>document.getElementById(id);
 const fmt=(n,d=2)=>Number(n).toLocaleString('en-IN',{minimumFractionDigits:d,maximumFractionDigits:d});
 const hl=v=>`<mark style="background:var(--hl);padding:0 4px">${v}</mark>`;
-let unitMode='imperial';
+let unitMode='imperial', footType='isolated';
+document.querySelectorAll('#typeToggle .face').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    footType=btn.dataset.type;
+    document.querySelectorAll('#typeToggle .face').forEach(x=>x.setAttribute('aria-pressed',x.dataset.type===footType));
+    $('slopedInputs').hidden=footType!=='sloped';
+    $('raftInputs').hidden=footType!=='raft';
+    calc();
+  });
+});
 document.querySelectorAll('input,select').forEach(el=>el.addEventListener('input',calc));
 document.querySelectorAll('#unitToggle .face').forEach(btn=>{
   btn.addEventListener('click',()=>{
     const next=btn.dataset.unit; if(next===unitMode)return;
     const m=next==='metric';
-    ['L','B'].forEach(id=>{const e=$(id);e.value=+(m?e.value*0.3048:e.value/0.3048).toFixed(2);});
-    ['depth','cover','spX','spY','pccT'].forEach(id=>{const e=$(id);e.value=+(m?e.value*25.4:e.value/25.4).toFixed(2);});
+    ['L','B','topL','topB'].forEach(id=>{const e=$(id);e.value=+(m?e.value*0.3048:e.value/0.3048).toFixed(2);});
+    ['depth','cover','spX','spY','pccT','flatDepth','spTX','spTY'].forEach(id=>{const e=$(id);e.value=+(m?e.value*25.4:e.value/25.4).toFixed(2);});
     unitMode=next;
     document.querySelectorAll('#unitToggle .face').forEach(x=>x.setAttribute('aria-pressed',x.dataset.unit===next));
     document.querySelectorAll('[data-u="ft"]').forEach(e=>e.textContent=m?'(m)':'(ft)');
@@ -165,7 +191,15 @@ function calc(){
   const [rc,rs,ra]=ratioOf('ratio',['crC','crS','crA','customRatio']);
   const [pc,ps,pa]=ratioOf('pccRatio',['cpC','cpS','cpA','customPcc']);
 
-  const concOne=L*B*depth/12, conc=concOne*nos, dry=conc*1.54, parts=rc+rs+ra;
+  let concOne=L*B*depth/12, volNote=`${fmt(L)} x ${fmt(B)} x ${fmt(depth/12)} ft`;
+  if(footType==='sloped'){
+    const tL=(+$('topL').value||0)/(m?0.3048:1), tB=(+$('topB').value||0)/(m?0.3048:1);
+    const flat=(+$('flatDepth').value||0)/(m?25.4:1)/12, slopeH=Math.max(0,depth/12-flat);
+    const A1=L*B, A2=tL*tB;
+    concOne=A1*flat + slopeH/3*(A1+A2+Math.sqrt(A1*A2));
+    volNote=`flat ${fmt(A1*flat)} + frustum ${fmt(slopeH/3*(A1+A2+Math.sqrt(A1*A2)))} cft`;
+  }
+  const conc=concOne*nos, dry=conc*1.54, parts=rc+rs+ra;
   const cem=dry*rc/parts/1.25*wMul, sand=dry*rs/parts*wMul, agg=dry*ra/parts*wMul;
 
   const countX=Math.floor((B*12-2*cover)/spX)+1;   // bars running along L, spaced across B
@@ -176,6 +210,15 @@ function calc(){
   const kgX=countX*lenX*0.3048*unitX*nos*wMul;
   const kgY=countY*lenY*0.3048*unitY*nos*wMul;
 
+  let kgTop=0, topNote='';
+  if(footType==='raft'){
+    const diaTX=+$('diaTX').value||0, diaTY=+$('diaTY').value||0;
+    const spTX=(+$('spTX').value||6)/(m?25.4:1), spTY=(+$('spTY').value||6)/(m?25.4:1);
+    const cTX=Math.floor((B*12-2*cover)/spTX)+1, cTY=Math.floor((L*12-2*cover)/spTY)+1;
+    const lTX=(L*12-2*cover)/12, lTY=(B*12-2*cover)/12;
+    kgTop=(cTX*lTX*0.3048*diaTX*diaTX/162 + cTY*lTY*0.3048*diaTY*diaTY/162)*nos*wMul;
+    topNote=`Top mesh: ${cTX} bars along L + ${cTY} bars along B, weight = ${fmt(kgTop/wMul)} kg<br>`;
+  }
   const pccOn=$('pccOn').checked;
   const pccT=(+$('pccT').value||0)/(m?25.4:1);
   const pccVol=pccOn?L*B*pccT/12*nos:0, pccDry=pccVol*1.54, pParts=pc+ps+pa;
@@ -185,7 +228,7 @@ function calc(){
   $('barNote').textContent=`${diaX} @ ${fmt(spX)}" along L, ${diaY} @ ${fmt(spY)}" along B, cover ${fmt(cover)}"`;
   $('secConcrete').innerHTML=
 `<b>Concrete calculation</b><br>
-Volume per footing = ${fmt(L)} x ${fmt(B)} x ${fmt(depth/12)} ft = ${fmt(concOne)} cft<br>
+Volume per ${footType} footing = ${volNote} = ${fmt(concOne)} cft<br>
 Total = ${fmt(concOne)} x ${nos} Nos = ${hl(fmt(conc)+' cft')}<br>
 Dry volume = ${fmt(conc)} x 1.54 = ${fmt(dry)} cft, ratio ${rc} : ${rs} : ${ra}<br>
 Cement = ${fmt(cem/wMul)} bags, Sand = ${fmt(sand/wMul)} cft, Aggregate = ${fmt(agg/wMul)} cft<br>
@@ -196,7 +239,7 @@ Along L: ${countX} bars x ${fmt(lenX)} ft x ${nos} Nos = ${fmt(countX*lenX*nos)}
 Unit weight ${diaX} mm = ${fmt(unitX,2)} kg/m, weight = ${fmt(kgX/wMul)} kg<br>
 Along B: ${countY} bars x ${fmt(lenY)} ft x ${nos} Nos = ${fmt(countY*lenY*nos)} ft (${fmt(countY*lenY*nos*0.3048)} m)<br>
 Unit weight ${diaY} mm = ${fmt(unitY,2)} kg/m, weight = ${fmt(kgY/wMul)} kg<br>
-Net total = ${fmt((kgX+kgY)/wMul)} kg, with ${wastage}% wastage = ${hl(fmt(kgX+kgY)+' kg')}`;
+${topNote}Net total = ${fmt((kgX+kgY+kgTop)/wMul)} kg, with ${wastage}% wastage = ${hl(fmt(kgX+kgY+kgTop)+' kg')}`;
   $('secPcc').innerHTML=pccOn?
 `<b>PCC calculation</b><br>
 Volume = ${fmt(L)} x ${fmt(B)} x ${fmt(pccT/12)} ft x ${nos} Nos = ${hl(fmt(pccVol)+' cft')}<br>
@@ -206,7 +249,7 @@ With ${wastage}% wastage: cement ${hl(fmt(pCem)+' bags')}, sand ${hl(fmt(pSand)+
   $('results').innerHTML=`
     <div class="row total"><span>Concrete, ${nos} Nos</span><span class="v">${fmt(conc)} cft (${fmt(conc*0.0283168,2)} m3)</span></div>
     <div class="row"><span>Cement / sand / aggregate</span><span class="v">${fmt(cem)} bags / ${fmt(sand)} / ${fmt(agg)} cft</span></div>
-    <div class="row total"><span>Total steel</span><span class="v">${fmt(kgX+kgY)} kg</span></div>
+    <div class="row total"><span>Total steel</span><span class="v">${fmt(kgX+kgY+kgTop)} kg</span></div>
     <div class="row"><span>PCC</span><span class="v">${pccOn?fmt(pccVol)+' cft, '+fmt(pCem)+' bags':'not included'}</span></div>`;
 }
 function draw(L,B,cover,countX,countY){

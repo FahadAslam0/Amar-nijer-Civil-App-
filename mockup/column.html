@@ -60,7 +60,11 @@
   <div class="kicker" style="margin-top:10px">EL-02 · MEMBER CALCULATION · MOCKUP v0.1</div>
   <h1>Column</h1>
   <p class="sub">Section, concrete, steel and plaster from one set of dimensions.</p>
-  <div class="faces" style="margin-top:14px" id="unitToggle">
+  <div class="faces" style="margin-top:14px" id="shapeToggle">
+    <button class="face" data-shape="rect" aria-pressed="true">Rectangular</button>
+    <button class="face" data-shape="round" aria-pressed="false">Round</button>
+  </div>
+  <div class="faces" style="margin-top:8px" id="unitToggle">
     <button class="face" data-unit="imperial" aria-pressed="true">Inch / ft</button>
     <button class="face" data-unit="metric" aria-pressed="false">mm / m</button>
   </div>
@@ -71,8 +75,9 @@
 
   <h2><span class="no">02</span> &nbsp;DIMENSIONS</h2>
   <div class="grid">
-    <label>Width b <span class="unit" data-u="len">(inch)</span><input id="b" type="number" inputmode="decimal" value="12" min="1" step="0.5"></label>
-    <label>Depth d <span class="unit" data-u="len">(inch)</span><input id="d" type="number" inputmode="decimal" value="12" min="1" step="0.5"></label>
+    <label id="lblB">Width b <span class="unit" data-u="len">(inch)</span><input id="b" type="number" inputmode="decimal" value="12" min="1" step="0.5"></label>
+    <label id="lblD">Depth d <span class="unit" data-u="len">(inch)</span><input id="d" type="number" inputmode="decimal" value="12" min="1" step="0.5"></label>
+    <label id="lblDia" hidden>Diameter D <span class="unit" data-u="len">(inch)</span><input id="dia" type="number" inputmode="decimal" value="15" min="1" step="0.5"></label>
     <label>Height <span class="unit" data-u="ht">(ft)</span><input id="h" type="number" inputmode="decimal" value="10" min="0.1" step="0.5"></label>
     <label>Number of columns <span class="unit">(Nos)</span><input id="nos" type="number" inputmode="numeric" value="1" min="1" step="1"></label>
     <label>Clear cover <span class="unit" data-u="len">(inch)</span><input id="cover" type="number" inputmode="decimal" value="1.5" min="0" step="0.25"></label>
@@ -105,6 +110,11 @@
   <div class="secres" id="secSteel"></div>
 
   <h2><span class="no">04</span> &nbsp;PLASTER FACES</h2>
+  <div class="faces" id="roundPlaster" hidden>
+    <button class="face" data-part="1" aria-pressed="true">Full circle</button>
+    <button class="face" data-part="0.5" aria-pressed="false">Half</button>
+    <button class="face" data-part="0" aria-pressed="false">None</button>
+  </div>
   <div class="faces" id="faces">
     <button class="face" data-face="top" aria-pressed="true">Top</button>
     <button class="face" data-face="right" aria-pressed="true">Right</button>
@@ -148,8 +158,26 @@ document.querySelectorAll('.face').forEach(btn=>{
   });
 });
 document.querySelectorAll('input,select').forEach(el=>el.addEventListener('input',calc));
-let unitMode='imperial';
-const lenIds=['b','d','cover','tieSp'];
+let unitMode='imperial', colShape='rect', roundPart=1;
+document.querySelectorAll('#shapeToggle .face').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    colShape=btn.dataset.shape;
+    document.querySelectorAll('#shapeToggle .face').forEach(x=>x.setAttribute('aria-pressed',x.dataset.shape===colShape));
+    $('lblB').hidden=$('lblD').hidden=colShape==='round';
+    $('lblDia').hidden=colShape!=='round';
+    $('faces').hidden=colShape==='round';
+    $('roundPlaster').hidden=colShape!=='round';
+    calc();
+  });
+});
+document.querySelectorAll('#roundPlaster .face').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    roundPart=+btn.dataset.part;
+    document.querySelectorAll('#roundPlaster .face').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.part===roundPart));
+    calc();
+  });
+});
+const lenIds=['b','d','dia','cover','tieSp'];
 document.querySelectorAll('#unitToggle .face').forEach(btn=>{
   btn.addEventListener('click',()=>{
     const next=btn.dataset.unit; if(next===unitMode) return;
@@ -201,8 +229,10 @@ function calc(){
     : $('plRatio').value.split(',').map(Number);
   const wMul=1+wastage/100;
 
+  const D=(+$('dia').value||0)/(metric?25.4:1);
   // concrete
-  const concOne=(b/12)*(d/12)*h, conc=concOne*nos;
+  const concOne=colShape==='round' ? Math.PI*Math.pow(D/12,2)/4*h : (b/12)*(d/12)*h;
+  const conc=concOne*nos;
   const dry=conc*1.54, parts=rc+rs+ra;
   const cemBags=dry*rc/parts/1.25*wMul, sand=dry*rs/parts*wMul, agg=dry*ra/parts*wMul;
 
@@ -210,22 +240,23 @@ function calc(){
   const lapFt=lap?50*mainDia/304.8:0;
   const mainLenFt=(h+lapFt)*mainNos*nos;
   const mainKg=mainDia*mainDia/162*mainLenFt*0.3048*wMul;
-  const tieLenFt=2*((b-2*cover)+(d-2*cover))/12 + 2*10*tieDia/304.8;
+  const tieLenFt=(colShape==='round' ? Math.PI*(D-2*cover)/12 : 2*((b-2*cover)+(d-2*cover))/12) + 2*10*tieDia/304.8;
   const tieCount=(Math.ceil(h*12/tieSp)+1)*nos;
   const tieKg=tieDia*tieDia/162*tieLenFt*tieCount*0.3048*wMul;
 
   // plaster
-  const faceWidth=(faces.top?b:0)+(faces.bottom?b:0)+(faces.left?d:0)+(faces.right?d:0);
+  const faceWidth=colShape==='round' ? Math.PI*D*roundPart
+    : (faces.top?b:0)+(faces.bottom?b:0)+(faces.left?d:0)+(faces.right?d:0);
   const plArea=faceWidth/12*h*nos;
   const plWet=plArea*(plT/304.8), plDry=plWet*1.33;
   const plCem=plDry*pc/(pc+ps)/1.25*wMul, plSand=plDry*ps/(pc+ps)*wMul;
 
-  draw(b,d,cover,mainDia,mainNos,tieDia);
+  if(colShape==='round') drawRound(D,cover,mainDia,mainNos); else draw(b,d,cover,mainDia,mainNos,tieDia);
   $('barNote').textContent = mainNos+'-'+mainDia+' main, '+tieDia+' ties @ '+tieSp+'" c/c';
   const hl=v=>`<mark style="background:var(--hl);padding:0 4px">${v}</mark>`;
   $('secConcrete').innerHTML=
 `<b>Concrete calculation</b><br>
-Volume = ${fmt(b/12)} x ${fmt(d/12)} x ${fmt(h)} ft x ${nos} Nos = ${hl(fmt(conc)+' cft')}<br>
+Volume = ${colShape==='round'?`pi x ${fmt(D/12)}^2 / 4 x ${fmt(h)}`:`${fmt(b/12)} x ${fmt(d/12)} x ${fmt(h)}`} ft x ${nos} Nos = ${hl(fmt(conc)+' cft')}<br>
 Dry volume = ${fmt(conc)} x 1.54 = ${fmt(dry)} cft, ratio ${rc} : ${rs} : ${ra}<br>
 Cement = ${fmt(dry)} x ${rc}/${parts} / 1.25 = ${fmt(cemBags/wMul)} bags<br>
 Sand = ${fmt(sand/wMul)} cft, Aggregate = ${fmt(agg/wMul)} cft<br>
@@ -241,7 +272,7 @@ Unit weight ${tieDia} mm = ${fmt(tieUnit,3)} kg/m, tie weight = ${fmt(tieKg/wMul
 Net total = ${fmt((mainKg+tieKg)/wMul)} kg, with ${wastage}% wastage = ${hl(fmt(mainKg+tieKg)+' kg')}`;
   $('secPlaster').innerHTML=
 `<b>Plaster calculation</b><br>
-Area = ${faceWidth}" selected faces / 12 x ${fmt(h)} ft x ${nos} Nos = ${hl(fmt(plArea)+' sft')}<br>
+Area = ${fmt(faceWidth)}" ${colShape==='round'?'circumference x '+roundPart:'selected faces'} / 12 x ${fmt(h)} ft x ${nos} Nos = ${hl(fmt(plArea)+' sft')}<br>
 Wet volume = ${fmt(plArea)} sft x ${fmt(plT)} mm = ${fmt(plWet)} cft<br>
 Dry volume = ${fmt(plWet)} x 1.33 = ${fmt(plDry)} cft, ratio ${pc} : ${ps}<br>
 Cement = ${fmt(plCem/wMul)} bags, Sand = ${fmt(plSand/wMul)} cft<br>
@@ -263,7 +294,7 @@ Dry volume = ${fmt(conc)} x 1.54 = ${fmt(dry)} cft, ratio ${rc}:${rs}:${ra}
 Cement = ${fmt(dry)} x ${rc}/${parts} / 1.25 = ${fmt(cemBags/wMul)} bags
 Main steel = ${mainNos} bars x ${fmt(h+lapFt)} ft x ${nos} Nos
   weight = ${mainDia}^2/162 x ${fmt(mainLenFt*0.3048)} m = ${fmt(mainKg/wMul)} kg
-Tie length = 2[(${b}-2x${cover})+(${d}-2x${cover})]/12 + hooks = ${fmt(tieLenFt)} ft
+Tie length = ${colShape==='round'?`pi x (${fmt(D)}-2x${cover})/12`:`2[(${b}-2x${cover})+(${d}-2x${cover})]/12`} + hooks = ${fmt(tieLenFt)} ft
 Tie count = ceil(${h}x12/${tieSp}) + 1 = ${tieCount/nos} per column
 Plaster area = ${faceWidth}" faces /12 x ${h} ft x ${nos} = ${fmt(plArea)} sft
 Wastage ${wastage}% applied to materials${wastage?'':' (none)'}.`;
@@ -296,6 +327,30 @@ function draw(b,d,cover,mainDia,mainNos,tieDia){
   <text x="${W/2}" y="${y-34}" text-anchor="middle" font-family="IBM Plex Mono" font-size="13" fill="#C2410C">${b}" (${Math.round(b*25.4)} mm)</text>
   <text x="${x+w+40}" y="${H/2}" text-anchor="middle" font-family="IBM Plex Mono" font-size="13" fill="#C2410C" transform="rotate(90 ${x+w+40} ${H/2})">${d}" (${Math.round(d*25.4)} mm)</text>
   <text x="${x+6}" y="${y+h+22}" font-family="Caveat" font-size="18" fill="#57534E">cover ${cover}"</text>`;
+}
+function drawRound(D,cover,mainDia,mainNos){
+  const W=360,H=320,cx=W/2,cy=H/2,R=105;
+  const coverPx=cover/Math.max(D,1)*2*R;
+  const rTie=R-coverPx, rBar=rTie-Math.max(4,mainDia*0.35);
+  let bars='';
+  for(let i=0;i<mainNos;i++){
+    const a=2*Math.PI*i/mainNos-Math.PI/2;
+    bars+=`<circle cx="${cx+rBar*Math.cos(a)}" cy="${cy+rBar*Math.sin(a)}" r="${Math.max(3.5,mainDia*0.32)}" fill="#1C1917"/>`;
+  }
+  $('svg').innerHTML=`
+  <defs><pattern id="hatch" width="7" height="7" patternTransform="rotate(45)" patternUnits="userSpaceOnUse">
+    <line x1="0" y1="0" x2="0" y2="7" stroke="#D6CFC0" stroke-width="1"/></pattern></defs>
+  <circle cx="${cx}" cy="${cy}" r="${R}" fill="url(#hatch)" stroke="#1C1917" stroke-width="2"/>
+  ${roundPart>0?`<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="#1E40AF" stroke-width="5" opacity="0.55"
+    stroke-dasharray="${2*Math.PI*R*roundPart} ${2*Math.PI*R}"/>`:''}
+  <circle cx="${cx}" cy="${cy}" r="${rTie}" fill="none" stroke="#57534E" stroke-width="1.6"/>
+  ${bars}
+  <g stroke="#C2410C" stroke-width="1.2">
+    <line x1="${cx-R}" y1="${cy}" x2="${cx+R}" y2="${cy}"/>
+    <path d="M${cx-R} ${cy} l8 -3 v6 z" fill="#C2410C"/><path d="M${cx+R} ${cy} l-8 -3 v6 z" fill="#C2410C"/>
+  </g>
+  <text x="${cx}" y="${cy-10}" text-anchor="middle" font-family="IBM Plex Mono" font-size="13" fill="#C2410C">D ${fmt(D)}" (${fmt(D*25.4)} mm)</text>
+  <text x="${cx-R}" y="${cy+R+24}" font-family="Caveat" font-size="18" fill="#57534E">cover ${cover}"</text>`;
 }
 calc();
 </script>

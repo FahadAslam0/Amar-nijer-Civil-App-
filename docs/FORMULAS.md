@@ -186,3 +186,13 @@ concrete and mortar dry factors, brick size, mortar joint, default
 ratios, cover per element, lap multiplier, hook allowance, wastage %.
 Changing a default never changes past saved calculations unless the
 user recalculates.
+
+## Types and shapes (19 Dec 2026)
+
+One element screen with type/shape chips, shared engine:
+- Footing: Isolated pad, Sloped/trapezoidal (flat bottom block +
+  frustum: h/3 x (A1 + A2 + sqrt(A1 x A2))), Strip, Raft/Mat
+  (bottom + top mesh both ways). Combined and pile cap later.
+- Column: Rectangular, Round (diameter, bars on circle, tie length
+  = pi x (D - 2 cover) + hooks, plaster full/half/none of
+  circumference). L/T shapes later.
