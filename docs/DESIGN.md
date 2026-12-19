@@ -74,3 +74,6 @@ stays in addition.
 Number display: maximum two digits after the decimal point,
 especially millimetre values after unit conversion (304.80 mm,
 not long decimal strings). Applies everywhere.
+
+Diagrams: show two projections together, plan + section/elevation,
+side by side, both live from the same inputs (19 Dec 2026).

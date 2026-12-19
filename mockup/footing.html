@@ -72,8 +72,8 @@
     <button class="face" data-unit="metric" aria-pressed="false">mm / m</button>
   </div>
 
-  <h2><span class="no">01</span> &nbsp;PLAN</h2>
-  <div class="diagram"><svg id="svg" viewBox="0 0 360 320" role="img" aria-label="Footing plan diagram"></svg></div>
+  <h2><span class="no">01</span> &nbsp;PLAN + SECTION</h2>
+  <div class="diagram"><svg id="svg" viewBox="0 0 720 340" role="img" aria-label="Footing plan diagram"></svg></div>
   <div class="note" id="barNote"></div>
 
   <h2><span class="no">02</span> &nbsp;DIMENSIONS</h2>
@@ -254,29 +254,64 @@ With ${wastage}% wastage: cement ${hl(fmt(pCem)+' bags')}, sand ${hl(fmt(pSand)+
     <div class="row"><span>PCC</span><span class="v">${pccOn?fmt(pccVol)+' cft, '+fmt(pCem)+' bags':'not included'}</span></div>`;
 }
 function draw(L,B,cover,countX,countY){
-  const W=360,H=320,pad=58;
-  const scale=Math.min((W-2*pad)/Math.max(L,0.1),(H-2*pad)/Math.max(B,0.1));
-  const w=L*scale,h=B*scale,x=(W-w)/2,y=(H-h)/2,c=cover/12*scale;
+  const m=unitMode==='metric';
+  const depth=(+$('depth').value||0)/(m?25.4:1);
+  const topL=(+$('topL').value||0)/(m?0.3048:1);
+  const flat=(+$('flatDepth').value||0)/(m?25.4:1);
+  const pccT=(+$('pccT').value||0)/(m?25.4:1), pccOn=$('pccOn').checked;
+  // ---- PLAN (left) ----
+  const pad=58, scale=Math.min((330-2*pad)/Math.max(L,0.1),(300-2*pad)/Math.max(B,0.1));
+  const w=L*scale,h=B*scale,x=(330-w)/2,y=(300-h)/2+10,c=cover/12*scale;
   let bars='';
   for(let i=0;i<countX;i++){const yy=y+c+(h-2*c)*(countX===1?0.5:i/(countX-1));
     bars+=`<line x1="${x+c}" y1="${yy}" x2="${x+w-c}" y2="${yy}" stroke="#1C1917" stroke-width="2"/>`;}
   for(let i=0;i<countY;i++){const xx=x+c+(w-2*c)*(countY===1?0.5:i/(countY-1));
     bars+=`<line x1="${xx}" y1="${y+c}" x2="${xx}" y2="${y+h-c}" stroke="#57534E" stroke-width="2"/>`;}
+  // ---- SECTION A-A (right) ----
+  const sx0=395, sw=250, baseY=272;
+  const vScale=130/Math.max(depth,1);           // px per inch, exaggerated
+  const dPx=depth*vScale, flatPx=flat*vScale, pccPx=pccOn?pccT*vScale:0;
+  const cx=sx0+sw/2, topW=footType==='sloped'?Math.min(sw,topL/Math.max(L,0.1)*sw):sw*0.24;
+  let profile;
+  if(footType==='sloped'){
+    profile=`<polygon points="${sx0},${baseY} ${sx0+sw},${baseY} ${sx0+sw},${baseY-flatPx}
+      ${cx+topW/2},${baseY-dPx} ${cx-topW/2},${baseY-dPx} ${sx0},${baseY-flatPx}"
+      fill="url(#hatch)" stroke="#1C1917" stroke-width="2"/>`;
+  }else{
+    profile=`<rect x="${sx0}" y="${baseY-dPx}" width="${sw}" height="${dPx}" fill="url(#hatch)" stroke="#1C1917" stroke-width="2"/>`;
+  }
+  const steelY=baseY-cover*vScale;
+  let dots='';
+  for(let i=0;i<countY;i++){const xx=sx0+cover/12/L*sw+(sw-2*cover/12/L*sw)*(countY===1?0.5:i/(countY-1));
+    dots+=`<circle cx="${xx}" cy="${steelY}" r="3.5" fill="#1C1917"/>`;}
   $('svg').innerHTML=`
   <defs><pattern id="hatch" width="7" height="7" patternTransform="rotate(45)" patternUnits="userSpaceOnUse">
     <line x1="0" y1="0" x2="0" y2="7" stroke="#D6CFC0" stroke-width="1"/></pattern></defs>
+  <text x="165" y="24" text-anchor="middle" font-family="IBM Plex Mono" font-size="13" letter-spacing="2" fill="#57534E">PLAN</text>
   <rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#hatch)" stroke="#1C1917" stroke-width="2"/>
+  ${footType==='sloped'?`<rect x="${165-topL*scale/2}" y="${y+h/2-topL*scale/2}" width="${topL*scale}" height="${topL*scale}" fill="none" stroke="#1E40AF" stroke-width="1.6" stroke-dasharray="5 4"/>`:''}
   ${bars}
+  <line x1="165" y1="${y-14}" x2="165" y2="${y+h+14}" stroke="#C2410C" stroke-width="1" stroke-dasharray="8 4 2 4"/>
+  <text x="172" y="${y-18}" font-family="IBM Plex Mono" font-size="12" fill="#C2410C">A</text>
+  <text x="165" y="${y+h+30}" text-anchor="middle" font-family="IBM Plex Mono" font-size="13" fill="#C2410C">L ${fmt(L)} ft x B ${fmt(B)} ft</text>
+  <line x1="352" y1="30" x2="352" y2="310" stroke="#D6CFC0" stroke-width="1.5" stroke-dasharray="4 4"/>
+  <text x="${cx}" y="24" text-anchor="middle" font-family="IBM Plex Mono" font-size="13" letter-spacing="2" fill="#57534E">SEC A-A</text>
+  <rect x="${cx-topW/2}" y="${baseY-dPx-58}" width="${topW}" height="58" fill="#FAF7F0" stroke="#1C1917" stroke-width="1.6"/>
+  <text x="${cx}" y="${baseY-dPx-66}" text-anchor="middle" font-family="Caveat" font-size="17" fill="#57534E">column</text>
+  ${profile}
+  <line x1="${sx0+8}" y1="${steelY}" x2="${sx0+sw-8}" y2="${steelY}" stroke="#1C1917" stroke-width="2.4"/>
+  ${dots}
+  ${footType==='raft'?`<line x1="${sx0+8}" y1="${baseY-dPx+cover*vScale}" x2="${sx0+sw-8}" y2="${baseY-dPx+cover*vScale}" stroke="#1E40AF" stroke-width="2.4"/>`:''}
+  ${pccOn?`<rect x="${sx0-6}" y="${baseY}" width="${sw+12}" height="${pccPx}" fill="#E7E0D0" stroke="#57534E" stroke-width="1.2"/>
+  <text x="${sx0+sw+12}" y="${baseY+pccPx/2+4}" font-family="IBM Plex Mono" font-size="11" fill="#57534E">PCC ${fmt(pccT)}"</text>`:''}
   <g stroke="#C2410C" stroke-width="1.2">
-    <line x1="${x}" y1="${y-26}" x2="${x+w}" y2="${y-26}"/>
-    <line x1="${x}" y1="${y-32}" x2="${x}" y2="${y-6}"/><line x1="${x+w}" y1="${y-32}" x2="${x+w}" y2="${y-6}"/>
-    <path d="M${x} ${y-26} l8 -3 v6 z" fill="#C2410C"/><path d="M${x+w} ${y-26} l-8 -3 v6 z" fill="#C2410C"/>
-    <line x1="${x+w+26}" y1="${y}" x2="${x+w+26}" y2="${y+h}"/>
-    <line x1="${x+w+6}" y1="${y}" x2="${x+w+32}" y2="${y}"/><line x1="${x+w+6}" y1="${y+h}" x2="${x+w+32}" y2="${y+h}"/>
-    <path d="M${x+w+26} ${y} l-3 8 h6 z" fill="#C2410C"/><path d="M${x+w+26} ${y+h} l-3 -8 h6 z" fill="#C2410C"/>
+    <line x1="${sx0+sw+34}" y1="${baseY-dPx}" x2="${sx0+sw+34}" y2="${baseY}"/>
+    <line x1="${sx0+sw+4}" y1="${baseY-dPx}" x2="${sx0+sw+40}" y2="${baseY-dPx}"/>
+    <line x1="${sx0+sw+4}" y1="${baseY}" x2="${sx0+sw+40}" y2="${baseY}"/>
   </g>
-  <text x="${W/2}" y="${y-34}" text-anchor="middle" font-family="IBM Plex Mono" font-size="13" fill="#C2410C">L ${fmt(L)} ft (${fmt(L*0.3048)} m)</text>
-  <text x="${x+w+42}" y="${H/2}" text-anchor="middle" font-family="IBM Plex Mono" font-size="13" fill="#C2410C" transform="rotate(90 ${x+w+42} ${H/2})">B ${fmt(B)} ft (${fmt(B*0.3048)} m)</text>`;
+  <text x="${sx0+sw+44}" y="${baseY-dPx/2}" font-family="IBM Plex Mono" font-size="12" fill="#C2410C" transform="rotate(90 ${sx0+sw+44} ${baseY-dPx/2})" text-anchor="middle">depth ${fmt(depth)}"</text>
+  ${footType==='sloped'?`<text x="${sx0-8}" y="${baseY-flatPx/2}" text-anchor="end" font-family="IBM Plex Mono" font-size="11" fill="#C2410C">flat ${fmt(flat)}"</text>`:''}
+  <text x="${cx}" y="${baseY+pccPx+26}" text-anchor="middle" font-family="IBM Plex Mono" font-size="12" fill="#57534E">cover ${fmt(cover)}" · NTS</text>`;
 }
 calc();
 </script>
