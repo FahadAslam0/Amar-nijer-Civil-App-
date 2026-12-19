@@ -196,3 +196,5 @@ One element screen with type/shape chips, shared engine:
 - Column: Rectangular, Round (diameter, bars on circle, tie length
   = pi x (D - 2 cover) + hooks, plaster full/half/none of
   circumference). L/T shapes later.
+- Beam extra top bars at supports: Nos per end x ends (both/one/
+  none) x length L/3 each by default, divisor editable.

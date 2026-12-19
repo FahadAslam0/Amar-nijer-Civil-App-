@@ -101,6 +101,16 @@
     <label>Top bars <span class="unit">(Nos)</span><input id="topNos" type="number" inputmode="numeric" value="2" step="1"></label>
     <label>Stirrup dia <span class="unit">(mm)</span><input id="stDia" type="number" inputmode="numeric" value="8" step="1"></label>
     <label>Stirrup spacing <span class="unit" data-u="sp">(inch c/c)</span><input id="stSp" type="number" inputmode="decimal" value="6" step="0.5"></label>
+    <label>Extra top dia <span class="unit">(mm)</span><input id="exDia" type="number" inputmode="numeric" value="16" step="1"></label>
+    <label>Extra top bars <span class="unit">(Nos per end)</span><input id="exNos" type="number" inputmode="numeric" value="2" step="1"></label>
+    <label>Extra top length <span class="unit">(L divided by)</span><input id="exDiv" type="number" inputmode="decimal" value="3" step="0.5"></label>
+    <label>Extra top ends
+      <select id="exEnds">
+        <option value="2" selected>Both ends</option>
+        <option value="1">One end</option>
+        <option value="0">None</option>
+      </select>
+    </label>
   </div>
   <div class="secres" id="secSteel"></div>
 
@@ -197,13 +207,17 @@ function calc(){
   const stLen=2*((w-2*cover)+(d-2*cover))/12 + 2*10*stDia/304.8;
   const stCount=(Math.ceil(L*12/stSp)+1)*nos;
   const stKg=stCount*stLen*0.3048*stUnit*wMul;
+  const exDia=+$('exDia').value||0, exNos=Math.max(0,Math.round(+$('exNos').value||0));
+  const exDiv=Math.max(1,+$('exDiv').value||3), exEnds=+$('exEnds').value;
+  const exLenEach=L/exDiv, exUnit=exDia*exDia/162;
+  const exKg=exNos*exEnds*exLenEach*0.3048*exUnit*nos*wMul;
 
   const faceWidth=(faces.left?d:0)+(faces.right?d:0)+(faces.bottom?w:0);
   const plArea=faceWidth/12*L*nos;
   const plWet=plArea*(plT/304.8), plDry=plWet*1.33;
   const plCem=plDry*pc/(pc+ps)/1.25*wMul, plSand=plDry*ps/(pc+ps)*wMul;
 
-  draw(L,w,d,cover,botDia,botNos,topDia,topNos,stDia,stSp);
+  draw(L,w,d,cover,botDia,botNos,topDia,topNos,stDia,stSp,exEnds,exDiv);
   $('barNote').textContent=`${botNos}-${botDia} bottom, ${topNos}-${topDia} top, ${stDia} stirrups @ ${fmt(stSp)}" c/c`;
   $('secConcrete').innerHTML=
 `<b>Concrete calculation</b><br>
@@ -219,10 +233,12 @@ Bottom: ${botNos} bars x ${fmt(barLen)} ft x ${nos} Nos = ${fmt(botNos*barLen*no
 Unit weight ${botDia} mm = ${fmt(botUnit,2)} kg/m, weight = ${fmt(botKg/wMul)} kg<br>
 Top: ${topNos} bars x ${fmt(barLen)} ft x ${nos} Nos = ${fmt(topNos*barLen*nos)} ft (${fmt(topNos*barLen*nos*0.3048)} m)<br>
 Unit weight ${topDia} mm = ${fmt(topUnit,2)} kg/m, weight = ${fmt(topKg/wMul)} kg<br>
+Extra top: ${exNos} bars x ${exEnds} ends x L/${fmt(exDiv)} (${fmt(exLenEach)} ft) x ${nos} Nos = ${fmt(exNos*exEnds*exLenEach*nos)} ft (${fmt(exNos*exEnds*exLenEach*nos*0.3048)} m)<br>
+Unit weight ${exDia} mm = ${fmt(exUnit,2)} kg/m, weight = ${fmt(exKg/wMul)} kg<br>
 Stirrup length = 2[(${fmt(w)}-2x${fmt(cover)})+(${fmt(d)}-2x${fmt(cover)})]/12 + hooks = ${fmt(stLen)} ft<br>
 Stirrups: ${stCount} Nos x ${fmt(stLen)} ft = ${fmt(stCount*stLen)} ft (${fmt(stCount*stLen*0.3048)} m)<br>
 Unit weight ${stDia} mm = ${fmt(stUnit,2)} kg/m, weight = ${fmt(stKg/wMul)} kg<br>
-Net total = ${fmt((botKg+topKg+stKg)/wMul)} kg, with ${wastage}% wastage = ${hl(fmt(botKg+topKg+stKg)+' kg')}`;
+Net total = ${fmt((botKg+topKg+exKg+stKg)/wMul)} kg, with ${wastage}% wastage = ${hl(fmt(botKg+topKg+exKg+stKg)+' kg')}`;
   $('secPlaster').innerHTML=
 `<b>Plaster calculation</b><br>
 Area = ${fmt(faceWidth)}" selected faces / 12 x ${fmt(L)} ft x ${nos} Nos = ${hl(fmt(plArea)+' sft')}<br>
@@ -233,7 +249,7 @@ With ${wastage}% wastage: cement ${hl(fmt(plCem)+' bags')}, sand ${hl(fmt(plSand
   $('results').innerHTML=`
     <div class="row total"><span>Concrete, ${nos} Nos</span><span class="v">${fmt(conc)} cft (${fmt(conc*0.0283168,2)} m3)</span></div>
     <div class="row"><span>Cement / sand / aggregate</span><span class="v">${fmt(cem)} bags / ${fmt(sand)} / ${fmt(agg)} cft</span></div>
-    <div class="row total"><span>Total steel</span><span class="v">${fmt(botKg+topKg+stKg)} kg</span></div>
+    <div class="row total"><span>Total steel</span><span class="v">${fmt(botKg+topKg+exKg+stKg)} kg</span></div>
     <div class="row"><span>Plaster</span><span class="v">${fmt(plArea)} sft, ${fmt(plCem)} bags / ${fmt(plSand)} cft</span></div>`;
 }
 function barRow(n,x,y,width,r){
@@ -244,7 +260,7 @@ function barRow(n,x,y,width,r){
   }
   return out;
 }
-function draw(L,w,d,cover,botDia,botNos,topDia,topNos,stDia,stSp){
+function draw(L,w,d,cover,botDia,botNos,topDia,topNos,stDia,stSp,exEnds,exDiv){
   // ---- SECTION (left) ----
   const scale=Math.min(190/Math.max(w,1),215/Math.max(d,1));
   const sw=w*scale, sh=d*scale, sx=(300-sw)/2, sy=62+(225-sh)/2, c=cover*scale;
@@ -283,6 +299,9 @@ function draw(L,w,d,cover,botDia,botNos,topDia,topNos,stDia,stSp){
   <rect x="${ex}" y="${ey}" width="${ew}" height="${eh}" fill="url(#hatch)" stroke="#1C1917" stroke-width="2"/>
   ${stirrups}
   <line x1="${ex+8}" y1="${ey+13}" x2="${ex+ew-8}" y2="${ey+13}" stroke="#1C1917" stroke-width="2.4"/>
+  ${exEnds>=1?`<line x1="${ex+8}" y1="${ey+21}" x2="${ex+8+(ew-16)/exDiv}" y2="${ey+21}" stroke="#1E40AF" stroke-width="3.4"/>`:''}
+  ${exEnds>=2?`<line x1="${ex+ew-8-(ew-16)/exDiv}" y1="${ey+21}" x2="${ex+ew-8}" y2="${ey+21}" stroke="#1E40AF" stroke-width="3.4"/>`:''}
+  ${exEnds>=1?`<text x="${ex+8+(ew-16)/exDiv/2}" y="${ey+38}" text-anchor="middle" font-family="IBM Plex Mono" font-size="11" fill="#1E40AF">extra top L/${fmt(exDiv)}</text>`:''}
   <line x1="${ex+8}" y1="${ey+eh-13}" x2="${ex+ew-8}" y2="${ey+eh-13}" stroke="#1C1917" stroke-width="3"/>
   <g stroke="#C2410C" stroke-width="1.2">
     <line x1="${ex}" y1="${ey+eh+30}" x2="${ex+ew}" y2="${ey+eh+30}"/>
