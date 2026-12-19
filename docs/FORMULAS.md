@@ -198,3 +198,13 @@ One element screen with type/shape chips, shared engine:
   circumference). L/T shapes later.
 - Beam extra top bars at supports: Nos per end x ends (both/one/
   none) x length L/3 each by default, divisor editable.
+
+## Finishing, area-based (19 Dec 2026)
+
+Finishing is estimated by area in sft, not per element.
+- Paint: qty = area x coats / coverage. Defaults editable:
+  putty 12 sft/kg/coat x2, primer 120 sft/L/coat x1,
+  paint 100 sft/L/coat x2.
+- Tiles: net tiles = area / tile area, wastage manual, boxes
+  exact. Bedding mortar by thickness and ratio, grout editable
+  kg per 100 sft, skirting by running ft.

@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paint System - Amar Nijer Civil App</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{--paper:#F5F0E8;--paper2:#FAF7F0;--white:#fff;--ink:#1C1917;--ink2:#57534E;--ink3:#A8A29E;--blue:#1E40AF;--red:#C2410C;--hl:#FEF08A;--wash:#DBEAFE}
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:'IBM Plex Sans',system-ui,sans-serif;
+    background-image:radial-gradient(circle,#C5BFB0 1px,transparent 1px);background-size:20px 20px}
+  main{max-width:560px;margin:0 auto;padding:20px 14px 44px}
+  .sheet{background:var(--paper2);border:1.5px solid var(--ink);box-shadow:4px 4px 0 var(--ink);padding:18px 16px;position:relative}
+  .reg{position:absolute;font-family:'IBM Plex Mono',monospace;color:var(--ink3)}
+  .tl{top:6px;left:8px}.tr{top:6px;right:8px}.bl{bottom:6px;left:8px}.br{bottom:6px;right:8px}
+  .kicker{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.12em;color:var(--ink2)}
+  h1{font-size:26px;margin:6px 0 2px}
+  .sub{color:var(--ink2);font-size:14px;margin:0}
+  a.back{color:var(--blue);font-family:'IBM Plex Mono',monospace;font-size:12px;text-decoration:none}
+  h2{font-size:13px;letter-spacing:.12em;margin:24px 0 10px;border-bottom:1.5px solid var(--ink);padding-bottom:6px}
+  h2 .no{color:var(--blue);font-family:'IBM Plex Mono',monospace}
+  .diagram{background:var(--white);border:1.5px solid var(--ink);box-shadow:2px 2px 0 var(--ink);padding:8px}
+  svg{width:100%;height:auto;display:block}
+  .note{font-family:'Caveat',cursive;font-size:19px;color:var(--red)}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  label{display:block;font-size:12px;color:var(--ink2);letter-spacing:.04em}
+  label .unit{font-family:'IBM Plex Mono',monospace;color:var(--ink3)}
+  input,select{width:100%;margin-top:5px;padding:11px 10px;font-size:16px;
+    font-family:'IBM Plex Mono',monospace;color:var(--ink);background:var(--white);
+    border:1.5px solid var(--ink);border-radius:3px;min-height:48px}
+  input:focus,select:focus{outline:2px solid var(--blue);outline-offset:1px}
+  .faces{display:flex;gap:8px;flex-wrap:wrap}
+  .face{flex:1;min-height:48px;background:var(--white);border:1.5px solid var(--ink);border-radius:999px;
+    font-family:'IBM Plex Sans',sans-serif;font-size:14px;cursor:pointer;box-shadow:2px 2px 0 var(--ink)}
+  .face[aria-pressed="true"]{background:var(--wash);border-color:var(--blue);color:var(--blue);font-weight:600}
+  .check{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--ink);min-height:48px}
+  .check input{width:22px;height:22px;min-height:0;margin:0;accent-color:var(--blue)}
+  .results{background:var(--white);border:1.5px solid var(--ink);box-shadow:2px 2px 0 var(--ink);padding:14px}
+  .row{display:flex;justify-content:space-between;gap:14px;padding:7px 0;border-bottom:1px dashed #D6CFC0;font-size:14px}
+  .row:last-child{border-bottom:0}
+  .row .v{font-family:'IBM Plex Mono',monospace;font-weight:600;text-align:right;white-space:nowrap}
+  .row.total .v{background:var(--hl);padding:0 5px}
+  .secres{margin-top:12px;background:var(--wash);border:1.5px solid var(--blue);padding:10px 12px;
+    font-family:'IBM Plex Mono',monospace;font-size:13px;line-height:1.7}
+  .secres b{color:var(--blue)}
+  .apply{width:100%;margin-top:12px;min-height:48px;background:var(--white);border:1.5px solid var(--blue);
+    color:var(--blue);border-radius:999px;font-family:'IBM Plex Sans',sans-serif;font-size:14px;
+    font-weight:600;cursor:pointer;box-shadow:2px 2px 0 var(--ink)}
+  footer{margin-top:18px;font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--ink3);letter-spacing:.06em}
+</style>
+</head>
+<body>
+<main>
+<div class="sheet">
+  <span class="reg tl">+</span><span class="reg tr">+</span><span class="reg bl">+</span><span class="reg br">+</span>
+  <a class="back" href="index.html">&#8592; HOME SHEET</a>
+  <div class="kicker" style="margin-top:10px">FN-01 · FINISHING CALCULATION · MOCKUP v0.1</div>
+  <h1>Paint System</h1>
+  <p class="sub">Area in, materials out: putty, primer and paint by coverage.</p>
+  <div class="faces" style="margin-top:14px" id="unitToggle">
+    <button class="face" data-unit="sft" aria-pressed="true">Square feet</button>
+    <button class="face" data-unit="m2" aria-pressed="false">Square metre</button>
+  </div>
+
+  <h2><span class="no">01</span> &nbsp;WALL ELEVATION + LAYER STACK</h2>
+  <div class="diagram"><svg id="svg" viewBox="0 0 720 320" role="img" aria-label="Wall elevation and paint layer stack diagram"></svg></div>
+  <div class="note" id="areaNote"></div>
+
+  <h2><span class="no">02</span> &nbsp;PAINT AREA</h2>
+  <div class="grid">
+    <label>Paint area <span class="unit" data-u="area">(sft)</span><input id="area" type="number" inputmode="decimal" value="1000" min="0" step="10"></label>
+    <label>Wastage <span class="unit">(%, manual)</span><input id="wastage" type="number" inputmode="decimal" value="0" min="0" step="1"></label>
+  </div>
+  <p class="sub" style="margin-top:14px">Optional helper, only if you do not know the area:</p>
+  <div class="grid" style="margin-top:8px">
+    <label>Wall length <span class="unit" data-u="len">(ft)</span><input id="hLen" type="number" inputmode="decimal" value="50" min="0" step="0.5"></label>
+    <label>Wall height <span class="unit" data-u="len">(ft)</span><input id="hHt" type="number" inputmode="decimal" value="10" min="0" step="0.5"></label>
+    <label>Sides <span class="unit">(Nos)</span><input id="hSides" type="number" inputmode="numeric" value="2" min="1" step="1"></label>
+    <label>Deduction, doors/windows <span class="unit" data-u="area">(sft)</span><input id="hDed" type="number" inputmode="decimal" value="0" min="0" step="1"></label>
+  </div>
+  <button class="apply" id="applyHelper" type="button">Use helper area</button>
+  <div class="secres" id="secArea"></div>
+
+  <h2><span class="no">03</span> &nbsp;PUTTY</h2>
+  <label class="check"><input id="puttyOn" type="checkbox" checked> Include putty</label>
+  <div class="grid">
+    <label>Coverage <span class="unit" data-u="covKg">(sft/kg/coat, editable constant)</span><input id="puttyCov" type="number" inputmode="decimal" value="12" min="0.01" step="0.5"></label>
+    <label>Coats <span class="unit">(Nos)</span><input id="puttyCoats" type="number" inputmode="numeric" value="2" min="0" step="1"></label>
+  </div>
+  <div class="secres" id="secPutty"></div>
+
+  <h2><span class="no">04</span> &nbsp;PRIMER / SEALER</h2>
+  <label class="check"><input id="primerOn" type="checkbox" checked> Include primer / sealer</label>
+  <div class="grid">
+    <label>Coverage <span class="unit" data-u="covL">(sft/L/coat, editable constant)</span><input id="primerCov" type="number" inputmode="decimal" value="120" min="0.01" step="5"></label>
+    <label>Coats <span class="unit">(Nos)</span><input id="primerCoats" type="number" inputmode="numeric" value="1" min="0" step="1"></label>
+  </div>
+  <div class="secres" id="secPrimer"></div>
+
+  <h2><span class="no">05</span> &nbsp;PAINT</h2>
+  <label class="check"><input id="paintOn" type="checkbox" checked> Include paint</label>
+  <div class="grid">
+    <label>Coverage <span class="unit" data-u="covL">(sft/L/coat, editable constant)</span><input id="paintCov" type="number" inputmode="decimal" value="100" min="0.01" step="5"></label>
+    <label>Coats <span class="unit">(Nos)</span><input id="paintCoats" type="number" inputmode="numeric" value="2" min="0" step="1"></label>
+  </div>
+  <div class="secres" id="secPaint"></div>
+
+  <h2><span class="no">06</span> &nbsp;SUMMARY</h2>
+  <div class="results" id="results"></div>
+  <footer>DRAWING NO. ANCA-FN01 · SCALE: NTS · COVERAGE RATES ARE EDITABLE CONSTANTS</footer>
+</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const fmt=(n,d=2)=>Number(n).toLocaleString('en-IN',{minimumFractionDigits:d,maximumFractionDigits:d});
+const hl=v=>`<mark style="background:var(--hl);padding:0 4px">${v}</mark>`;
+const SFT_PER_M2=10.7639;
+let unitMode='sft';
+document.querySelectorAll('input,select').forEach(el=>el.addEventListener('input',calc));
+document.querySelectorAll('#unitToggle .face').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    const next=btn.dataset.unit; if(next===unitMode)return;
+    const m2=next==='m2';
+    // area and deduction: sft <-> m2
+    ['area','hDed'].forEach(id=>{const e=$(id);e.value=+(m2?e.value/SFT_PER_M2:e.value*SFT_PER_M2).toFixed(2);});
+    // coverage: sft/unit <-> m2/unit
+    ['puttyCov','primerCov','paintCov'].forEach(id=>{const e=$(id);e.value=+(m2?e.value/SFT_PER_M2:e.value*SFT_PER_M2).toFixed(2);});
+    // helper length/height: ft <-> m
+    ['hLen','hHt'].forEach(id=>{const e=$(id);e.value=+(m2?e.value*0.3048:e.value/0.3048).toFixed(2);});
+    unitMode=next;
+    document.querySelectorAll('#unitToggle .face').forEach(x=>x.setAttribute('aria-pressed',x.dataset.unit===next));
+    document.querySelectorAll('[data-u="area"]').forEach(e=>e.textContent=m2?'(m2)':'(sft)');
+    document.querySelectorAll('[data-u="len"]').forEach(e=>e.textContent=m2?'(m)':'(ft)');
+    document.querySelectorAll('[data-u="covKg"]').forEach(e=>e.textContent=m2?'(m2/kg/coat, editable constant)':'(sft/kg/coat, editable constant)');
+    document.querySelectorAll('[data-u="covL"]').forEach(e=>e.textContent=m2?'(m2/L/coat, editable constant)':'(sft/L/coat, editable constant)');
+    calc();
+  });
+});
+$('applyHelper').addEventListener('click',()=>{
+  const m2=unitMode==='m2';
+  const len=+$('hLen').value||0, ht=+$('hHt').value||0,
+        sides=Math.max(1,Math.round(+$('hSides').value||1)), ded=+$('hDed').value||0;
+  // helper and area share the current unit system, so no conversion needed
+  $('area').value=Math.max(0,len*ht*sides-ded).toFixed(2);
+  calc();
+});
+
+function layer(onId,covId,coatsId,areaSft,wastage){
+  const on=$(onId).checked;
+  const covDisp=Math.max(0.01,+$(covId).value||0.01);
+  const covSft=unitMode==='m2'?covDisp*SFT_PER_M2:covDisp;
+  const coats=Math.max(0,Math.round(+$(coatsId).value||0));
+  const net=on?areaSft*coats/covSft:0;
+  return {on,covDisp,coats,net,gross:net*(1+wastage/100)};
+}
+function layerBox(elId,title,L,areaSft,areaDisp,areaUnit,wastage,outUnit){
+  $(elId).innerHTML=L.on?
+`<b>${title} calculation</b><br>
+Quantity = area x coats / coverage<br>
+= ${fmt(areaDisp)} ${areaUnit} x ${L.coats} coats / ${fmt(L.covDisp)} ${areaUnit}/${outUnit}/coat<br>
+Net = ${fmt(L.net)} ${outUnit}<br>
+With ${wastage}% wastage = ${hl(fmt(L.gross)+' '+outUnit)}`
+:`<b>${title}:</b> not included`;
+}
+function calc(){
+  const m2=unitMode==='m2';
+  const areaDisp=Math.max(0,+$('area').value||0);
+  const areaSft=m2?areaDisp*SFT_PER_M2:areaDisp;
+  const areaUnit=m2?'m2':'sft';
+  const wastage=+$('wastage').value||0;
+
+  const len=+$('hLen').value||0, ht=+$('hHt').value||0,
+        sides=Math.max(1,Math.round(+$('hSides').value||1)), ded=+$('hDed').value||0;
+  const helperArea=Math.max(0,len*ht*sides-ded);
+
+  const putty=layer('puttyOn','puttyCov','puttyCoats',areaSft,wastage);
+  const primer=layer('primerOn','primerCov','primerCoats',areaSft,wastage);
+  const paint=layer('paintOn','paintCov','paintCoats',areaSft,wastage);
+
+  draw(areaDisp,areaUnit,putty.on,primer.on,paint.on);
+  $('areaNote').textContent=`paint area ${fmt(areaDisp)} ${areaUnit}`;
+  $('secArea').innerHTML=
+`<b>Area</b><br>
+Paint area used = ${hl(fmt(areaDisp)+' '+areaUnit)}${m2?' ('+fmt(areaSft)+' sft)':' ('+fmt(areaSft/SFT_PER_M2)+' m2)'}<br>
+Helper check: ${fmt(len)} x ${fmt(ht)} x ${sides} sides - ${fmt(ded)} deduction = ${fmt(helperArea)} ${areaUnit}`;
+  layerBox('secPutty','Putty',putty,areaSft,areaDisp,areaUnit,wastage,'kg');
+  layerBox('secPrimer','Primer / sealer',primer,areaSft,areaDisp,areaUnit,wastage,'L');
+  layerBox('secPaint','Paint',paint,areaSft,areaDisp,areaUnit,wastage,'L');
+  const row=(name,L,unit)=>`<div class="row${L.on?' total':''}"><span>${name}</span><span class="v">${L.on?fmt(L.gross)+' '+unit:'not included'}</span></div>`;
+  $('results').innerHTML=`
+    <div class="row"><span>Paint area</span><span class="v">${fmt(areaDisp)} ${areaUnit}</span></div>
+    ${row('Putty',putty,'kg')}
+    ${row('Primer / sealer',primer,'L')}
+    ${row('Paint',paint,'L')}
+    <div class="row"><span>Wastage included</span><span class="v">${fmt(wastage,0)}%</span></div>`;
+}
+function draw(areaDisp,areaUnit,puttyOn,primerOn,paintOn){
+  // wall elevation left, layer stack right
+  const wx=60,wy=70,ww=330,wh=190;
+  const bands=[
+    {name:'PAINT',on:paintOn,fill:'#DBEAFE'},
+    {name:'PRIMER',on:primerOn,fill:'#FEF08A'},
+    {name:'PUTTY',on:puttyOn,fill:'#E7E0D0'},
+    {name:'PLASTER / WALL',on:true,fill:'url(#hatch)'}
+  ];
+  const bx=520,bw=90,by=70,bh=190,bandH=bh/bands.length;
+  const bandSvg=bands.map((b,i)=>{
+    const y=by+i*bandH;
+    return `<rect x="${bx}" y="${y}" width="${bw}" height="${bandH}" fill="${b.on?b.fill:'#FAF7F0'}"
+      stroke="#1C1917" stroke-width="1.6" ${b.on?'':'stroke-dasharray="5 4" opacity="0.55"'}/>
+    <line x1="${bx+bw}" y1="${y+bandH/2}" x2="${bx+bw+16}" y2="${y+bandH/2}" stroke="#57534E" stroke-width="1.2"/>
+    <text x="${bx+bw+20}" y="${y+bandH/2+4}" font-family="IBM Plex Mono" font-size="11" fill="${b.on?'#1C1917':'#A8A29E'}">${b.name}${b.on?'':' (off)'}</text>`;
+  }).join('');
+  $('svg').innerHTML=`
+  <defs><pattern id="hatch" width="7" height="7" patternTransform="rotate(45)" patternUnits="userSpaceOnUse">
+    <line x1="0" y1="0" x2="0" y2="7" stroke="#D6CFC0" stroke-width="1"/></pattern></defs>
+  <text x="${wx+ww/2}" y="40" text-anchor="middle" font-family="IBM Plex Mono" font-size="13" letter-spacing="2" fill="#57534E">WALL ELEVATION</text>
+  <rect x="${wx}" y="${wy}" width="${ww}" height="${wh}" fill="${paintOn?'#DBEAFE':'url(#hatch)'}" stroke="#1C1917" stroke-width="2"/>
+  <rect x="${wx+36}" y="${wy+70}" width="74" height="120" fill="#FAF7F0" stroke="#57534E" stroke-width="1.6"/>
+  <rect x="${wx+190}" y="${wy+42}" width="92" height="72" fill="#FAF7F0" stroke="#57534E" stroke-width="1.6"/>
+  <line x1="${wx+236}" y1="${wy+42}" x2="${wx+236}" y2="${wy+114}" stroke="#57534E" stroke-width="1.2"/>
+  <text x="${wx+73}" y="${wy+202}" text-anchor="middle" font-family="Caveat" font-size="16" fill="#57534E">door</text>
+  <text x="${wx+236}" y="${wy+130}" text-anchor="middle" font-family="Caveat" font-size="16" fill="#57534E">window</text>
+  <text x="${wx+ww/2}" y="${wy+wh+34}" text-anchor="middle" font-family="IBM Plex Mono" font-size="13" fill="#C2410C">area ${fmt(areaDisp)} ${areaUnit}</text>
+  <line x1="455" y1="40" x2="455" y2="290" stroke="#D6CFC0" stroke-width="1.5" stroke-dasharray="4 4"/>
+  <text x="${bx+bw/2}" y="40" text-anchor="middle" font-family="IBM Plex Mono" font-size="13" letter-spacing="2" fill="#57534E">LAYER STACK</text>
+  ${bandSvg}
+  <text x="${bx+bw/2}" y="${by+bh+34}" text-anchor="middle" font-family="IBM Plex Mono" font-size="11" fill="#57534E">NTS</text>`;
+}
+calc();
+</script>
+</body>
+</html>
