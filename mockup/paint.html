@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Paint System - Amar Nijer Civil App</title>
+<title>Paint Estimation - Amar Nijer Civil App</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -18,38 +18,56 @@
   .tl{top:6px;left:8px}.tr{top:6px;right:8px}.bl{bottom:6px;left:8px}.br{bottom:6px;right:8px}
   .kicker{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.12em;color:var(--ink2)}
   h1{font-size:26px;margin:6px 0 2px}
-  .sub{color:var(--ink2);font-size:14px;margin:0}
+  .sub{color:var(--ink2);font-size:14px;margin:0;line-height:1.55}
   a.back{color:var(--blue);font-family:'IBM Plex Mono',monospace;font-size:12px;text-decoration:none}
   h2{font-size:13px;letter-spacing:.12em;margin:24px 0 10px;border-bottom:1.5px solid var(--ink);padding-bottom:6px}
   h2 .no{color:var(--blue);font-family:'IBM Plex Mono',monospace}
-  .diagram{background:var(--white);border:1.5px solid var(--ink);box-shadow:2px 2px 0 var(--ink);padding:8px}
-  svg{width:100%;height:auto;display:block}
-  .note{font-family:'Caveat',cursive;font-size:19px;color:var(--red)}
+  .q{font-size:16px;font-weight:600;margin:18px 0 8px}
+  .opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .opt{text-align:left;background:var(--white);border:1.5px solid var(--ink);box-shadow:2px 2px 0 var(--ink);
+    padding:11px 12px;cursor:pointer;font-family:inherit;color:var(--ink);min-height:72px;border-radius:3px}
+  .opt[aria-pressed="true"]{background:var(--wash);border-color:var(--blue)}
+  .opt .t{font-weight:600;font-size:15px}
+  .opt[aria-pressed="true"] .t{color:var(--blue)}
+  .opt .d{font-size:12.5px;color:var(--ink2);margin-top:3px;line-height:1.45}
   .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
   label{display:block;font-size:12px;color:var(--ink2);letter-spacing:.04em}
   label .unit{font-family:'IBM Plex Mono',monospace;color:var(--ink3)}
-  input,select{width:100%;margin-top:5px;padding:11px 10px;font-size:16px;
+  input{width:100%;margin-top:5px;padding:11px 10px;font-size:16px;
     font-family:'IBM Plex Mono',monospace;color:var(--ink);background:var(--white);
     border:1.5px solid var(--ink);border-radius:3px;min-height:48px}
-  input:focus,select:focus{outline:2px solid var(--blue);outline-offset:1px}
-  .faces{display:flex;gap:8px;flex-wrap:wrap}
-  .face{flex:1;min-height:48px;background:var(--white);border:1.5px solid var(--ink);border-radius:999px;
-    font-family:'IBM Plex Sans',sans-serif;font-size:14px;cursor:pointer;box-shadow:2px 2px 0 var(--ink)}
-  .face[aria-pressed="true"]{background:var(--wash);border-color:var(--blue);color:var(--blue);font-weight:600}
+  input:focus{outline:2px solid var(--blue);outline-offset:1px}
   .check{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--ink);min-height:48px}
-  .check input{width:22px;height:22px;min-height:0;margin:0;accent-color:var(--blue)}
+  .check input{width:22px;height:22px;min-height:0;margin:0;accent-color:var(--blue);flex:none}
+  .apply{width:100%;margin-top:12px;min-height:48px;background:var(--white);border:1.5px solid var(--blue);
+    color:var(--blue);border-radius:999px;font-family:'IBM Plex Sans',sans-serif;font-size:14px;
+    font-weight:600;cursor:pointer;box-shadow:2px 2px 0 var(--ink)}
+  .secres{margin-top:12px;background:var(--wash);border:1.5px solid var(--blue);padding:10px 12px;
+    font-family:'IBM Plex Mono',monospace;font-size:13px;line-height:1.7;overflow-x:auto}
+  .secres b{color:var(--blue)}
+  .secres mark{background:var(--hl);padding:0 4px}
+  .warn{margin-top:12px;background:var(--white);border:1.5px solid var(--red);padding:11px 12px;
+    font-size:13.5px;line-height:1.55;color:var(--ink)}
+  .warn b{color:var(--red)}
+  .rowcard{background:var(--white);border:1.5px solid var(--ink);box-shadow:2px 2px 0 var(--ink);
+    padding:13px 14px;margin-top:14px}
+  .rowcard.off{opacity:.55}
+  .rowhead{display:flex;align-items:flex-start;gap:10px}
+  .step{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--blue);letter-spacing:.08em;padding-top:3px;flex:none}
+  .rowhead .name{font-size:17px;font-weight:600}
+  .rowhead .name a{color:var(--ink);text-decoration:none;border-bottom:1.5px dotted var(--blue)}
+  .why{font-size:13.5px;color:var(--ink2);line-height:1.55;margin:5px 0 0}
+  .rowhead .check{margin-left:auto;min-height:0;padding-top:2px}
+  .inputs{margin-top:11px}
   .results{background:var(--white);border:1.5px solid var(--ink);box-shadow:2px 2px 0 var(--ink);padding:14px}
   .row{display:flex;justify-content:space-between;gap:14px;padding:7px 0;border-bottom:1px dashed #D6CFC0;font-size:14px}
   .row:last-child{border-bottom:0}
   .row .v{font-family:'IBM Plex Mono',monospace;font-weight:600;text-align:right;white-space:nowrap}
   .row.total .v{background:var(--hl);padding:0 5px}
-  .secres{margin-top:12px;background:var(--wash);border:1.5px solid var(--blue);padding:10px 12px;
-    font-family:'IBM Plex Mono',monospace;font-size:13px;line-height:1.7}
-  .secres b{color:var(--blue)}
-  .apply{width:100%;margin-top:12px;min-height:48px;background:var(--white);border:1.5px solid var(--blue);
-    color:var(--blue);border-radius:999px;font-family:'IBM Plex Sans',sans-serif;font-size:14px;
-    font-weight:600;cursor:pointer;box-shadow:2px 2px 0 var(--ink)}
-  footer{margin-top:18px;font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--ink3);letter-spacing:.06em}
+  .note{font-family:'Caveat',cursive;font-size:19px;color:var(--red);margin-top:10px;line-height:1.35}
+  footer{margin-top:18px;font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--ink3);letter-spacing:.06em;line-height:1.7}
+  @media(max-width:420px){.grid3{grid-template-columns:1fr 1fr}}
 </style>
 </head>
 <body>
@@ -57,180 +75,356 @@
 <div class="sheet">
   <span class="reg tl">+</span><span class="reg tr">+</span><span class="reg bl">+</span><span class="reg br">+</span>
   <a class="back" href="index.html">&#8592; HOME SHEET</a>
-  <div class="kicker" style="margin-top:10px">FN-01 · FINISHING CALCULATION · MOCKUP v0.1</div>
-  <h1>Paint System</h1>
-  <p class="sub">Area in, materials out: putty, primer and paint by coverage.</p>
-  <div class="faces" style="margin-top:14px" id="unitToggle">
-    <button class="face" data-unit="sft" aria-pressed="true">Square feet</button>
-    <button class="face" data-unit="m2" aria-pressed="false">Square metre</button>
-  </div>
+  <div class="kicker" style="margin-top:10px">FN-01 · FINISHING · GUIDED ESTIMATION · MOCKUP v0.2</div>
+  <h1>Paint Estimation</h1>
+  <p class="sub">Answer four simple questions. The app builds the full material
+  sequence for you, in the order the work is done. Tap any material name to see
+  brands, prices and procedure in the <a href="materials.html">Materials Database</a>.</p>
 
-  <h2><span class="no">01</span> &nbsp;WALL ELEVATION + LAYER STACK</h2>
-  <div class="diagram"><svg id="svg" viewBox="0 0 720 320" role="img" aria-label="Wall elevation and paint layer stack diagram"></svg></div>
-  <div class="note" id="areaNote"></div>
-
-  <h2><span class="no">02</span> &nbsp;PAINT AREA</h2>
+  <h2><span class="no">01</span> &nbsp;FOUR QUESTIONS</h2>
+  <div class="q">Q1. What are you painting?</div>
+  <div class="opts" id="qSurface"></div>
+  <div class="q">Q2. What is the surface like now?</div>
+  <div class="opts" id="qCondition"></div>
+  <div class="q">Q3. What finish level do you want?</div>
+  <div class="opts" id="qFinish"></div>
+  <div class="q">Q4. How much area?</div>
   <div class="grid">
-    <label>Paint area <span class="unit" data-u="area">(sft)</span><input id="area" type="number" inputmode="decimal" value="1000" min="0" step="10"></label>
-    <label>Wastage <span class="unit">(%, manual)</span><input id="wastage" type="number" inputmode="decimal" value="0" min="0" step="1"></label>
+    <label>Paint area <span class="unit">(sft)</span>
+      <input id="area" type="number" inputmode="decimal" value="1000" min="0" step="10"></label>
+    <label>Wastage <span class="unit">(%, manual)</span>
+      <input id="wastage" type="number" inputmode="decimal" value="0" min="0" step="1"></label>
   </div>
-  <p class="sub" style="margin-top:14px">Optional helper, only if you do not know the area:</p>
+  <p class="sub" style="margin-top:14px">Do not know the area? Measure one wall and use the helper:</p>
   <div class="grid" style="margin-top:8px">
-    <label>Wall length <span class="unit" data-u="len">(ft)</span><input id="hLen" type="number" inputmode="decimal" value="50" min="0" step="0.5"></label>
-    <label>Wall height <span class="unit" data-u="len">(ft)</span><input id="hHt" type="number" inputmode="decimal" value="10" min="0" step="0.5"></label>
-    <label>Sides <span class="unit">(Nos)</span><input id="hSides" type="number" inputmode="numeric" value="2" min="1" step="1"></label>
-    <label>Deduction, doors/windows <span class="unit" data-u="area">(sft)</span><input id="hDed" type="number" inputmode="decimal" value="0" min="0" step="1"></label>
+    <label>Length <span class="unit">(ft)</span>
+      <input id="hLen" type="number" inputmode="decimal" value="50" min="0" step="0.5"></label>
+    <label>Height <span class="unit">(ft)</span>
+      <input id="hHt" type="number" inputmode="decimal" value="10" min="0" step="0.5"></label>
+    <label>Sides / walls <span class="unit">(Nos)</span>
+      <input id="hSides" type="number" inputmode="numeric" value="2" min="1" step="1"></label>
+    <label>Deduction, doors/windows <span class="unit">(sft)</span>
+      <input id="hDed" type="number" inputmode="decimal" value="0" min="0" step="1"></label>
   </div>
   <button class="apply" id="applyHelper" type="button">Use helper area</button>
   <div class="secres" id="secArea"></div>
+  <div id="dampWarn"></div>
 
-  <h2><span class="no">03</span> &nbsp;PUTTY</h2>
-  <label class="check"><input id="puttyOn" type="checkbox" checked> Include putty</label>
+  <h2><span class="no">02</span> &nbsp;MATERIAL SEQUENCE, IN WORK ORDER</h2>
+  <p class="sub">Every coverage, coats and rate is editable. Rates are reference
+  prices from the database research; brands in the same tier usually vary
+  only about 5 to 10%.</p>
+  <div id="sequence"></div>
+
+  <h2><span class="no">03</span> &nbsp;ACCESSORIES</h2>
+  <p class="sub">Consumables grow with area. The tool kit is one basket you
+  buy once and reuse, so it is a toggle. Ladder is equipment, not counted
+  in the per-sft rate.</p>
+  <div id="accessories"></div>
+  <label class="check" style="margin-top:8px">
+    <input id="toolkitOn" type="checkbox" checked>
+    Include tool kit basket (brushes, roller, tray, bucket)
+  </label>
   <div class="grid">
-    <label>Coverage <span class="unit" data-u="covKg">(sft/kg/coat, editable constant)</span><input id="puttyCov" type="number" inputmode="decimal" value="12" min="0.01" step="0.5"></label>
-    <label>Coats <span class="unit">(Nos)</span><input id="puttyCoats" type="number" inputmode="numeric" value="2" min="0" step="1"></label>
+    <label>Tool kit basket <span class="unit">(taka, editable)</span>
+      <input id="toolkitPrice" type="number" inputmode="decimal" value="2300" min="0" step="50"></label>
   </div>
-  <div class="secres" id="secPutty"></div>
+  <div class="secres" id="secAcc"></div>
 
-  <h2><span class="no">04</span> &nbsp;PRIMER / SEALER</h2>
-  <label class="check"><input id="primerOn" type="checkbox" checked> Include primer / sealer</label>
-  <div class="grid">
-    <label>Coverage <span class="unit" data-u="covL">(sft/L/coat, editable constant)</span><input id="primerCov" type="number" inputmode="decimal" value="120" min="0.01" step="5"></label>
-    <label>Coats <span class="unit">(Nos)</span><input id="primerCoats" type="number" inputmode="numeric" value="1" min="0" step="1"></label>
-  </div>
-  <div class="secres" id="secPrimer"></div>
-
-  <h2><span class="no">05</span> &nbsp;PAINT</h2>
-  <label class="check"><input id="paintOn" type="checkbox" checked> Include paint</label>
-  <div class="grid">
-    <label>Coverage <span class="unit" data-u="covL">(sft/L/coat, editable constant)</span><input id="paintCov" type="number" inputmode="decimal" value="100" min="0.01" step="5"></label>
-    <label>Coats <span class="unit">(Nos)</span><input id="paintCoats" type="number" inputmode="numeric" value="2" min="0" step="1"></label>
-  </div>
-  <div class="secres" id="secPaint"></div>
-
-  <h2><span class="no">06</span> &nbsp;SUMMARY</h2>
+  <h2><span class="no">04</span> &nbsp;SUMMARY</h2>
   <div class="results" id="results"></div>
-  <footer>DRAWING NO. ANCA-FN01 · SCALE: NTS · COVERAGE RATES ARE EDITABLE CONSTANTS</footer>
+  <div class="note" id="summaryNote"></div>
+  <footer>DRAWING NO. ANCA-FN01 · SCALE: NTS · COVERAGE AND RATES ARE EDITABLE
+  REFERENCE VALUES FROM THE MATERIALS DATABASE</footer>
 </div>
 </main>
 <script>
 const $=id=>document.getElementById(id);
 const fmt=(n,d=2)=>Number(n).toLocaleString('en-IN',{minimumFractionDigits:d,maximumFractionDigits:d});
-const hl=v=>`<mark style="background:var(--hl);padding:0 4px">${v}</mark>`;
-const SFT_PER_M2=10.7639;
-let unitMode='sft';
-document.querySelectorAll('input,select').forEach(el=>el.addEventListener('input',calc));
-document.querySelectorAll('#unitToggle .face').forEach(btn=>{
-  btn.addEventListener('click',()=>{
-    const next=btn.dataset.unit; if(next===unitMode)return;
-    const m2=next==='m2';
-    // area and deduction: sft <-> m2
-    ['area','hDed'].forEach(id=>{const e=$(id);e.value=+(m2?e.value/SFT_PER_M2:e.value*SFT_PER_M2).toFixed(2);});
-    // coverage: sft/unit <-> m2/unit
-    ['puttyCov','primerCov','paintCov'].forEach(id=>{const e=$(id);e.value=+(m2?e.value/SFT_PER_M2:e.value*SFT_PER_M2).toFixed(2);});
-    // helper length/height: ft <-> m
-    ['hLen','hHt'].forEach(id=>{const e=$(id);e.value=+(m2?e.value*0.3048:e.value/0.3048).toFixed(2);});
-    unitMode=next;
-    document.querySelectorAll('#unitToggle .face').forEach(x=>x.setAttribute('aria-pressed',x.dataset.unit===next));
-    document.querySelectorAll('[data-u="area"]').forEach(e=>e.textContent=m2?'(m2)':'(sft)');
-    document.querySelectorAll('[data-u="len"]').forEach(e=>e.textContent=m2?'(m)':'(ft)');
-    document.querySelectorAll('[data-u="covKg"]').forEach(e=>e.textContent=m2?'(m2/kg/coat, editable constant)':'(sft/kg/coat, editable constant)');
-    document.querySelectorAll('[data-u="covL"]').forEach(e=>e.textContent=m2?'(m2/L/coat, editable constant)':'(sft/L/coat, editable constant)');
-    calc();
+const hl=v=>`<mark>${v}</mark>`;
+const taka=n=>'&#2547;'+fmt(n);
+
+/* ---------- guided questions ---------- */
+const SURFACES=[
+ {id:'interior',t:'Interior wall',d:'Room walls inside the house or office.'},
+ {id:'exterior',t:'Exterior wall',d:'Outside walls, sun and rain facing.'},
+ {id:'ceiling',t:'Ceiling',d:'Underside of slab, usually plain and light.'},
+ {id:'wood',t:'Wood door / furniture',d:'Doors, frames, furniture. Oil-based paint.'},
+ {id:'metal',t:'Metal grill / gate',d:'Grills, gates, railings. Rust protection matters.'}
+];
+const CONDITIONS_WALL=[
+ {id:'new',t:'New plaster',d:'Fresh plaster, never painted. Needs full system.'},
+ {id:'repaint',t:'Old paint, repaint',d:'Paint exists, just refreshing the colour.'},
+ {id:'damp',t:'Damp or damaged',d:'Wet patches, peeling, salt marks. Fix cause first.'}
+];
+const CONDITIONS_WM=[
+ {id:'new',t:'New, bare',d:'Bare wood or metal, never painted.'},
+ {id:'repaint',t:'Old painted',d:'Paint exists, repainting over it.'}
+];
+const FINISHES={
+ interior:[
+  {id:'economy',t:'Economy',d:'Plastic paint. Cheapest decent finish, matt look. Distemper is cheaper still.'},
+  {id:'standard',t:'Standard emulsion',d:'Smooth, washable, good for most rooms. Best balance.'},
+  {id:'luxury',t:'Luxury emulsion',d:'Silk sheen, richest look, most washable, highest price.'}],
+ exterior:[
+  {id:'weathercoat',t:'Weathercoat',d:'Normal exterior paint, rain and sun resistant.'},
+  {id:'elastomeric',t:'Elastomeric waterproof',d:'Stretchy waterproof coating for leak-prone walls.'}],
+ ceiling:[
+  {id:'distemper',t:'Distemper',d:'Cheapest, powdery matt. Fine for ceilings.'},
+  {id:'plastic',t:'Plastic / emulsion',d:'Smoother and longer lasting than distemper.'}],
+ wood:[
+  {id:'gloss',t:'Enamel, gloss',d:'Shiny oil paint, classic door look.'},
+  {id:'satin',t:'Enamel, satin',d:'Soft sheen, hides small defects better.'}],
+ metal:[
+  {id:'gloss',t:'Enamel, gloss',d:'Shiny oil paint, classic grill look.'},
+  {id:'satin',t:'Enamel, satin',d:'Soft sheen, hides small defects better.'}]
+};
+const state={surface:'interior',condition:'new',finish:'standard'};
+
+function renderOpts(elId,options,key){
+  $(elId).innerHTML=options.map(o=>
+   `<button type="button" class="opt" data-id="${o.id}"
+      aria-pressed="${state[key]===o.id}">
+      <span class="t">${o.t}</span><div class="d">${o.d}</div></button>`).join('');
+  $(elId).querySelectorAll('.opt').forEach(btn=>btn.addEventListener('click',()=>{
+    state[key]=btn.dataset.id;
+    if(key==='surface'){ /* keep condition/finish valid for new surface */
+      const conds=conditionsFor(); if(!conds.some(c=>c.id===state.condition))state.condition=conds[0].id;
+      const fins=FINISHES[state.surface]; if(!fins.some(f=>f.id===state.finish))state.finish=fins[0].id;
+    }
+    renderQuestions(); buildSequence();
+  }));
+}
+const isWM=()=>state.surface==='wood'||state.surface==='metal';
+const conditionsFor=()=>isWM()?CONDITIONS_WM:CONDITIONS_WALL;
+function renderQuestions(){
+  renderOpts('qSurface',SURFACES,'surface');
+  renderOpts('qCondition',conditionsFor(),'condition');
+  renderOpts('qFinish',FINISHES[state.surface],'finish');
+}
+
+/* ---------- material sequence ----------
+   kind 'coat': qty = area x coats / coverage; cost = area x coats x rate
+                (rate is taka per sft per coat, from database research)
+   kind 'note': step with no separate qty/cost (counted in accessories
+                or negligible), shown so the work order is complete.
+   rate null  : price not in database, user types their own rate. */
+const PAINT_SPEC={
+ economy:    {name:'Plastic Paint (economy)', cov:100, rate:2.43,
+   why:'Water-based economy paint. Matt finish, easy to apply.'},
+ standard:   {name:'Standard Emulsion', cov:100, rate:2.91,
+   why:'Washable smooth finish. Reference rate: Berger Easy Clean class.'},
+ luxury:     {name:'Luxury Emulsion', cov:120, rate:4.45,
+   why:'Silk sheen, richest look. Reference rate: Berger Luxury Silk class.'},
+ weathercoat:{name:'Weathercoat', cov:90, rate:2.73,
+   why:'Exterior paint made to face sun and rain.'},
+ elastomeric:{name:'Elastomeric Waterproof Paint', cov:45, rate:null,
+   why:'Stretchy waterproof coating. Seals hairline cracks on outer walls.'},
+ distemper:  {name:'Distemper', cov:80, rate:1.12,
+   why:'Cheapest coating, powdery matt. Acceptable on ceilings.'},
+ plastic:    {name:'Plastic / Emulsion Paint', cov:100, rate:2.43,
+   why:'Smoother and longer lasting than distemper.'},
+ gloss:      {name:'Synthetic Enamel, Gloss', cov:120, rate:3.10,
+   why:'Oil-based shiny paint for wood and metal.'},
+ satin:      {name:'Synthetic Enamel, Satin', cov:120, rate:3.10,
+   why:'Oil-based soft-sheen paint for wood and metal.'}
+};
+function sequenceFor(){
+  const s=state.surface,c=state.condition,p=PAINT_SPEC[state.finish];
+  const rows=[];
+  const prepNote={kind:'note',name:'Rubbing Stone / Sandpaper (surface prep)',
+    why:'Smooth the surface and remove loose grains before anything else. Sandpaper quantity is counted under Accessories.',
+    on:true};
+  const sandNote={kind:'note',name:'Sandpaper (after putty)',
+    why:'Rub the dried putty smooth so the primer sits flat. Quantity counted under Accessories.',
+    on:true};
+  const putty={kind:'coat',name:'Wall Putty',unit:'kg',cov:12,coats:2,rate:2.02,
+    why:'Fills pores and small undulations. This is what makes the wall feel smooth.',
+    on:c==='new'||c==='damp'};
+  const primer={kind:'coat',name:'Primer / Sealer',unit:'L',cov:120,coats:1,rate:null,
+    why:'Seals the putty and gives paint a uniform base, so colour looks even and paint lasts.',
+    on:c!=='repaint'};
+  const paint={kind:'coat',name:p.name,unit:'L',cov:p.cov,coats:2,rate:p.rate,
+    why:p.why,on:true};
+  if(isWM()){
+    rows.push({kind:'note',name:'Sandpaper (surface prep)',
+      why:'Sand smooth and remove rust or loose old paint. Quantity counted under Accessories.',on:true});
+    rows.push({kind:'coat',
+      name:s==='wood'?'Wood Primer':'Metal Primer (red oxide)',unit:'L',
+      cov:120,coats:1,rate:null,
+      why:s==='wood'?'Seals bare wood so enamel does not soak in unevenly.'
+                    :'Anti-rust base coat. Never put enamel on bare metal directly.',
+      on:c==='new'});
+    rows.push({kind:'note',name:'Dent Putty (filling)',
+      why:'Fill dents, nail holes and joints after primer, then sand smooth. Small quantity, bought as needed.',on:true});
+    rows.push(paint);
+    return rows;
+  }
+  rows.push(prepNote);
+  if(c==='damp')rows.push({kind:'coat',name:'Waterproofing Coating',unit:'L',
+    cov:20,coats:3,rate:null,
+    why:'Damp-proof coating on the affected wall before putty. Only after the water source is fixed and wall is dry.',
+    on:true});
+  rows.push(putty);
+  if(c!=='repaint')rows.push(sandNote);
+  rows.push(primer);
+  rows.push(paint);
+  return rows;
+}
+function buildSequence(){
+  const rows=sequenceFor();
+  $('sequence').innerHTML=rows.map((r,i)=>{
+    const head=`<div class="rowhead"><span class="step">STEP ${i+1}</span>
+      <div><span class="name"><a href="materials.html">${r.name}</a></span>
+      <p class="why">${r.why}</p></div>
+      <label class="check"><input type="checkbox" class="row-on" ${r.on?'checked':''}></label></div>`;
+    if(r.kind==='note')return `<div class="rowcard" data-kind="note" data-name="${r.name}">${head}
+      <div class="secres"><b>Step only</b> - no separate material cost in this estimate.</div></div>`;
+    return `<div class="rowcard" data-kind="coat" data-name="${r.name}" data-unit="${r.unit}">${head}
+      <div class="grid3 inputs">
+        <label>Coverage <span class="unit">(sft/${r.unit}/coat)</span>
+          <input class="row-cov" type="number" inputmode="decimal" value="${r.cov}" min="0.01" step="1"></label>
+        <label>Coats <span class="unit">(Nos)</span>
+          <input class="row-coats" type="number" inputmode="numeric" value="${r.coats}" min="0" step="1"></label>
+        <label>Rate <span class="unit">(taka/sft/coat)</span>
+          <input class="row-rate" type="number" inputmode="decimal"
+            value="${r.rate===null?'':r.rate}" min="0" step="0.01"
+            placeholder="add your rate"></label>
+      </div>
+      <div class="secres row-box"></div></div>`;
+  }).join('');
+  $('sequence').querySelectorAll('input').forEach(el=>el.addEventListener('input',calc));
+  calc();
+}
+
+/* ---------- accessories ---------- */
+const ACCESSORIES=[
+ {id:'sand',name:'Sandpaper sheets',per:50,perUnit:'sft per sheet',price:49,priceUnit:'taka/sheet',
+  why:'Both sanding stages together, roughly one sheet per 50 sft.'},
+ {id:'tape',name:'Masking tape rolls',per:250,perUnit:'sft per roll',price:50,priceUnit:'taka/roll',
+  why:'Protect edges, switches and frames while painting.'},
+ {id:'drop',name:'Drop sheets',per:200,perUnit:'sft per sheet',price:null,priceUnit:'taka/sheet',
+  why:'Cover floor and furniture. Price varies by size, add your rate.'}
+];
+function buildAccessories(){
+  $('accessories').innerHTML=ACCESSORIES.map(a=>`
+   <div class="rowcard" data-acc="${a.id}" data-name="${a.name}">
+    <div class="rowhead"><div><span class="name"><a href="materials.html">${a.name}</a></span>
+    <p class="why">${a.why}</p></div>
+    <label class="check"><input type="checkbox" class="acc-on" checked></label></div>
+    <div class="grid inputs">
+      <label>Assumption <span class="unit">(${a.perUnit}, editable)</span>
+        <input class="acc-per" type="number" inputmode="decimal" value="${a.per}" min="0.01" step="10"></label>
+      <label>Price <span class="unit">(${a.priceUnit})</span>
+        <input class="acc-price" type="number" inputmode="decimal"
+          value="${a.price===null?'':a.price}" min="0" step="1" placeholder="add your rate"></label>
+    </div>
+    <div class="secres acc-box"></div></div>`).join('');
+  $('accessories').querySelectorAll('input').forEach(el=>el.addEventListener('input',calc));
+}
+
+/* ---------- calculation ---------- */
+function calc(){
+  const area=Math.max(0,+$('area').value||0);
+  const wastage=Math.max(0,+$('wastage').value||0);
+  const wf=1+wastage/100;
+  const len=+$('hLen').value||0,ht=+$('hHt').value||0,
+        sides=Math.max(1,Math.round(+$('hSides').value||1)),ded=+$('hDed').value||0;
+  const helper=Math.max(0,len*ht*sides-ded);
+  $('secArea').innerHTML=
+`<b>Area</b><br>
+Paint area used = ${hl(fmt(area)+' sft')} (${fmt(area/10.7639)} m2)<br>
+Helper check: ${fmt(len)} x ${fmt(ht)} x ${sides} sides - ${fmt(ded)} deduction = ${fmt(helper)} sft`;
+  $('dampWarn').innerHTML=state.condition==='damp'&&!isWM()?
+`<div class="warn"><b>Fix the water source first.</b> Waterproofing and paint
+over an active leak will peel again. Repair the leak or seepage, let the wall
+dry fully, then follow the sequence below.</div>`:'';
+
+  let matCost=0,unknownRows=[],summaryRows=[];
+  document.querySelectorAll('#sequence .rowcard').forEach(card=>{
+    const on=card.querySelector('.row-on').checked;
+    card.classList.toggle('off',!on);
+    if(card.dataset.kind!=='coat')return;
+    const name=card.dataset.name,unit=card.dataset.unit;
+    const cov=Math.max(0.01,+card.querySelector('.row-cov').value||0.01);
+    const coats=Math.max(0,+card.querySelector('.row-coats').value||0);
+    const rateRaw=card.querySelector('.row-rate').value;
+    const rate=rateRaw===''?null:Math.max(0,+rateRaw||0);
+    const net=on?area*coats/cov:0, gross=net*wf;
+    const cost=on&&rate!==null?area*coats*rate*wf:null;
+    if(cost!==null)matCost+=cost;
+    if(on&&rate===null)unknownRows.push(name);
+    card.querySelector('.row-box').innerHTML=!on?
+`<b>${name}:</b> not included`:
+`<b>${name} calculation</b><br>
+Quantity = area x coats / coverage<br>
+= ${fmt(area)} sft x ${fmt(coats,0)} coats / ${fmt(cov)} sft/${unit}/coat<br>
+Net = ${fmt(net)} ${unit}${wastage?`<br>With ${fmt(wastage,0)}% wastage = ${hl(fmt(gross)+' '+unit)}`:`<br>Quantity needed = ${hl(fmt(gross)+' '+unit)}`}<br>
+${rate===null?`Cost = price not in database, add your rate above`
+ :`Cost = ${fmt(area)} sft x ${fmt(coats,0)} coats x ${taka(rate)}/sft/coat${wastage?` x ${fmt(wf)} wastage`:''} = ${hl(taka(cost))}<br>
+(Implied price about ${taka(rate*cov)} per ${unit} at this coverage)`}`;
+    if(on)summaryRows.push(`<div class="row"><span>${name}</span>
+      <span class="v">${fmt(gross)} ${unit}${cost!==null?' · '+taka(cost):' · rate needed'}</span></div>`);
   });
-});
+
+  let accCost=0;
+  document.querySelectorAll('#accessories .rowcard').forEach(card=>{
+    const on=card.querySelector('.acc-on').checked;
+    card.classList.toggle('off',!on);
+    const name=card.dataset.name;
+    const per=Math.max(0.01,+card.querySelector('.acc-per').value||0.01);
+    const priceRaw=card.querySelector('.acc-price').value;
+    const price=priceRaw===''?null:Math.max(0,+priceRaw||0);
+    const qty=on?area/per:0;
+    const cost=on&&price!==null?qty*price:null;
+    if(cost!==null)accCost+=cost;
+    if(on&&price===null)unknownRows.push(name);
+    card.querySelector('.acc-box').innerHTML=!on?
+`<b>${name}:</b> not included`:
+`<b>${name} calculation</b><br>
+Quantity = area / assumption = ${fmt(area)} sft / ${fmt(per,0)} sft each<br>
+Quantity needed = ${hl(fmt(qty)+' Nos')}<br>
+${price===null?'Cost = price not in database, add your rate above'
+ :`Cost = ${fmt(qty)} x ${taka(price)} = ${hl(taka(cost))}`}`;
+    if(on)summaryRows.push(`<div class="row"><span>${name}</span>
+      <span class="v">${fmt(qty)} Nos${cost!==null?' · '+taka(cost):' · rate needed'}</span></div>`);
+  });
+  const toolkitOn=$('toolkitOn').checked;
+  const toolkit=toolkitOn?Math.max(0,+$('toolkitPrice').value||0):0;
+  $('secAcc').innerHTML=
+`<b>Accessories calculation</b><br>
+Consumables above = ${taka(accCost)}<br>
+Tool kit basket (brushes, roller, tray, bucket, reusable) = ${toolkitOn?hl(taka(toolkit)):'not included'}<br>
+Ladder excluded: equipment, borrow or buy separately, not in per-sft rate.`;
+  if(toolkitOn)summaryRows.push(`<div class="row"><span>Tool kit basket</span>
+    <span class="v">${taka(toolkit)}</span></div>`);
+
+  const total=matCost+accCost+toolkit;
+  const perSft=area>0?total/area:0;
+  $('results').innerHTML=
+`<div class="row"><span>Paint area</span><span class="v">${fmt(area)} sft</span></div>
+ ${summaryRows.join('')}
+ <div class="row"><span>Paint materials subtotal (known rates)</span><span class="v">${taka(matCost)}</span></div>
+ <div class="row"><span>Accessories + tool kit</span><span class="v">${taka(accCost+toolkit)}</span></div>
+ <div class="row total"><span>Total known cost</span><span class="v">${taka(total)}</span></div>
+ <div class="row total"><span>Cost per sft</span><span class="v">${taka(perSft)} / sft</span></div>
+ <div class="row"><span>Brand variation band (about +/-10%)</span>
+   <span class="v">${taka(total*0.9)} to ${taka(total*1.1)}</span></div>`;
+  $('summaryNote').textContent=unknownRows.length?
+`Total excludes ${unknownRows.join(', ')}: price not in database yet, add your rate in that row and it joins the total.`:
+'All rows priced. Brand to brand in the same tier, expect roughly 5 to 10% variation.';
+}
 $('applyHelper').addEventListener('click',()=>{
-  const m2=unitMode==='m2';
-  const len=+$('hLen').value||0, ht=+$('hHt').value||0,
-        sides=Math.max(1,Math.round(+$('hSides').value||1)), ded=+$('hDed').value||0;
-  // helper and area share the current unit system, so no conversion needed
+  const len=+$('hLen').value||0,ht=+$('hHt').value||0,
+        sides=Math.max(1,Math.round(+$('hSides').value||1)),ded=+$('hDed').value||0;
   $('area').value=Math.max(0,len*ht*sides-ded).toFixed(2);
   calc();
 });
-
-function layer(onId,covId,coatsId,areaSft,wastage){
-  const on=$(onId).checked;
-  const covDisp=Math.max(0.01,+$(covId).value||0.01);
-  const covSft=unitMode==='m2'?covDisp*SFT_PER_M2:covDisp;
-  const coats=Math.max(0,Math.round(+$(coatsId).value||0));
-  const net=on?areaSft*coats/covSft:0;
-  return {on,covDisp,coats,net,gross:net*(1+wastage/100)};
-}
-function layerBox(elId,title,L,areaSft,areaDisp,areaUnit,wastage,outUnit){
-  $(elId).innerHTML=L.on?
-`<b>${title} calculation</b><br>
-Quantity = area x coats / coverage<br>
-= ${fmt(areaDisp)} ${areaUnit} x ${L.coats} coats / ${fmt(L.covDisp)} ${areaUnit}/${outUnit}/coat<br>
-Net = ${fmt(L.net)} ${outUnit}<br>
-With ${wastage}% wastage = ${hl(fmt(L.gross)+' '+outUnit)}`
-:`<b>${title}:</b> not included`;
-}
-function calc(){
-  const m2=unitMode==='m2';
-  const areaDisp=Math.max(0,+$('area').value||0);
-  const areaSft=m2?areaDisp*SFT_PER_M2:areaDisp;
-  const areaUnit=m2?'m2':'sft';
-  const wastage=+$('wastage').value||0;
-
-  const len=+$('hLen').value||0, ht=+$('hHt').value||0,
-        sides=Math.max(1,Math.round(+$('hSides').value||1)), ded=+$('hDed').value||0;
-  const helperArea=Math.max(0,len*ht*sides-ded);
-
-  const putty=layer('puttyOn','puttyCov','puttyCoats',areaSft,wastage);
-  const primer=layer('primerOn','primerCov','primerCoats',areaSft,wastage);
-  const paint=layer('paintOn','paintCov','paintCoats',areaSft,wastage);
-
-  draw(areaDisp,areaUnit,putty.on,primer.on,paint.on);
-  $('areaNote').textContent=`paint area ${fmt(areaDisp)} ${areaUnit}`;
-  $('secArea').innerHTML=
-`<b>Area</b><br>
-Paint area used = ${hl(fmt(areaDisp)+' '+areaUnit)}${m2?' ('+fmt(areaSft)+' sft)':' ('+fmt(areaSft/SFT_PER_M2)+' m2)'}<br>
-Helper check: ${fmt(len)} x ${fmt(ht)} x ${sides} sides - ${fmt(ded)} deduction = ${fmt(helperArea)} ${areaUnit}`;
-  layerBox('secPutty','Putty',putty,areaSft,areaDisp,areaUnit,wastage,'kg');
-  layerBox('secPrimer','Primer / sealer',primer,areaSft,areaDisp,areaUnit,wastage,'L');
-  layerBox('secPaint','Paint',paint,areaSft,areaDisp,areaUnit,wastage,'L');
-  const row=(name,L,unit)=>`<div class="row${L.on?' total':''}"><span>${name}</span><span class="v">${L.on?fmt(L.gross)+' '+unit:'not included'}</span></div>`;
-  $('results').innerHTML=`
-    <div class="row"><span>Paint area</span><span class="v">${fmt(areaDisp)} ${areaUnit}</span></div>
-    ${row('Putty',putty,'kg')}
-    ${row('Primer / sealer',primer,'L')}
-    ${row('Paint',paint,'L')}
-    <div class="row"><span>Wastage included</span><span class="v">${fmt(wastage,0)}%</span></div>`;
-}
-function draw(areaDisp,areaUnit,puttyOn,primerOn,paintOn){
-  // wall elevation left, layer stack right
-  const wx=60,wy=70,ww=330,wh=190;
-  const bands=[
-    {name:'PAINT',on:paintOn,fill:'#DBEAFE'},
-    {name:'PRIMER',on:primerOn,fill:'#FEF08A'},
-    {name:'PUTTY',on:puttyOn,fill:'#E7E0D0'},
-    {name:'PLASTER / WALL',on:true,fill:'url(#hatch)'}
-  ];
-  const bx=520,bw=90,by=70,bh=190,bandH=bh/bands.length;
-  const bandSvg=bands.map((b,i)=>{
-    const y=by+i*bandH;
-    return `<rect x="${bx}" y="${y}" width="${bw}" height="${bandH}" fill="${b.on?b.fill:'#FAF7F0'}"
-      stroke="#1C1917" stroke-width="1.6" ${b.on?'':'stroke-dasharray="5 4" opacity="0.55"'}/>
-    <line x1="${bx+bw}" y1="${y+bandH/2}" x2="${bx+bw+16}" y2="${y+bandH/2}" stroke="#57534E" stroke-width="1.2"/>
-    <text x="${bx+bw+20}" y="${y+bandH/2+4}" font-family="IBM Plex Mono" font-size="11" fill="${b.on?'#1C1917':'#A8A29E'}">${b.name}${b.on?'':' (off)'}</text>`;
-  }).join('');
-  $('svg').innerHTML=`
-  <defs><pattern id="hatch" width="7" height="7" patternTransform="rotate(45)" patternUnits="userSpaceOnUse">
-    <line x1="0" y1="0" x2="0" y2="7" stroke="#D6CFC0" stroke-width="1"/></pattern></defs>
-  <text x="${wx+ww/2}" y="40" text-anchor="middle" font-family="IBM Plex Mono" font-size="13" letter-spacing="2" fill="#57534E">WALL ELEVATION</text>
-  <rect x="${wx}" y="${wy}" width="${ww}" height="${wh}" fill="${paintOn?'#DBEAFE':'url(#hatch)'}" stroke="#1C1917" stroke-width="2"/>
-  <rect x="${wx+36}" y="${wy+70}" width="74" height="120" fill="#FAF7F0" stroke="#57534E" stroke-width="1.6"/>
-  <rect x="${wx+190}" y="${wy+42}" width="92" height="72" fill="#FAF7F0" stroke="#57534E" stroke-width="1.6"/>
-  <line x1="${wx+236}" y1="${wy+42}" x2="${wx+236}" y2="${wy+114}" stroke="#57534E" stroke-width="1.2"/>
-  <text x="${wx+73}" y="${wy+202}" text-anchor="middle" font-family="Caveat" font-size="16" fill="#57534E">door</text>
-  <text x="${wx+236}" y="${wy+130}" text-anchor="middle" font-family="Caveat" font-size="16" fill="#57534E">window</text>
-  <text x="${wx+ww/2}" y="${wy+wh+34}" text-anchor="middle" font-family="IBM Plex Mono" font-size="13" fill="#C2410C">area ${fmt(areaDisp)} ${areaUnit}</text>
-  <line x1="455" y1="40" x2="455" y2="290" stroke="#D6CFC0" stroke-width="1.5" stroke-dasharray="4 4"/>
-  <text x="${bx+bw/2}" y="40" text-anchor="middle" font-family="IBM Plex Mono" font-size="13" letter-spacing="2" fill="#57534E">LAYER STACK</text>
-  ${bandSvg}
-  <text x="${bx+bw/2}" y="${by+bh+34}" text-anchor="middle" font-family="IBM Plex Mono" font-size="11" fill="#57534E">NTS</text>`;
-}
-calc();
+document.querySelectorAll('#area,#wastage,#hLen,#hHt,#hSides,#hDed,#toolkitOn,#toolkitPrice')
+  .forEach(el=>el.addEventListener('input',calc));
+renderQuestions();
+buildAccessories();
+buildSequence();
 </script>
 </body>
 </html>

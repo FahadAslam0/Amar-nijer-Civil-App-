@@ -205,6 +205,53 @@ Finishing is estimated by area in sft, not per element.
 - Paint: qty = area x coats / coverage. Defaults editable:
   putty 12 sft/kg/coat x2, primer 120 sft/L/coat x1,
   paint 100 sft/L/coat x2.
+- Paint guided wizard (mockup/paint.html, FN-01): four questions
+  (surface: interior/exterior/ceiling/wood/metal; condition:
+  new plaster / repaint / damp, or new bare / old painted for
+  wood-metal; finish level by surface; area sft with
+  length x height x sides - deduction helper). The wizard
+  generates the material sequence in work order; each row has
+  editable coverage, coats and rate, a blue calculation box and
+  a link to the Materials Database type.
+  - Cost per coating row = area x coats x rate, where rate is
+    taka per sft per coat (reference brand from database
+    research, other brands in tier within about +/-10%):
+    putty 2.02, distemper 1.12, plastic/economy 2.43,
+    standard emulsion 2.91, luxury emulsion 4.45,
+    weathercoat 2.73, enamel 3.10. Primer, elastomeric and
+    waterproofing prices were not found in research: quantity
+    shown, rate left empty for the user, excluded from total
+    until a rate is entered. Implied price per litre/kg =
+    rate x coverage, shown in the blue box.
+  - Coverage defaults (sft/unit/coat): putty 12 kg, primer 120,
+    plastic/standard 100, luxury 120, weathercoat 90,
+    elastomeric 45, distemper 80, enamel 120, waterproofing 20
+    (3 coats). Paint coats default 2, primer 1, putty 2.
+  - Sequences: new wall = prep, putty, sandpaper, primer, paint.
+    Repaint = prep, putty off by default (toggle), primer
+    optional (toggle, off by default), paint. Damp = warning to
+    fix source first, waterproofing, then new-wall sequence.
+    Wood/metal = sandpaper, wood/metal primer, dent putty note,
+    enamel x2. Every row toggleable.
+  - Accessories: consumables scale with area, editable
+    assumptions: sandpaper 1 sheet/50 sft at taka 49/sheet
+    (covers both sanding stages; sequence sandpaper rows are
+    step notes to avoid double counting), masking tape
+    1 roll/250 sft at taka 50/roll, drop sheet 1 pc/200 sft,
+    price not in database. Tool kit basket (brushes, roller,
+    tray, bucket) taka 2,300 toggleable; ladder excluded as
+    equipment. Wastage % manual, applied to coating quantity
+    and cost, shown separately.
+  - Summary: known-rate material subtotal, accessories + tool
+    kit, total known cost, cost per sft, +/-10% brand band,
+    and explicit list of rows excluded for missing rate.
+  - Worked example: 1,000 sft interior, new plaster, standard
+    emulsion, wastage 0: putty 166.67 kg / taka 4,040.00;
+    primer 8.33 L excluded (no rate); paint 20.00 L /
+    taka 5,820.00; sandpaper 20 sheets / taka 980.00; tape
+    4 rolls / taka 200.00; drop sheets 5 pcs excluded;
+    tool kit taka 2,300.00. Total known taka 13,340.00 =
+    taka 13.34/sft, band taka 12,006.00 to 14,674.00.
 - Tiles: net tiles = area / tile area, wastage manual, boxes
   exact. Bedding mortar by thickness and ratio, grout editable
   kg per 100 sft, skirting by running ft.
