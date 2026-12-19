@@ -51,12 +51,24 @@ Inputs: wet volume (or area x thickness), ratio 1 : s, dry factor.
 - Sand = dry x s / (1 + s) cft
 
 ### Plaster
-Inputs: surface area, thickness, ratio, sides, wastage %.
+Inputs: surface area, thickness, ratio, sides/faces, wastage %.
+Sides are always selectable, one side or both sides, never assumed.
 - Wet volume = area x thickness x sides
 - Then the mortar formula above.
 
+Inside an element, plaster area comes from the element geometry and
+the user selects which faces are plastered; selected faces are
+highlighted on the diagram:
+- Wall / shear wall: 1 side or 2 sides, area = L x H x sides
+- Column: any of 4 faces, area = sum of selected face widths x height
+- Beam: left, right and bottom faces selectable
+- Slab: underside (ceiling) 1 side
+Quick Work plaster takes area directly with a 1 side / 2 sides /
+custom multiplier selector.
+
 Example: 100 sft, 12 mm, 1:4, one side.
 Wet 3.94 cft, dry 5.24 cft, cement **0.84 bags**, sand **4.19 cft**.
+Both sides: area 200 sft, cement **1.68 bags**, sand **8.38 cft**.
 
 ### Brickwork
 Inputs: length, height, wall thickness, deduction area (manual),
@@ -71,6 +83,10 @@ mortar ratio (default 5 in wall 1:4, 10 in wall 1:6), wastage %.
 Example: 10 ft x 10 ft, 10 in wall, 1:6, no deduction.
 Wall volume 83.33 cft, bricks **886**, wet mortar 23.04 cft,
 cement **3.50 bags**, sand **26.27 cft** (before wastage).
+Note: site thumb rule is about 1,000 bricks per 100 sft of 10 in
+wall. The app sticks to precise mathematics and shows the net
+886; adding about 13% wastage/breakage manually reaches the thumb
+rule. Wastage stays a manual input, shown separately.
 
 ### Steel weight
 Inputs: diameter, length, Nos, wastage %.
@@ -142,7 +158,10 @@ concrete ratio.
 ### Wall
 Inputs: length, height, thickness, Nos.
 Work options reuse Quick Work formulas with the wall geometry:
-brickwork (deduction area manual), plaster (area = L x H x sides).
+brickwork (deduction area manual), plaster with 1 side / 2 sides
+selector (area = L x H x sides). The same plaster face selector
+applies to shear walls, columns and beams as described under
+Plaster.
 
 ## Editable assumptions summary
 
