@@ -5,7 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Projects - Amar Nijer Civil App</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- Fonts load async so a slow/blocked font request can never leave the page
+     stuck blank; system fonts show first, webfonts swap in (display=swap). -->
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet"></noscript>
 <style>
   :root{--paper:#F5F0E8;--paper2:#FAF7F0;--white:#fff;--ink:#1C1917;--ink2:#57534E;--ink3:#A8A29E;--blue:#1E40AF;--red:#C2410C;--hl:#FEF08A;--wash:#DBEAFE}
   *{box-sizing:border-box}
@@ -40,6 +44,9 @@
     background:var(--white);border:1.5px solid var(--ink);border-radius:3px;min-height:48px;width:100%}
   .empty{color:var(--ink2);font-size:14px;line-height:1.6;padding:8px 0}
   .msg{font-size:14px;margin-top:10px;line-height:1.5}
+  .errbox{background:#FEF2F2;border:1.5px solid var(--red);padding:12px 14px;font-size:14px;line-height:1.6;margin-top:14px}
+  .errbox b{color:var(--red)}
+  .errbox code{font-family:'IBM Plex Mono',monospace;font-size:12px;word-break:break-word}
   #editModal{position:fixed;inset:0;z-index:1000;background:rgba(28,25,23,.55);
     display:flex;align-items:flex-end;justify-content:center}
   #editModal[hidden]{display:none!important}
@@ -71,7 +78,11 @@
 
     <div id="listView">
       <h2><span class="no">01</span> &nbsp;YOUR PROJECTS</h2>
-      <div id="projectList"></div>
+      <div id="initError" class="errbox" hidden></div>
+      <div id="projectList"><div class="empty">Loading projects&hellip;</div></div>
+      <noscript><div class="errbox"><b>JavaScript is off or blocked</b> in this browser,
+        so saved projects cannot be shown. Open this page in Chrome with JavaScript
+        enabled, in the same browser where you saved the calculations.</div></noscript>
       <h2><span class="no">02</span> &nbsp;NEW PROJECT</h2>
       <div class="rowflex">
         <input type="text" id="newProjectName" placeholder="e.g. 3-storey building, Ashulia">
@@ -120,13 +131,61 @@
       Saving there updates this calculation instead of creating a duplicate.</div>
   </div>
 </div>
-<script src="project.js?v=20261220c"></script>
+<script src="project.js?v=20261220d"></script>
 <script>
 (function(){
   'use strict';
-  var A=window.AmarProjects,esc=A.esc;
   var $=function(id){return document.getElementById(id);};
+
+  /* Fallback storage: if project.js failed to load (network, cache, blocked),
+     the list must still render from localStorage instead of staying blank. */
+  var A=window.AmarProjects;
+  if(!A||typeof A.load!=='function'){
+    var KEY='amarCivilProjects';
+    A={
+      KEY:KEY,
+      load:function(){
+        try{
+          var raw=localStorage.getItem(KEY);
+          if(!raw)return{version:1,projects:[],calculations:[]};
+          var d=JSON.parse(raw);
+          if(!d||!Array.isArray(d.projects)||!Array.isArray(d.calculations))
+            return{version:1,projects:[],calculations:[]};
+          d.version=1;return d;
+        }catch(e){return{version:1,projects:[],calculations:[]};}
+      },
+      save:function(d){localStorage.setItem(KEY,JSON.stringify(d));},
+      uid:function(){return 'id-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);},
+      esc:function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){
+        return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});},
+      fmtDate:function(iso){
+        var d=new Date(iso);if(isNaN(d))return'';
+        try{
+          return d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})+
+            ', '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+        }catch(e){return d.toDateString();}
+      }
+    };
+  }
+  var esc=A.esc;
   var openId=null;
+
+  /* Older Android WebViews: no Array.find / URLSearchParams / NodeList.forEach.
+     Use plain helpers so init can never die before first render. */
+  function findById(list,id){
+    for(var i=0;i<list.length;i++)if(list[i]&&list[i].id===id)return list[i];
+    return null;
+  }
+  function each(list,fn){Array.prototype.forEach.call(list,fn);}
+  function queryParam(name){
+    var q=String(location.search||'').replace(/^\?/,'').split('&');
+    for(var i=0;i<q.length;i++){
+      var kv=q[i].split('=');
+      if(decodeURIComponent(kv[0]||'')===name)
+        return decodeURIComponent((kv[1]||'').replace(/\+/g,' '));
+    }
+    return null;
+  }
 
   function calcsOf(d,pid){return d.calculations.filter(function(c){return c.projectId===pid;});}
 
@@ -144,14 +203,14 @@
         +'<div class="actions"><button class="primary" data-open="'+esc(p.id)+'">Open</button>'
         +'<a class="btnlink" href="report.html?project='+encodeURIComponent(p.id)+'">Export Report</a></div></div>';
     }).join('');
-    wrap.querySelectorAll('[data-open]').forEach(function(b){
+    each(wrap.querySelectorAll('[data-open]'),function(b){
       b.addEventListener('click',function(){openProject(b.getAttribute('data-open'));});
     });
   }
 
   function openProject(id){
     var d=A.load();
-    var p=d.projects.find(function(x){return x.id===id;});
+    var p=findById(d.projects,id);
     if(!p){renderList();return;}
     openId=id;
     $('listView').hidden=true;$('detailView').hidden=false;
@@ -175,7 +234,7 @@
         +'<button class="danger" data-del="'+esc(c.id)+'">Delete</button>'
         +'</div></div>';
     }).join('');
-    wrap.querySelectorAll('[data-del]').forEach(function(b){
+    each(wrap.querySelectorAll('[data-del]'),function(b){
       b.addEventListener('click',function(){
         if(!confirm('Delete this saved calculation?'))return;
         var d2=A.load();
@@ -183,13 +242,13 @@
         A.save(d2);openProject(openId);
       });
     });
-    wrap.querySelectorAll('[data-edit]').forEach(function(b){
+    each(wrap.querySelectorAll('[data-edit]'),function(b){
       b.addEventListener('click',function(){openEdit(b.getAttribute('data-edit'));});
     });
-    wrap.querySelectorAll('[data-dup]').forEach(function(b){
+    each(wrap.querySelectorAll('[data-dup]'),function(b){
       b.addEventListener('click',function(){
         var d2=A.load();
-        var src=d2.calculations.find(function(c){return c.id===b.getAttribute('data-dup');});
+        var src=findById(d2.calculations,b.getAttribute('data-dup'));
         if(!src)return;
         var copy=JSON.parse(JSON.stringify(src));
         copy.id=A.uid();copy.title=src.title+' (copy)';copy.created=new Date().toISOString();
@@ -201,7 +260,7 @@
   var editingId=null;
   function openEdit(id){
     var d=A.load();
-    var c=d.calculations.find(function(x){return x.id===id;});
+    var c=findById(d.calculations,id);
     if(!c)return;
     editingId=id;
     $('editTitle').value=c.title||'';
@@ -217,7 +276,7 @@
   $('editSave').addEventListener('click',function(){
     if(!editingId)return;
     var d=A.load();
-    var c=d.calculations.find(function(x){return x.id===editingId;});
+    var c=findById(d.calculations,editingId);
     if(!c){closeEdit();return;}
     c.title=$('editTitle').value.trim()||c.title;
     c.note=$('editNote').value.trim();
@@ -227,7 +286,7 @@
   $('editInCalc').addEventListener('click',function(){
     if(!editingId)return;
     var d=A.load();
-    var c=d.calculations.find(function(x){return x.id===editingId;});
+    var c=findById(d.calculations,editingId);
     if(!c){closeEdit();return;}
     /* save title/note edits first, then hand context to the calculator */
     c.title=$('editTitle').value.trim()||c.title;
@@ -257,7 +316,7 @@
   });
   $('renameProject').addEventListener('click',function(){
     var d=A.load();
-    var p=d.projects.find(function(x){return x.id===openId;});
+    var p=findById(d.projects,openId);
     if(!p)return;
     var name=prompt('Project name',p.name);
     if(name===null||!name.trim())return;
@@ -265,7 +324,7 @@
   });
   $('deleteProject').addEventListener('click',function(){
     var d=A.load();
-    var p=d.projects.find(function(x){return x.id===openId;});
+    var p=findById(d.projects,openId);
     if(!p)return;
     if(!confirm('Delete project "'+p.name+'" and all its saved calculations?'))return;
     d.projects=d.projects.filter(function(x){return x.id!==openId;});
@@ -305,8 +364,24 @@
     this.value='';
   });
 
-  var startId=new URLSearchParams(location.search).get('project');
-  if(startId)openProject(startId);else renderList();
+  try{
+    var startId=queryParam('project');
+    if(startId&&findById(A.load().projects,startId))openProject(startId);
+    else renderList();
+  }catch(err){
+    var box=$('initError');
+    if(box){
+      box.hidden=false;
+      box.innerHTML='<b>Projects could not be loaded.</b> Your saved data is still in '
+        +'this browser; nothing was deleted. Try reloading the page. If it keeps '
+        +'happening, open this page in Chrome (same browser where you saved) and '
+        +'send a screenshot of this message.<br><code>'
+        +esc(err&&err.message?err.message:String(err))+'</code>'
+        +'<div class="actions"><button class="primary" onclick="location.reload()">Reload page</button></div>';
+    }
+    var list=$('projectList');
+    if(list)list.innerHTML='';
+  }
 })();
 </script>
 </body>

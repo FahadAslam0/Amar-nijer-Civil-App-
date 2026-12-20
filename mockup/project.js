@@ -24,8 +24,10 @@
     return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
   function fmtDate(iso){
     var d=new Date(iso);if(isNaN(d))return'';
-    return d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})+
-      ', '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+    try{
+      return d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})+
+        ', '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+    }catch(e){return d.toDateString();}
   }
   window.AmarProjects={KEY:KEY,load:load,save:save,uid:uid,esc:esc,fmtDate:fmtDate,snapshotHash:snapshotHash,captureSteelHints:captureSteelHints};
 
@@ -198,7 +200,7 @@
     return parts.join('\n');
   }
   function pageType(){
-    var p=location.pathname.split('/').pop()||'';
+    var p=String((window.location&&location.pathname)||'').split('/').pop()||'';
     return p.replace(/\.html$/,'')||'calculator';
   }
   function pageTitle(){
@@ -208,6 +210,8 @@
   /* ---------- modal UI (calculator pages only) ---------- */
   var CALC_PAGES=['footing','column','beam','slab','wall','paint','tiles','ceiling','partition','quick'];
   if(CALC_PAGES.indexOf(pageType())===-1)return;
+  if(!document.body||!document.head)return;
+  try{
 
   var css=''
     +'#amarSaveBtn{position:fixed;right:14px;bottom:14px;z-index:900;min-height:52px;padding:12px 18px;'
@@ -439,5 +443,9 @@
     if(document.readyState==='loading')
       document.addEventListener('DOMContentLoaded',function(){setTimeout(restoreForEdit,250);});
     else setTimeout(restoreForEdit,250);
+  }
+  }catch(e){
+    /* Save-button/modal injection failed; AmarProjects export above still
+       works, and the calculator page itself must keep working. */
   }
 })();
