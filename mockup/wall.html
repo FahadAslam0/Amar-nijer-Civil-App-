@@ -36,6 +36,8 @@
   .face{flex:1;min-height:48px;background:var(--white);border:1.5px solid var(--ink);border-radius:999px;
     font-family:'IBM Plex Sans',sans-serif;font-size:14px;cursor:pointer;box-shadow:2px 2px 0 var(--ink)}
   .face[aria-pressed="true"]{background:var(--wash);border-color:var(--blue);color:var(--blue);font-weight:600}
+  .check{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--ink);min-height:48px}
+  .check input{width:22px;height:22px;min-height:0;margin:0;accent-color:var(--blue)}
   .results{background:var(--white);border:1.5px solid var(--ink);box-shadow:2px 2px 0 var(--ink);padding:14px}
   .row{display:flex;justify-content:space-between;gap:14px;padding:7px 0;border-bottom:1px dashed #D6CFC0;font-size:14px}
   .row:last-child{border-bottom:0}
@@ -105,7 +107,26 @@
   </div>
   <div class="secres" id="secBrick"></div>
 
-  <h2><span class="no">04</span> &nbsp;PLASTER FACES</h2>
+  <h2><span class="no">04</span> &nbsp;SHEAR WALL REINFORCEMENT (OPTIONAL)</h2>
+  <label class="check"><input id="shearOn" type="checkbox"> Include shear wall reinforcement</label>
+  <div id="shearInputs" hidden>
+    <label>Rebar layers (curtains)</label>
+    <div class="faces" id="shearLayersToggle" aria-label="Shear wall rebar layers" style="margin:6px 0 12px">
+      <button class="face" data-layers="1" aria-pressed="true">1 layer</button>
+      <button class="face" data-layers="2" aria-pressed="false">2 layers, both faces</button>
+    </div>
+    <div class="grid">
+      <label>Vertical bar dia <span class="unit">(mm)</span><input id="diaV" type="number" inputmode="numeric" value="12" step="1"></label>
+      <label>Vertical spacing <span class="unit" data-u="sp">(inch c/c)</span><input id="spV" type="number" inputmode="decimal" value="6" step="0.5"></label>
+      <label>Horizontal bar dia <span class="unit">(mm)</span><input id="diaH" type="number" inputmode="numeric" value="10" step="1"></label>
+      <label>Horizontal spacing <span class="unit" data-u="sp">(inch c/c)</span><input id="spH" type="number" inputmode="decimal" value="6" step="0.5"></label>
+      <label>Clear cover <span class="unit" data-u="in">(inch)</span><input id="coverShear" type="number" inputmode="decimal" value="1.5" step="0.25"></label>
+      <label>Steel wastage <span class="unit">(%, manual)</span><input id="wastageSteel" type="number" inputmode="decimal" value="0" min="0" step="1"></label>
+    </div>
+  </div>
+  <div class="secres" id="secShear"></div>
+
+  <h2><span class="no">05</span> &nbsp;PLASTER FACES</h2>
   <div class="faces" id="plasterToggle" aria-label="Plaster faces">
     <button class="face" data-faces="2" aria-pressed="true">2 faces</button>
     <button class="face" data-faces="1" aria-pressed="false">1 face</button>
@@ -128,10 +149,10 @@
   </div>
   <div class="secres" id="secPlaster"></div>
 
-  <h2><span class="no">05</span> &nbsp;SUMMARY</h2>
+  <h2><span class="no">06</span> &nbsp;SUMMARY</h2>
   <div class="results" id="results"></div>
 
-  <h2><span class="no">06</span> &nbsp;FORMULA STEPS</h2>
+  <h2><span class="no">07</span> &nbsp;FORMULA STEPS</h2>
   <div class="steps" id="steps"></div>
 
   <footer>DRAWING NO. ANCA-EL06 · SCALE: NTS · ESTIMATION ONLY, NOT DESIGN</footer>
@@ -142,7 +163,7 @@ const $ = id => document.getElementById(id);
 const fmt=(n,d=2)=>Number(n).toLocaleString('en-IN',{minimumFractionDigits:d,maximumFractionDigits:d});
 const hl=v=>`<mark style="background:var(--hl);padding:0 4px">${v}</mark>`;
 const inclW=w=>w>0?` (incl. ${w}% wastage)`:'';
-let unitMode='imperial', thickMode='10', plasterFaces=2;
+let unitMode='imperial', thickMode='10', plasterFaces=2, shearLayers=1;
 
 document.querySelectorAll('input,select').forEach(el=>el.addEventListener('input',calc));
 
@@ -156,6 +177,13 @@ document.querySelectorAll('#thickToggle .face').forEach(btn=>{
     calc();
   });
 });
+document.querySelectorAll('#shearLayersToggle .face').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    shearLayers=+btn.dataset.layers;
+    document.querySelectorAll('#shearLayersToggle .face').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.layers===shearLayers));
+    calc();
+  });
+});
 document.querySelectorAll('#plasterToggle .face').forEach(btn=>{
   btn.addEventListener('click',()=>{
     plasterFaces=+btn.dataset.faces;
@@ -165,7 +193,7 @@ document.querySelectorAll('#plasterToggle .face').forEach(btn=>{
 });
 
 const ftIds=['L','H'];
-const inIds=['thickCustom','brickL','brickW','brickH','joint'];
+const inIds=['thickCustom','brickL','brickW','brickH','joint','spV','spH','coverShear'];
 document.querySelectorAll('#unitToggle .face').forEach(btn=>{
   btn.addEventListener('click',()=>{
     const next=btn.dataset.unit; if(next===unitMode) return;
@@ -178,6 +206,7 @@ document.querySelectorAll('#unitToggle .face').forEach(btn=>{
     document.querySelectorAll('[data-u="ft"]').forEach(e=>e.textContent=m?'(m)':'(ft)');
     document.querySelectorAll('[data-u="in"]').forEach(e=>e.textContent=m?'(mm)':'(inch)');
     document.querySelectorAll('[data-u="area"]').forEach(e=>e.textContent=m?'(m2)':'(sft)');
+    document.querySelectorAll('[data-u="sp"]').forEach(e=>e.textContent=m?'(mm c/c)':'(inch c/c)');
     calc();
   });
 });
@@ -236,8 +265,24 @@ function calc(){
   const plasterCemTotal=plasterCemOne*nos*plasterMul;
   const plasterSandTotal=plasterSandOne*nos*plasterMul;
 
+  const shearOn=$('shearOn').checked;
+  $('shearInputs').hidden=!shearOn;
+  const diaV=+$('diaV').value||0, diaH=+$('diaH').value||0;
+  const spV=(+$('spV').value||6)/(metric?25.4:1), spH=(+$('spH').value||6)/(metric?25.4:1);
+  const coverShear=(+$('coverShear').value||0)/(metric?25.4:1);
+  const steelW=Math.max(0,+$('wastageSteel').value||0), steelMul=1+steelW/100;
+  const countV=spV>0?Math.floor((L*12-2*coverShear)/spV)+1:0;
+  const countH=spH>0?Math.floor((H*12-2*coverShear)/spH)+1:0;
+  const lenV=Math.max(0,(H*12-2*coverShear)/12), lenH=Math.max(0,(L*12-2*coverShear)/12);
+  const unitV=diaV*diaV/162, unitH=diaH*diaH/162;
+  const netRatio=gross>0?net/gross:0;
+  const kgV=shearOn?countV*lenV*0.3048*unitV*shearLayers*nos*netRatio*steelMul:0;
+  const kgH=shearOn?countH*lenH*0.3048*unitH*shearLayers*nos*netRatio*steelMul:0;
+  const kgShear=kgV+kgH;
+
   draw(L,H,thickIn,openings,bl,joint,bh);
   $('wallNote').textContent=`${fmt(thickIn)} inch wall, plaster ${plasterFaces} face${plasterFaces===1?'':'s'}`
+    +(shearOn?` · shear steel ${shearLayers} layer${shearLayers===1?'':'s'}${shearLayers===2?', both faces':''}`:'')
     +(openings>0?' · opening shown proportional, not to exact shape':'');
   const openingWarn=openings>gross?`<br><span class="warn">Openings exceed gross area; net area taken as 0. Check deduction.</span>`:'';
 
@@ -261,6 +306,16 @@ Cement = ${fmt(dryMortarOne)} x ${mc}/${fmt(mortarParts)} / 1.25 = ${hl(fmt(mort
 Sand = ${fmt(dryMortarOne)} x ${ms}/${fmt(mortarParts)} = ${hl(fmt(mortarSandOne)+' cft per wall')}<br>
 Total ${nos} Nos: bricks ${hl(fmt(bricksTotal)+' Nos')}, cement ${hl(fmt(mortarCemTotal)+' bags')}, sand ${hl(fmt(mortarSandTotal)+' cft')}${inclW(brickW)}`;
 
+  $('secShear').innerHTML=shearOn?
+`<b>Shear wall steel calculation</b><br>
+Layers (curtains): ${shearLayers}${shearLayers===2?' (both faces)':''}, cover ${fmt(coverShear)} inch<br>
+Vertical: ${countV} bars x ${fmt(lenV)} ft x ${shearLayers} layer${shearLayers===1?'':'s'} x ${nos} Nos = ${fmt(countV*lenV*shearLayers*nos)} ft (${fmt(countV*lenV*shearLayers*nos*0.3048)} m)<br>
+Unit weight ${diaV} mm = ${diaV}^2/162 = ${fmt(unitV,2)} kg/m, weight = ${fmt(kgV/steelMul)} kg<br>
+Horizontal: ${countH} bars x ${fmt(lenH)} ft x ${shearLayers} layer${shearLayers===1?'':'s'} x ${nos} Nos = ${fmt(countH*lenH*shearLayers*nos)} ft (${fmt(countH*lenH*shearLayers*nos*0.3048)} m)<br>
+Unit weight ${diaH} mm = ${diaH}^2/162 = ${fmt(unitH,2)} kg/m, weight = ${fmt(kgH/steelMul)} kg<br>
+${openings>0?`Openings: quantities scaled by net/gross area = ${fmt(net)}/${fmt(gross)} = ${fmt(netRatio)} (approx.)<br>`:''}${steelW>0?`Net total = ${fmt(kgShear/steelMul)} kg, `:''}Steel total = ${hl(fmt(kgShear)+' kg')}${inclW(steelW)}`
+:`<b>Shear wall steel:</b> not included`;
+
   $('secPlaster').innerHTML=
 `<b>Plaster calculation</b><br>
 Area = ${fmt(net)} sft net x ${plasterFaces} face${plasterFaces===1?'':'s'} = ${hl(fmt(plasterAreaOne)+' sft per wall')}<br>
@@ -278,6 +333,7 @@ Total ${nos} Nos: area ${hl(fmt(plasterAreaTotal)+' sft')}, cement ${hl(fmt(plas
     <div class="row total"><span>Bricks, ${nos} Nos${inclW(brickW)}</span><span class="v">${fmt(bricksTotal)} Nos</span></div>
     <div class="row"><span>Mortar cement / sand, per wall</span><span class="v">${fmt(mortarCemOne)} bags / ${fmt(mortarSandOne)} cft</span></div>
     <div class="row total"><span>Mortar cement / sand, total${inclW(brickW)}</span><span class="v">${fmt(mortarCemTotal)} bags / ${fmt(mortarSandTotal)} cft</span></div>
+    ${shearOn?`<div class="row total"><span>Shear wall steel, ${shearLayers} layer${shearLayers===1?'':'s'}${inclW(steelW)}</span><span class="v">${fmt(kgShear)} kg</span></div>`:''}
     <div class="row"><span>Plaster area, per wall</span><span class="v">${fmt(plasterAreaOne)} sft</span></div>
     <div class="row total"><span>Plaster area, ${nos} Nos</span><span class="v">${fmt(plasterAreaTotal)} sft</span></div>
     <div class="row"><span>Plaster cement / sand, per wall</span><span class="v">${fmt(plasterCemOne)} bags / ${fmt(plasterSandOne)} cft</span></div>
@@ -295,7 +351,8 @@ Dry mortar = wet x 1.33 = ${fmt(dryMortarOne)} cft, ratio ${mc}:${ms}
 Mortar cement = ${fmt(mortarCemOne)} bags, sand = ${fmt(mortarSandOne)} cft per wall
 Plaster area = net area x faces = ${fmt(net)} x ${plasterFaces} = ${fmt(plasterAreaOne)} sft per wall
 Plaster cement = ${fmt(plasterCemOne)} bags, sand = ${fmt(plasterSandOne)} cft per wall
-Totals multiply by ${nos} Nos; ${(brickW||plasterW)?`wastage applied per section: brickwork ${brickW}% (bricks and mortar cement/sand), plaster ${plasterW}% (plaster cement/sand).`:'no wastage applied (all sections 0%).'}`;
+${shearOn?`Shear steel: vertical ${countV} bars x ${fmt(lenV)} ft + horizontal ${countH} bars x ${fmt(lenH)} ft, x ${shearLayers} layer${shearLayers===1?'':'s'} x ${nos} Nos${openings>0?`, scaled net/gross ${fmt(netRatio)}`:''} = ${fmt(kgShear)} kg${inclW(steelW)}
+`:''}Totals multiply by ${nos} Nos; ${(brickW||plasterW||(shearOn&&steelW))?`wastage applied per section: brickwork ${brickW}%, plaster ${plasterW}%${shearOn?`, steel ${steelW}%`:''}.`:'no wastage applied (all sections 0%).'}`;
 }
 
 function draw(L,H,thickIn,openings,bl,joint,bh){
@@ -340,6 +397,16 @@ function draw(L,H,thickIn,openings,bl,joint,bh){
   for(let x=px+planJointPx*planStep;x<px+pw-1;x+=planJointPx*planStep){
     planJoints+=`<line x1="${x}" y1="${py}" x2="${x}" y2="${py+ph}" stroke="#A8A29E" stroke-width="0.8"/>`;
   }
+  const shearOnDraw=document.getElementById('shearOn')&&document.getElementById('shearOn').checked;
+  let shearSvg='';
+  if(shearOnDraw){
+    for(let i=1;i<6;i++){const xx=ex+ew*i/6;shearSvg+=`<line x1="${xx}" y1="${ey+4}" x2="${xx}" y2="${ey+eh-4}" stroke="#1E40AF" stroke-width="1.6"/>`;}
+    for(let i=1;i<6;i++){const yy=ey+eh*i/6;shearSvg+=`<line x1="${ex+4}" y1="${yy}" x2="${ex+ew-4}" y2="${yy}" stroke="#1E40AF" stroke-width="1.2"/>`;}
+    shearSvg+=`<text x="${ex+6}" y="${ey+18}" font-family="Caveat" font-size="17" fill="#1E40AF">shear steel ${shearLayers} layer${shearLayers===1?'':'s'}</text>`;
+    const inset=Math.min(10,ph/3);
+    shearSvg+=`<line x1="${px+4}" y1="${py+inset}" x2="${px+pw-4}" y2="${py+inset}" stroke="#1E40AF" stroke-width="2"/>`;
+    if(shearLayers===2)shearSvg+=`<line x1="${px+4}" y1="${py+ph-inset}" x2="${px+pw-4}" y2="${py+ph-inset}" stroke="#1E40AF" stroke-width="2"/>`;
+  }
   const plasterTop=plasterFaces===2?`<line x1="${px}" y1="${py}" x2="${px+pw}" y2="${py}" stroke="#1E40AF" stroke-width="6" opacity="0.6"/>`:'';
   const plasterBottom=plasterFaces>=1?`<line x1="${px}" y1="${py+ph}" x2="${px+pw}" y2="${py+ph}" stroke="#1E40AF" stroke-width="6" opacity="0.6"/>`:'';
 
@@ -373,7 +440,7 @@ function draw(L,H,thickIn,openings,bl,joint,bh){
   <line x1="455" y1="42" x2="455" y2="318" stroke="#D6CFC0" stroke-dasharray="4 4"/>
   <text x="${px+pw/2}" y="28" text-anchor="middle" font-family="IBM Plex Mono" font-size="13" letter-spacing="2" fill="#57534E">PLAN</text>
   <rect x="${px}" y="${py}" width="${pw}" height="${ph}" fill="url(#brickFill)" stroke="#1C1917" stroke-width="2"/>
-  ${planJoints}${plasterTop}${plasterBottom}
+  ${planJoints}${plasterTop}${plasterBottom}${shearSvg}
   <g stroke="#C2410C" stroke-width="1.2">
     <line x1="${px}" y1="${py+ph+28}" x2="${px+pw}" y2="${py+ph+28}"/>
     <line x1="${px}" y1="${py+ph+8}" x2="${px}" y2="${py+ph+34}"/>

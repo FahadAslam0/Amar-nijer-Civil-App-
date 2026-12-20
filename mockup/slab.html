@@ -95,6 +95,11 @@
   <div class="secres" id="secConcrete"></div>
 
   <h2><span class="no">03</span> &nbsp;STEEL (FROM DRAWING)</h2>
+  <label>Bottom mesh layers, both ways</label>
+  <div class="faces" id="bottomLayersToggle" aria-label="Bottom mesh layers" style="margin:6px 0 12px">
+    <button class="face" data-layers="1" aria-pressed="true">1 layer</button>
+    <button class="face" data-layers="2" aria-pressed="false">2 layers</button>
+  </div>
   <div class="grid">
     <label>Main bar dia <span class="unit">(mm)</span><input id="diaMain" type="number" inputmode="numeric" value="10" step="1"></label>
     <label>Main spacing <span class="unit" data-u="sp">(inch c/c)</span><input id="spMain" type="number" inputmode="decimal" value="6" step="0.5"></label>
@@ -138,7 +143,14 @@ const $=id=>document.getElementById(id);
 const fmt=(n,d=2)=>Number(n).toLocaleString('en-IN',{minimumFractionDigits:d,maximumFractionDigits:d});
 const hl=v=>`<mark style="background:var(--hl);padding:0 4px">${v}</mark>`;
 const inclW=w=>w>0?` (incl. ${w}% wastage)`:'';
-let unitMode='imperial';
+let unitMode='imperial', bottomLayers=1;
+document.querySelectorAll('#bottomLayersToggle .face').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    bottomLayers=+btn.dataset.layers;
+    document.querySelectorAll('#bottomLayersToggle .face').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.layers===bottomLayers));
+    calc();
+  });
+});
 document.querySelectorAll('input,select').forEach(el=>el.addEventListener('input',calc));
 document.querySelectorAll('#unitToggle .face').forEach(btn=>{
   btn.addEventListener('click',()=>{
@@ -185,8 +197,8 @@ function calc(){
   const countDist=Math.floor((L*12-2*cover)/spDist)+1;  // distribution along B, spaced across L
   const lenMain=(L*12-2*cover)/12, lenDist=(B*12-2*cover)/12;
   const unitMain=diaMain*diaMain/162, unitDist=diaDist*diaDist/162, unitTop=diaTop*diaTop/162;
-  const kgMain=countMain*lenMain*0.3048*unitMain*nos*steelMul;
-  const kgDist=countDist*lenDist*0.3048*unitDist*nos*steelMul;
+  const kgMain=countMain*lenMain*0.3048*unitMain*nos*bottomLayers*steelMul;
+  const kgDist=countDist*lenDist*0.3048*unitDist*nos*bottomLayers*steelMul;
 
   let kgTop=0, topNote='', countTopX=0, countTopY=0;
   if(topOn){
@@ -202,7 +214,7 @@ function calc(){
   const plCem=plDry*pc/(pc+ps)/1.25*plasterMul, plSand=plDry*ps/(pc+ps)*plasterMul;
 
   draw(L,B,thick,cover,countMain,countDist,topOn,plOn);
-  $('barNote').textContent=`main ${diaMain} @ ${fmt(spMain)}" c/c, distribution ${diaDist} @ ${fmt(spDist)}" c/c, cover ${fmt(cover)}"`;
+  $('barNote').textContent=`main ${diaMain} @ ${fmt(spMain)}" c/c, distribution ${diaDist} @ ${fmt(spDist)}" c/c, ${bottomLayers} layer${bottomLayers===1?'':'s'} both ways, cover ${fmt(cover)}"`;
   $('secConcrete').innerHTML=
 `<b>Concrete calculation</b><br>
 Volume per slab = ${fmt(L)} x ${fmt(B)} x ${fmt(thick/12)} ft = ${fmt(concOne)} cft<br>
@@ -212,9 +224,10 @@ Cement = ${fmt(cem/concMul)} bags, Sand = ${fmt(sand/concMul)} cft, Aggregate = 
 cement ${hl(fmt(cem)+' bags')}, sand ${hl(fmt(sand)+' cft')}, aggregate ${hl(fmt(agg)+' cft')}${inclW(concW)}`;
   $('secSteel').innerHTML=
 `<b>Steel calculation</b><br>
-Main: ${countMain} bars x ${fmt(lenMain)} ft x ${nos} Nos = ${fmt(countMain*lenMain*nos)} ft (${fmt(countMain*lenMain*nos*0.3048)} m)<br>
+Bottom mesh: ${bottomLayers} layer${bottomLayers===1?'':'s'}, both ways (main + distribution)<br>
+Main: ${countMain} bars x ${fmt(lenMain)} ft x ${nos} Nos x ${bottomLayers} layer${bottomLayers===1?'':'s'} = ${fmt(countMain*lenMain*nos*bottomLayers)} ft (${fmt(countMain*lenMain*nos*bottomLayers*0.3048)} m)<br>
 Unit weight ${diaMain} mm = ${diaMain}^2/162 = ${fmt(unitMain,2)} kg/m, weight = ${fmt(kgMain/steelMul)} kg<br>
-Distribution: ${countDist} bars x ${fmt(lenDist)} ft x ${nos} Nos = ${fmt(countDist*lenDist*nos)} ft (${fmt(countDist*lenDist*nos*0.3048)} m)<br>
+Distribution: ${countDist} bars x ${fmt(lenDist)} ft x ${nos} Nos x ${bottomLayers} layer${bottomLayers===1?'':'s'} = ${fmt(countDist*lenDist*nos*bottomLayers)} ft (${fmt(countDist*lenDist*nos*bottomLayers*0.3048)} m)<br>
 Unit weight ${diaDist} mm = ${fmt(unitDist,2)} kg/m, weight = ${fmt(kgDist/steelMul)} kg<br>
 ${topNote}${steelW>0?`Net total = ${fmt((kgMain+kgDist+kgTop)/steelMul)} kg, `:''}Total = ${hl(fmt(kgMain+kgDist+kgTop)+' kg')}${inclW(steelW)}`;
   $('secPlaster').innerHTML=plOn?
@@ -265,6 +278,8 @@ function draw(L,B,thick,cover,countMain,countDist,topOn,plOn){
   ${topOn?`<line x1="${sx0+8}" y1="${topY+coverPx}" x2="${sx0+sw-8}" y2="${topY+coverPx}" stroke="#1E40AF" stroke-width="2.4"/>
   <text x="${cx}" y="${topY-12}" text-anchor="middle" font-family="Caveat" font-size="17" fill="#1E40AF">top extra mesh</text>`:''}
   <line x1="${sx0+8}" y1="${steelY}" x2="${sx0+sw-8}" y2="${steelY}" stroke="#1C1917" stroke-width="2.4"/>
+  ${bottomLayers===2?`<line x1="${sx0+8}" y1="${steelY-8}" x2="${sx0+sw-8}" y2="${steelY-8}" stroke="#1C1917" stroke-width="2.4"/>
+  <text x="${sx0+8}" y="${steelY-13}" font-family="Caveat" font-size="16" fill="#1C1917">2 layers</text>`:''}
   ${dots}
   ${plOn?`<line x1="${sx0}" y1="${botY+3}" x2="${sx0+sw}" y2="${botY+3}" stroke="#1E40AF" stroke-width="4" opacity="0.55"/>
   <text x="${cx}" y="${botY+24}" text-anchor="middle" font-family="Caveat" font-size="17" fill="#1E40AF">ceiling plaster</text>`:''}
