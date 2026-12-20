@@ -4,7 +4,9 @@ Every formula below is implemented once in a shared engine. The
 mockup and the Android app call the same specification, and the
 worked examples are the test cases for both. All assumptions are
 editable in the app, globally in Settings and per calculation.
-Exact quantities only, no purchase rounding. Wastage percentage is
+Exact quantities are always shown; where the market sells a whole
+unit (cement bags, bricks, sheets, boxes) a buy quantity rounded up
+is shown beside the exact quantity. Wastage percentage is
 entered manually per calculation and applied last, shown separately
 from the net quantity.
 
@@ -22,6 +24,21 @@ from the net quantity.
 - Tie/stirrup hook allowance = 10d per hook, 2 hooks *(editable)*
 
 ## Quick Work
+
+Implemented 20 Dec 2026 as one mockup page, `mockup/quick.html`,
+with calculator chips switching panels and hash links from the home
+sheet (`quick.html#volume`, `#area`, `#plaster`, `#brickwork`,
+`#concrete`, `#mortar`, `#steel`). Standing UI rules apply: result
+visible highlighted in the blue box, detailed steps behind a
+Show calculation toggle, maximum two decimal places, inch/ft and
+mm/m unit toggle, custom editable ratios, buy quantity beside exact
+quantity where a market unit exists.
+
+Defaults: Volume 10 x 5 x 1.5 ft x 1 Nos = **75.00 cft (2.12 m3)**.
+Surface Area 10 x 10 ft x 1 side = **100.00 sft (9.29 m2)**.
+Plaster, Brickwork, Concrete Mix and Steel defaults are the worked
+examples below. Mortar default 10 cft wet, 1:4, dry factor 1.33 =
+cement **2.13 bags (buy 3)**, sand **10.64 cft**.
 
 ### Volume
 Shapes: rectangular (L x B x H), cylinder (pi r^2 h),
@@ -89,10 +106,17 @@ wall. The app sticks to precise mathematics and shows the net
 rule. Wastage stays a manual input, shown separately.
 
 ### Steel weight
-Inputs: diameter, length, Nos, wastage %.
-- Weight = d^2 / 162 x length in metres x Nos, kg and ton.
+Inputs: diameter chips 6-32 mm, bar length, Nos or spacing mode,
+wastage %. Unit weight d^2 / 162 kg/m is shown in the result box.
+- Direct mode: Weight = d^2 / 162 x bar length in metres x Nos,
+  kg and ton.
+- Spacing mode: bar count =
+  floor((member length - 2 x cover) / spacing) + 1, then the same
+  weight formula with the counted Nos.
 
-Example: 16 mm, 40 ft total length = **19.27 kg**.
+Example: 16 mm, 10 ft bars x 4 Nos (40 ft total) = **19.27 kg**.
+Spacing check: 10 ft member, 6 in c/c, 1.5 in cover =
+floor(117 / 6) + 1 = **20 bars**.
 
 ## Elements
 

@@ -42,7 +42,8 @@
   .tile .tag{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--blue);letter-spacing:.08em}
   .chips{display:flex;flex-wrap:wrap;gap:8px}
   .chip{background:var(--white);border:1.5px solid var(--ink);border-radius:999px;
-    padding:8px 14px;font-size:13px;box-shadow:2px 2px 0 var(--ink)}
+    padding:8px 14px;font-size:13px;box-shadow:2px 2px 0 var(--ink);
+    text-decoration:none;color:inherit;display:inline-block;min-height:40px}
   .status{margin-top:22px;border:1.5px dashed var(--ink3);padding:12px;
     font-size:13px;color:var(--ink2);line-height:1.55;background:var(--white)}
   .status b{color:var(--ink)}
@@ -87,17 +88,20 @@
 
     <h2><span class="no">04</span> &nbsp;QUICK WORK</h2>
     <div class="chips">
-      <span class="chip">Volume</span><span class="chip">Surface Area</span>
-      <span class="chip">Plaster</span><span class="chip">Brickwork</span>
-      <span class="chip">Concrete Mix</span><span class="chip">Mortar</span>
-      <span class="chip">Steel Weight</span>
+      <a class="chip" href="quick.html#volume">Volume</a>
+      <a class="chip" href="quick.html#area">Surface Area</a>
+      <a class="chip" href="quick.html#plaster">Plaster</a>
+      <a class="chip" href="quick.html#brickwork">Brickwork</a>
+      <a class="chip" href="quick.html#concrete">Concrete Mix</a>
+      <a class="chip" href="quick.html#mortar">Mortar</a>
+      <a class="chip" href="quick.html#steel">Steel Weight</a>
     </div>
 
     <div class="status">
       <b>Status:</b> Footing, Column, Beam, Slab, Wall, Paint, Tiles,
-      False Ceiling and Partition mockups live for approval before
-      the Android version.
-      Stair next.
+      False Ceiling, Partition and Quick Work mockups live for approval
+      before the Android version.
+      Stair parked for later.
     </div>
     <footer>DRAWING NO. ANCA-001 · SCALE: NTS · UNITS: FT-IN / MM</footer>
   </div>

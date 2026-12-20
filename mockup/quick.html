@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quick Work - Amar Nijer Civil App</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{--paper:#F5F0E8;--paper2:#FAF7F0;--white:#fff;--ink:#1C1917;--ink2:#57534E;--ink3:#A8A29E;--blue:#1E40AF;--red:#C2410C;--hl:#FEF08A;--wash:#DBEAFE}
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:'IBM Plex Sans',system-ui,sans-serif;
+    background-image:radial-gradient(circle,#C5BFB0 1px,transparent 1px);background-size:20px 20px}
+  main{max-width:560px;margin:0 auto;padding:20px 14px 44px}
+  .sheet{background:var(--paper2);border:1.5px solid var(--ink);box-shadow:4px 4px 0 var(--ink);padding:18px 16px;position:relative}
+  .reg{position:absolute;font-family:'IBM Plex Mono',monospace;color:var(--ink3)}
+  .tl{top:6px;left:8px}.tr{top:6px;right:8px}.bl{bottom:6px;left:8px}.br{bottom:6px;right:8px}
+  .kicker{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.12em;color:var(--ink2)}
+  h1{font-size:26px;margin:6px 0 2px}
+  .sub{color:var(--ink2);font-size:14px;margin:0}
+  a.back{color:var(--blue);font-family:'IBM Plex Mono',monospace;font-size:12px;text-decoration:none}
+  h2{font-size:13px;letter-spacing:.12em;margin:24px 0 10px;border-bottom:1.5px solid var(--ink);padding-bottom:6px}
+  h2 .no{color:var(--blue);font-family:'IBM Plex Mono',monospace}
+  .note{font-family:'Caveat',cursive;font-size:19px;color:var(--red);margin-top:8px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  label{display:block;font-size:12px;color:var(--ink2);letter-spacing:.04em}
+  label .unit{font-family:'IBM Plex Mono',monospace;color:var(--ink3)}
+  input,select{width:100%;margin-top:5px;padding:11px 10px;font-size:16px;
+    font-family:'IBM Plex Mono',monospace;color:var(--ink);background:var(--white);
+    border:1.5px solid var(--ink);border-radius:3px;min-height:48px}
+  input:focus,select:focus{outline:2px solid var(--blue);outline-offset:1px}
+  .faces,.chips{display:flex;gap:8px;flex-wrap:wrap}
+  .face,.chip{min-height:48px;background:var(--white);border:1.5px solid var(--ink);border-radius:999px;
+    font-family:'IBM Plex Sans',sans-serif;font-size:14px;cursor:pointer;box-shadow:2px 2px 0 var(--ink);padding:8px 14px}
+  .face{flex:1}
+  .face[aria-pressed="true"],.chip[aria-pressed="true"]{background:var(--wash);border-color:var(--blue);color:var(--blue);font-weight:600}
+  .secres{margin-top:12px;background:var(--wash);border:1.5px solid var(--blue);padding:10px 12px;
+    font-family:'IBM Plex Mono',monospace;font-size:13px;line-height:1.7;overflow-wrap:anywhere}
+  .secres b{color:var(--blue)}
+  .secres .warn{color:var(--red);font-weight:600}
+  .ratio2,.ratio3{display:grid;gap:8px;margin-top:8px}
+  .ratio2{grid-template-columns:1fr 1fr}.ratio3{grid-template-columns:1fr 1fr 1fr}
+  footer{margin-top:18px;font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--ink3);letter-spacing:.06em}
+</style>
+</head>
+<body>
+<main>
+<div class="sheet">
+  <span class="reg tl">+</span><span class="reg tr">+</span><span class="reg bl">+</span><span class="reg br">+</span>
+  <a class="back" href="index.html">&#8592; HOME SHEET</a>
+  <div class="kicker" style="margin-top:10px">QW-01 TO QW-07 · QUICK WORK · MOCKUP v0.1</div>
+  <h1>Quick Work</h1>
+  <p class="sub">Small daily calculations by area, volume and quantity. Result first, calculation on tap.</p>
+
+  <div class="faces" style="margin-top:14px" id="unitToggle">
+    <button class="face" data-unit="imperial" aria-pressed="true">Inch / ft</button>
+    <button class="face" data-unit="metric" aria-pressed="false">mm / m</button>
+  </div>
+
+  <h2><span class="no">01</span> &nbsp;CHOOSE CALCULATOR</h2>
+  <div class="chips" id="calcChips">
+    <button class="chip" data-panel="volume" aria-pressed="true">Volume</button>
+    <button class="chip" data-panel="area" aria-pressed="false">Surface Area</button>
+    <button class="chip" data-panel="plaster" aria-pressed="false">Plaster</button>
+    <button class="chip" data-panel="brickwork" aria-pressed="false">Brickwork</button>
+    <button class="chip" data-panel="concrete" aria-pressed="false">Concrete Mix</button>
+    <button class="chip" data-panel="mortar" aria-pressed="false">Mortar</button>
+    <button class="chip" data-panel="steel" aria-pressed="false">Steel Weight</button>
+  </div>
+  <div class="note">exact quantity for calculation, buy quantity for the shop</div>
+
+  <!-- VOLUME -->
+  <section class="panel" id="panel-volume">
+    <h2><span class="no">QW-01</span> &nbsp;VOLUME</h2>
+    <div class="grid">
+      <label>Length L <span class="unit" data-label="ft">(ft)</span><input id="volL" data-kind="ft" type="number" inputmode="decimal" value="10" min="0" step="0.5"></label>
+      <label>Width W <span class="unit" data-label="ft">(ft)</span><input id="volW" data-kind="ft" type="number" inputmode="decimal" value="5" min="0" step="0.5"></label>
+      <label>Depth / height D <span class="unit" data-label="ft">(ft)</span><input id="volD" data-kind="ft" type="number" inputmode="decimal" value="1.5" min="0" step="0.25"></label>
+      <label>Number <span class="unit">(Nos)</span><input id="volNos" type="number" inputmode="numeric" value="1" min="1" step="1"></label>
+    </div>
+    <div class="secres" id="resVolume"></div>
+  </section>
+
+  <!-- SURFACE AREA -->
+  <section class="panel" id="panel-area" hidden>
+    <h2><span class="no">QW-02</span> &nbsp;SURFACE AREA</h2>
+    <div class="grid">
+      <label>Length L <span class="unit" data-label="ft">(ft)</span><input id="areaL" data-kind="ft" type="number" inputmode="decimal" value="10" min="0" step="0.5"></label>
+      <label>Height / width H <span class="unit" data-label="ft">(ft)</span><input id="areaH" data-kind="ft" type="number" inputmode="decimal" value="10" min="0" step="0.5"></label>
+      <label>Sides / multiplier <span class="unit">(x)</span><input id="areaSides" type="number" inputmode="decimal" value="1" min="0" step="0.5"></label>
+      <label>Deduction <span class="unit" data-label="area">(sft)</span><input id="areaDed" data-kind="area" type="number" inputmode="decimal" value="0" min="0" step="1"></label>
+    </div>
+    <div class="secres" id="resArea"></div>
+  </section>
+
+  <!-- PLASTER -->
+  <section class="panel" id="panel-plaster" hidden>
+    <h2><span class="no">QW-03</span> &nbsp;PLASTER</h2>
+    <div class="grid">
+      <label>Area input
+        <select id="plMode"><option value="direct" selected>Direct area</option><option value="lxh">Length x height</option></select></label>
+      <label id="plAreaWrap">Area, one side <span class="unit" data-label="area">(sft)</span><input id="plArea" data-kind="area" type="number" inputmode="decimal" value="100" min="0" step="1"></label>
+      <label id="plLWrap" hidden>Length L <span class="unit" data-label="ft">(ft)</span><input id="plL" data-kind="ft" type="number" inputmode="decimal" value="10" min="0" step="0.5"></label>
+      <label id="plHWrap" hidden>Height H <span class="unit" data-label="ft">(ft)</span><input id="plH" data-kind="ft" type="number" inputmode="decimal" value="10" min="0" step="0.5"></label>
+      <label>Sides
+        <select id="plSides"><option value="1" selected>1 side</option><option value="2">2 sides</option><option value="custom">Custom multiplier...</option></select></label>
+      <label id="plSidesCustomWrap" hidden>Custom multiplier <span class="unit">(x)</span><input id="plSidesCustom" type="number" inputmode="decimal" value="1" min="0" step="0.5"></label>
+      <label>Thickness <span class="unit">(mm)</span><input id="plThick" type="number" inputmode="decimal" value="12" min="0" step="1"></label>
+      <label>Wastage <span class="unit">(%, manual)</span><input id="plWastage" type="number" inputmode="decimal" value="0" min="0" step="1"></label>
+      <label>Ratio cement : sand
+        <select id="plRatio"><option value="1,3">1 : 3</option><option value="1,4" selected>1 : 4</option><option value="1,6">1 : 6</option><option value="custom">Custom ratio...</option></select>
+        <span class="ratio2" id="plRatioCustom" hidden>
+          <input id="plRC" type="number" inputmode="decimal" value="1" step="0.25" aria-label="Plaster cement part">
+          <input id="plRS" type="number" inputmode="decimal" value="4" step="0.25" aria-label="Plaster sand part">
+        </span></label>
+    </div>
+    <div class="secres" id="resPlaster"></div>
+  </section>
+
+  <!-- BRICKWORK -->
+  <section class="panel" id="panel-brickwork" hidden>
+    <h2><span class="no">QW-04</span> &nbsp;BRICKWORK</h2>
+    <div class="faces" id="brickThickToggle" aria-label="Wall thickness">
+      <button class="face" data-thick="5" aria-pressed="false">5 inch wall</button>
+      <button class="face" data-thick="10" aria-pressed="true">10 inch wall</button>
+      <button class="face" data-thick="custom" aria-pressed="false">Custom</button>
+    </div>
+    <div class="grid" style="margin-top:12px">
+      <label>Area input
+        <select id="bwMode"><option value="direct" selected>Direct area</option><option value="lxh">Length x height</option></select></label>
+      <label id="bwAreaWrap">Wall area <span class="unit" data-label="area">(sft)</span><input id="bwArea" data-kind="area" type="number" inputmode="decimal" value="100" min="0" step="1"></label>
+      <label id="bwLWrap" hidden>Length L <span class="unit" data-label="ft">(ft)</span><input id="bwL" data-kind="ft" type="number" inputmode="decimal" value="10" min="0" step="0.5"></label>
+      <label id="bwHWrap" hidden>Height H <span class="unit" data-label="ft">(ft)</span><input id="bwH" data-kind="ft" type="number" inputmode="decimal" value="10" min="0" step="0.5"></label>
+      <label>Openings deduction <span class="unit" data-label="area">(sft)</span><input id="bwOpen" data-kind="area" type="number" inputmode="decimal" value="0" min="0" step="1"></label>
+      <label id="bwThickCustomWrap" hidden>Custom thickness <span class="unit" data-label="in">(inch)</span><input id="bwThickCustom" data-kind="in" type="number" inputmode="decimal" value="10" min="0" step="0.5"></label>
+      <label>Wastage <span class="unit">(%, manual)</span><input id="bwWastage" type="number" inputmode="decimal" value="0" min="0" step="1"></label>
+      <label>Brick length <span class="unit" data-label="in">(inch)</span><input id="bwBrickL" data-kind="in" type="number" inputmode="decimal" value="9.5" min="0" step="0.25"></label>
+      <label>Brick width <span class="unit" data-label="in">(inch)</span><input id="bwBrickW" data-kind="in" type="number" inputmode="decimal" value="4.5" min="0" step="0.25"></label>
+      <label>Brick height <span class="unit" data-label="in">(inch)</span><input id="bwBrickH" data-kind="in" type="number" inputmode="decimal" value="2.75" min="0" step="0.25"></label>
+      <label>Mortar joint <span class="unit" data-label="in">(inch)</span><input id="bwJoint" data-kind="in" type="number" inputmode="decimal" value="0.5" min="0" step="0.25"></label>
+      <label>Mortar ratio cement : sand
+        <select id="bwRatio"><option value="1,4">1 : 4</option><option value="1,6" selected>1 : 6</option><option value="custom">Custom ratio...</option></select>
+        <span class="ratio2" id="bwRatioCustom" hidden>
+          <input id="bwRC" type="number" inputmode="decimal" value="1" step="0.25" aria-label="Brick mortar cement part">
+          <input id="bwRS" type="number" inputmode="decimal" value="6" step="0.25" aria-label="Brick mortar sand part">
+        </span></label>
+    </div>
+    <div class="secres" id="resBrick"></div>
+  </section>
+
+  <!-- CONCRETE MIX -->
+  <section class="panel" id="panel-concrete" hidden>
+    <h2><span class="no">QW-05</span> &nbsp;CONCRETE MIX</h2>
+    <div class="grid">
+      <label>Volume input
+        <select id="ccMode"><option value="direct" selected>Wet volume</option><option value="lwd">Length x width x depth</option></select></label>
+      <label id="ccVolWrap">Wet volume <span class="unit" data-label="vol">(cft)</span><input id="ccVol" data-kind="vol" type="number" inputmode="decimal" value="100" min="0" step="1"></label>
+      <label id="ccLWrap" hidden>Length L <span class="unit" data-label="ft">(ft)</span><input id="ccL" data-kind="ft" type="number" inputmode="decimal" value="10" min="0" step="0.5"></label>
+      <label id="ccWWrap" hidden>Width W <span class="unit" data-label="ft">(ft)</span><input id="ccW" data-kind="ft" type="number" inputmode="decimal" value="5" min="0" step="0.5"></label>
+      <label id="ccDWrap" hidden>Depth D <span class="unit" data-label="ft">(ft)</span><input id="ccD" data-kind="ft" type="number" inputmode="decimal" value="0.42" min="0" step="0.01"></label>
+      <label>Dry-volume factor <span class="unit">(editable)</span><input id="ccDry" type="number" inputmode="decimal" value="1.54" min="0" step="0.01"></label>
+      <label>Wastage <span class="unit">(%, manual)</span><input id="ccWastage" type="number" inputmode="decimal" value="0" min="0" step="1"></label>
+      <label>Ratio cement : sand : aggregate
+        <select id="ccRatio">
+          <option value="1,1.5,3">1 : 1.5 : 3</option>
+          <option value="1,2,4" selected>1 : 2 : 4</option>
+          <option value="1,3,6">1 : 3 : 6</option>
+          <option value="1,4,8">1 : 4 : 8</option>
+          <option value="custom">Custom ratio...</option>
+        </select>
+        <span class="ratio3" id="ccRatioCustom" hidden>
+          <input id="ccRC" type="number" inputmode="decimal" value="1" step="0.25" aria-label="Concrete cement part">
+          <input id="ccRS" type="number" inputmode="decimal" value="2" step="0.25" aria-label="Concrete sand part">
+          <input id="ccRA" type="number" inputmode="decimal" value="4" step="0.25" aria-label="Concrete aggregate part">
+        </span></label>
+    </div>
+    <div class="secres" id="resConcrete"></div>
+  </section>
+
+  <!-- MORTAR -->
+  <section class="panel" id="panel-mortar" hidden>
+    <h2><span class="no">QW-06</span> &nbsp;MORTAR</h2>
+    <div class="grid">
+      <label>Quantity input
+        <select id="moMode"><option value="direct" selected>Wet volume</option><option value="area">Area x thickness</option></select></label>
+      <label id="moVolWrap">Wet volume <span class="unit" data-label="vol">(cft)</span><input id="moVol" data-kind="vol" type="number" inputmode="decimal" value="10" min="0" step="0.5"></label>
+      <label id="moAreaWrap" hidden>Area <span class="unit" data-label="area">(sft)</span><input id="moArea" data-kind="area" type="number" inputmode="decimal" value="100" min="0" step="1"></label>
+      <label id="moThickWrap" hidden>Thickness <span class="unit" data-label="in">(inch)</span><input id="moThick" data-kind="in" type="number" inputmode="decimal" value="0.5" min="0" step="0.25"></label>
+      <label>Dry-volume factor <span class="unit">(editable)</span><input id="moDry" type="number" inputmode="decimal" value="1.33" min="0" step="0.01"></label>
+      <label>Wastage <span class="unit">(%, manual)</span><input id="moWastage" type="number" inputmode="decimal" value="0" min="0" step="1"></label>
+      <label>Ratio cement : sand
+        <select id="moRatio"><option value="1,3">1 : 3</option><option value="1,4" selected>1 : 4</option><option value="1,6">1 : 6</option><option value="custom">Custom ratio...</option></select>
+        <span class="ratio2" id="moRatioCustom" hidden>
+          <input id="moRC" type="number" inputmode="decimal" value="1" step="0.25" aria-label="Mortar cement part">
+          <input id="moRS" type="number" inputmode="decimal" value="4" step="0.25" aria-label="Mortar sand part">
+        </span></label>
+    </div>
+    <div class="secres" id="resMortar"></div>
+  </section>
+
+  <!-- STEEL WEIGHT -->
+  <section class="panel" id="panel-steel" hidden>
+    <h2><span class="no">QW-07</span> &nbsp;STEEL WEIGHT</h2>
+    <div class="chips" id="diaChips" aria-label="Bar diameter in mm"></div>
+    <div class="grid" style="margin-top:12px">
+      <label>Count input
+        <select id="stMode"><option value="nos" selected>Direct Nos</option><option value="spacing">From spacing</option></select></label>
+      <label>Bar length, each <span class="unit" data-label="ft">(ft)</span><input id="stBarLen" data-kind="ft" type="number" inputmode="decimal" value="10" min="0" step="0.5"></label>
+      <label id="stNosWrap">Number of bars <span class="unit">(Nos)</span><input id="stNos" type="number" inputmode="numeric" value="4" min="0" step="1"></label>
+      <label id="stMemberWrap" hidden>Member length for spacing <span class="unit" data-label="ft">(ft)</span><input id="stMemberLen" data-kind="ft" type="number" inputmode="decimal" value="10" min="0" step="0.5"></label>
+      <label id="stSpacingWrap" hidden>Spacing <span class="unit" data-label="in">(inch c/c)</span><input id="stSpacing" data-kind="in" type="number" inputmode="decimal" value="6" min="0" step="0.5"></label>
+      <label id="stCoverWrap" hidden>Cover, each end <span class="unit" data-label="in">(inch)</span><input id="stCover" data-kind="in" type="number" inputmode="decimal" value="1.5" min="0" step="0.25"></label>
+      <label>Wastage <span class="unit">(%, manual)</span><input id="stWastage" type="number" inputmode="decimal" value="0" min="0" step="1"></label>
+    </div>
+    <div class="secres" id="resSteel"></div>
+  </section>
+
+  <footer>DRAWING NO. ANCA-QW01-07 · SCALE: NTS · ESTIMATION ONLY, NOT DESIGN</footer>
+</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const fmt=(n,d=2)=>Number(n).toLocaleString('en-IN',{minimumFractionDigits:d,maximumFractionDigits:d});
+const hl=v=>`<mark style="background:var(--hl);padding:0 4px">${v}</mark>`;
+const num=id=>Math.max(0,parseFloat($(id).value)||0);
+let unitMode='imperial', brickThickMode='10', steelDia=16;
+
+/* Panel switching + hash */
+const panels=['volume','area','plaster','brickwork','concrete','mortar','steel'];
+function showPanel(name,updateHash=true){
+  if(!panels.includes(name)) name='volume';
+  panels.forEach(p=>$('panel-'+p).hidden=p!==name);
+  document.querySelectorAll('#calcChips .chip').forEach(c=>c.setAttribute('aria-pressed',c.dataset.panel===name));
+  if(updateHash && location.hash!=='#'+name) history.replaceState(null,'','#'+name);
+}
+document.querySelectorAll('#calcChips .chip').forEach(c=>c.addEventListener('click',()=>showPanel(c.dataset.panel)));
+window.addEventListener('hashchange',()=>showPanel(location.hash.slice(1),false));
+
+/* Steel diameter chips */
+[6,8,10,12,16,20,25,32].forEach(d=>{
+  const b=document.createElement('button');
+  b.className='chip'; b.textContent=d+' mm'; b.dataset.dia=d;
+  b.setAttribute('aria-pressed',d===steelDia);
+  b.addEventListener('click',()=>{
+    steelDia=d;
+    document.querySelectorAll('#diaChips .chip').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.dia===d));
+    calc();
+  });
+  $('diaChips').appendChild(b);
+});
+
+/* Brick thickness chips */
+document.querySelectorAll('#brickThickToggle .face').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    brickThickMode=btn.dataset.thick;
+    document.querySelectorAll('#brickThickToggle .face').forEach(x=>x.setAttribute('aria-pressed',x.dataset.thick===brickThickMode));
+    $('bwThickCustomWrap').hidden=brickThickMode!=='custom';
+    if(brickThickMode==='5') $('bwRatio').value='1,4';
+    if(brickThickMode==='10') $('bwRatio').value='1,6';
+    calc();
+  });
+});
+
+/* Unit toggle: convert tagged inputs, calculation always in ft/inch/sft/cft */
+const kindFactor={ft:0.3048,in:25.4,area:0.092903,vol:0.0283168};
+const kindLabel={ft:['(ft)','(m)'],in:['(inch)','(mm)'],area:['(sft)','(m2)'],vol:['(cft)','(m3)']};
+document.querySelectorAll('#unitToggle .face').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    const next=btn.dataset.unit; if(next===unitMode) return;
+    const m=next==='metric';
+    document.querySelectorAll('input[data-kind]').forEach(el=>{
+      const f=kindFactor[el.dataset.kind];
+      el.value=+((m?el.value*f:el.value/f)).toFixed(2);
+    });
+    /* spacing label keeps c/c */
+    document.querySelectorAll('[data-label]').forEach(e=>{
+      const k=e.dataset.label;
+      e.textContent=kindLabel[k][m?1:0];
+    });
+    document.querySelector('#stSpacingWrap .unit').textContent=m?'(mm c/c)':'(inch c/c)';
+    unitMode=next;
+    document.querySelectorAll('#unitToggle .face').forEach(x=>x.setAttribute('aria-pressed',x.dataset.unit===next));
+    calc();
+  });
+});
+const dimFt=id=>num(id)/(unitMode==='metric'?0.3048:1);
+const dimIn=id=>num(id)/(unitMode==='metric'?25.4:1);
+const areaSft=id=>num(id)/(unitMode==='metric'?0.092903:1);
+const volCft=id=>num(id)/(unitMode==='metric'?0.0283168:1);
+
+function ratio2(selectId,wrapId,cId,sId){
+  $(wrapId).hidden=$(selectId).value!=='custom';
+  return $(selectId).value==='custom'
+    ? [parseFloat($(cId).value)||0, parseFloat($(sId).value)||0]
+    : $(selectId).value.split(',').map(Number);
+}
+function mortarSplit(wetCft,dryFactor,c,s,wastage){
+  const dry=wetCft*dryFactor, parts=c+s;
+  const cement=parts>0?dry*c/parts/1.25*(1+wastage/100):0;
+  const sand=parts>0?dry*s/parts*(1+wastage/100):0;
+  return {dry,cement,sand};
+}
+
+function calc(){
+  /* Volume */
+  {
+    const L=dimFt('volL'),W=dimFt('volW'),D=dimFt('volD'),nos=Math.max(1,Math.round(num('volNos')||1));
+    const one=L*W*D,total=one*nos;
+    $('resVolume').innerHTML=
+`<b>Volume result</b><br>
+Total volume = ${hl(fmt(total)+' cft')} = ${hl(fmt(total*0.0283168)+' m3')}<br>
+Volume each = ${fmt(L)} ft x ${fmt(W)} ft x ${fmt(D)} ft = ${fmt(one)} cft<br>
+Total = ${fmt(one)} cft x ${nos} Nos = ${fmt(total)} cft`;
+  }
+  /* Surface area */
+  {
+    const L=dimFt('areaL'),H=dimFt('areaH'),sides=num('areaSides'),ded=areaSft('areaDed');
+    const gross=L*H*sides,net=Math.max(0,gross-ded);
+    const warn=ded>gross?`<br><span class="warn">Deduction exceeds gross area; net area taken as 0.</span>`:'';
+    $('resArea').innerHTML=
+`<b>Surface area result</b><br>
+Net area = ${hl(fmt(net)+' sft')} = ${hl(fmt(net*0.092903)+' m2')}${warn}<br>
+Gross area = ${fmt(L)} ft x ${fmt(H)} ft x ${fmt(sides)} sides = ${fmt(gross)} sft<br>
+Net area = ${fmt(gross)} - ${fmt(ded)} deduction = ${fmt(net)} sft`;
+  }
+  /* Plaster */
+  {
+    const lxh=$('plMode').value==='lxh';
+    $('plAreaWrap').hidden=lxh; $('plLWrap').hidden=!lxh; $('plHWrap').hidden=!lxh;
+    const base=lxh?dimFt('plL')*dimFt('plH'):areaSft('plArea');
+    $('plSidesCustomWrap').hidden=$('plSides').value!=='custom';
+    const sides=$('plSides').value==='custom'?num('plSidesCustom'):parseFloat($('plSides').value);
+    const thick=num('plThick'),wastage=num('plWastage');
+    const [c,s]=ratio2('plRatio','plRatioCustom','plRC','plRS');
+    const area=base*sides, wet=area*thick/304.8;
+    const m=mortarSplit(wet,1.33,c,s,wastage);
+    $('resPlaster').innerHTML=
+`<b>Plaster result</b><br>
+Cement = ${hl(fmt(m.cement)+' bags')} · buy ${hl(Math.ceil(m.cement)+' bags')}<br>
+Sand = ${hl(fmt(m.sand)+' cft')}<br>
+Plaster area = ${fmt(base)} sft x ${fmt(sides)} sides = ${fmt(area)} sft<br>
+Wet volume = ${fmt(area)} sft x ${fmt(thick)} mm / 304.8 = ${fmt(wet)} cft<br>
+Dry volume = ${fmt(wet)} x 1.33 = ${fmt(m.dry)} cft, ratio ${c} : ${s}<br>
+Cement = ${fmt(m.dry)} x ${c}/${fmt(c+s)} / 1.25 = ${fmt(m.cement/(1+wastage/100))} bags, with ${fmt(wastage)}% wastage = ${fmt(m.cement)} bags<br>
+Sand = ${fmt(m.dry)} x ${s}/${fmt(c+s)} = ${fmt(m.sand/(1+wastage/100))} cft, with wastage = ${fmt(m.sand)} cft`;
+  }
+  /* Brickwork */
+  {
+    const lxh=$('bwMode').value==='lxh';
+    $('bwAreaWrap').hidden=lxh; $('bwLWrap').hidden=!lxh; $('bwHWrap').hidden=!lxh;
+    const gross=lxh?dimFt('bwL')*dimFt('bwH'):areaSft('bwArea');
+    const open=areaSft('bwOpen'), net=Math.max(0,gross-open);
+    const thick=brickThickMode==='custom'?dimIn('bwThickCustom'):parseFloat(brickThickMode);
+    const bl=dimIn('bwBrickL'),bw=dimIn('bwBrickW'),bh=dimIn('bwBrickH'),joint=dimIn('bwJoint');
+    const wastage=num('bwWastage'),wMul=1+wastage/100;
+    const [c,s]=ratio2('bwRatio','bwRatioCustom','bwRC','bwRS');
+    const vol=net*thick/12;
+    const moduleIn3=(bl+joint)*(bw+joint)*(bh+joint);
+    const bricks=moduleIn3>0?vol*1728/moduleIn3:0;
+    const solid=bricks*bl*bw*bh/1728;
+    const wet=Math.max(0,vol-solid);
+    const m=mortarSplit(wet,1.33,c,s,wastage);
+    const bricksBuy=bricks*wMul;
+    const warn=open>gross?`<br><span class="warn">Openings exceed gross area; net area taken as 0.</span>`:'';
+    $('resBrick').innerHTML=
+`<b>Brickwork result</b><br>
+Bricks = ${hl(fmt(bricksBuy)+' Nos')} · buy ${hl(Math.ceil(bricksBuy)+' Nos')}<br>
+Mortar cement = ${hl(fmt(m.cement)+' bags')} · buy ${hl(Math.ceil(m.cement)+' bags')}<br>
+Mortar sand = ${hl(fmt(m.sand)+' cft')}${warn}<br>
+Net area = ${fmt(gross)} - ${fmt(open)} openings = ${fmt(net)} sft<br>
+Wall volume = ${fmt(net)} sft x ${fmt(thick)}/12 ft = ${fmt(vol)} cft<br>
+Brick module = (${fmt(bl)} + ${fmt(joint)}) x (${fmt(bw)} + ${fmt(joint)}) x (${fmt(bh)} + ${fmt(joint)}) = ${fmt(moduleIn3)} cu.in<br>
+Bricks net = ${fmt(vol)} cft x 1728 / ${fmt(moduleIn3)} = ${fmt(bricks)} Nos (${fmt(net>0?bricks/net:0)} Nos/sft)<br>
+Wet mortar = ${fmt(vol)} - ${fmt(solid)} solid brick = ${fmt(wet)} cft<br>
+Dry mortar = ${fmt(wet)} x 1.33 = ${fmt(m.dry)} cft, ratio ${c} : ${s}<br>
+With ${fmt(wastage)}% wastage: bricks ${fmt(bricksBuy)} Nos, cement ${fmt(m.cement)} bags, sand ${fmt(m.sand)} cft`;
+  }
+  /* Concrete mix */
+  {
+    const lwd=$('ccMode').value==='lwd';
+    $('ccVolWrap').hidden=lwd; $('ccLWrap').hidden=!lwd; $('ccWWrap').hidden=!lwd; $('ccDWrap').hidden=!lwd;
+    const wet=lwd?dimFt('ccL')*dimFt('ccW')*dimFt('ccD'):volCft('ccVol');
+    const dryF=num('ccDry'),wastage=num('ccWastage'),wMul=1+wastage/100;
+    $('ccRatioCustom').hidden=$('ccRatio').value!=='custom';
+    const [c,s,a]=$('ccRatio').value==='custom'
+      ? [parseFloat($('ccRC').value)||0,parseFloat($('ccRS').value)||0,parseFloat($('ccRA').value)||0]
+      : $('ccRatio').value.split(',').map(Number);
+    const dry=wet*dryF,parts=c+s+a;
+    const cement=parts>0?dry*c/parts/1.25*wMul:0;
+    const sand=parts>0?dry*s/parts*wMul:0;
+    const agg=parts>0?dry*a/parts*wMul:0;
+    $('resConcrete').innerHTML=
+`<b>Concrete mix result</b><br>
+Cement = ${hl(fmt(cement)+' bags')} · buy ${hl(Math.ceil(cement)+' bags')}<br>
+Sand = ${hl(fmt(sand)+' cft')}<br>
+Aggregate = ${hl(fmt(agg)+' cft')}<br>
+Wet volume = ${fmt(wet)} cft<br>
+Dry volume = ${fmt(wet)} x ${fmt(dryF)} = ${fmt(dry)} cft, ratio ${c} : ${s} : ${a}<br>
+Cement = ${fmt(dry)} x ${c}/${fmt(parts)} / 1.25 = ${fmt(cement/wMul)} bags, with ${fmt(wastage)}% wastage = ${fmt(cement)} bags<br>
+Sand = ${fmt(dry)} x ${s}/${fmt(parts)} = ${fmt(sand/wMul)} cft, with wastage = ${fmt(sand)} cft<br>
+Aggregate = ${fmt(dry)} x ${a}/${fmt(parts)} = ${fmt(agg/wMul)} cft, with wastage = ${fmt(agg)} cft`;
+  }
+  /* Mortar */
+  {
+    const areaMode=$('moMode').value==='area';
+    $('moVolWrap').hidden=areaMode; $('moAreaWrap').hidden=!areaMode; $('moThickWrap').hidden=!areaMode;
+    const wet=areaMode?areaSft('moArea')*dimIn('moThick')/12:volCft('moVol');
+    const dryF=num('moDry'),wastage=num('moWastage');
+    const [c,s]=ratio2('moRatio','moRatioCustom','moRC','moRS');
+    const m=mortarSplit(wet,dryF,c,s,wastage);
+    $('resMortar').innerHTML=
+`<b>Mortar result</b><br>
+Cement = ${hl(fmt(m.cement)+' bags')} · buy ${hl(Math.ceil(m.cement)+' bags')}<br>
+Sand = ${hl(fmt(m.sand)+' cft')}<br>
+Wet volume = ${fmt(wet)} cft<br>
+Dry volume = ${fmt(wet)} x ${fmt(dryF)} = ${fmt(m.dry)} cft, ratio ${c} : ${s}<br>
+Cement = ${fmt(m.dry)} x ${c}/${fmt(c+s)} / 1.25 = ${fmt(m.cement/(1+wastage/100))} bags, with ${fmt(wastage)}% wastage = ${fmt(m.cement)} bags<br>
+Sand = ${fmt(m.dry)} x ${s}/${fmt(c+s)} = ${fmt(m.sand/(1+wastage/100))} cft, with wastage = ${fmt(m.sand)} cft`;
+  }
+  /* Steel weight */
+  {
+    const spacingMode=$('stMode').value==='spacing';
+    $('stNosWrap').hidden=spacingMode;
+    $('stMemberWrap').hidden=!spacingMode; $('stSpacingWrap').hidden=!spacingMode; $('stCoverWrap').hidden=!spacingMode;
+    const barLenFt=dimFt('stBarLen'), wastage=num('stWastage');
+    let nos=Math.round(num('stNos')), countLine=`Bars = ${nos} Nos (direct)`;
+    if(spacingMode){
+      const memberIn=dimFt('stMemberLen')*12, spacing=dimIn('stSpacing'), cover=dimIn('stCover');
+      nos=spacing>0?Math.floor(Math.max(0,memberIn-2*cover)/spacing)+1:0;
+      countLine=`Bar count = floor((${fmt(memberIn)} - 2 x ${fmt(cover)}) / ${fmt(spacing)}) + 1 = ${nos} Nos`;
+    }
+    const kgPerM=steelDia*steelDia/162;
+    const totalLenM=barLenFt*0.3048*nos;
+    const kg=kgPerM*totalLenM*(1+wastage/100);
+    $('resSteel').innerHTML=
+`<b>Steel weight result</b><br>
+Total steel = ${hl(fmt(kg)+' kg')} = ${hl(fmt(kg/1000)+' ton')}<br>
+Unit weight = ${steelDia} x ${steelDia} / 162 = ${fmt(kgPerM)} kg/m (${fmt(kgPerM*0.3048)} kg/ft)<br>
+${countLine}<br>
+Total length = ${fmt(barLenFt)} ft x ${nos} Nos = ${fmt(barLenFt*nos)} ft = ${fmt(totalLenM)} m<br>
+Weight = ${fmt(kgPerM)} kg/m x ${fmt(totalLenM)} m = ${fmt(kg/(1+wastage/100))} kg, with ${fmt(wastage)}% wastage = ${fmt(kg)} kg`;
+  }
+}
+document.querySelectorAll('input,select').forEach(el=>el.addEventListener('input',calc));
+showPanel(location.hash.slice(1)||'volume',false);
+calc();
+</script>
+
+<style>
+.calc-toggle{display:inline-block;margin-top:8px;background:var(--white,#fff);border:1.5px solid var(--blue,#1E40AF);color:var(--blue,#1E40AF);font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:600;padding:6px 10px;cursor:pointer;min-height:36px}
+.calc-steps{margin-top:6px}
+.calc-steps[hidden]{display:none!important}
+.calc-result{font-weight:600}
+</style>
+<script>
+(function(){
+  var openState={};
+  function keyOf(box,i){return box.id||('box'+i);}
+  function transform(box,i){
+    if(box.dataset.calcBusy)return;
+    var html=box.innerHTML.trim();
+    if(!html||box.querySelector('.calc-toggle'))return;
+    var lines=html.split(/<br\s*\/?>/i).map(function(s){return s.trim();}).filter(Boolean);
+    if(lines.length<2)return;
+    var title='',rest=lines;
+    if(/<b>/i.test(lines[0])&&lines[0].length<90){title=lines[0];rest=lines.slice(1);}
+    var visible=[],hidden=[];
+    rest.forEach(function(l){ if(/<mark>/i.test(l))visible.push(l); else hidden.push(l); });
+    if(!visible.length&&hidden.length){visible.push(hidden.pop());}
+    if(!hidden.length)return;
+    var key=keyOf(box,i),open=!!openState[key];
+    box.dataset.calcBusy='1';
+    box.innerHTML=(title?'<b>'+title.replace(/<\/?b>/gi,'')+'</b><br>':'')
+      +'<span class="calc-result">'+visible.join('<br>')+'</span>'
+      +'<div class="calc-steps"'+(open?'':' hidden')+'>'+hidden.join('<br>')+'</div>'
+      +'<button type="button" class="calc-toggle" aria-expanded="'+open+'">'+(open?'Hide calculation':'Show calculation')+'</button>';
+    delete box.dataset.calcBusy;
+  }
+  function scan(){document.querySelectorAll('.secres').forEach(transform);}
+  document.addEventListener('click',function(e){
+    var btn=e.target.closest?e.target.closest('.secres .calc-toggle'):null;
+    if(!btn)return;
+    var box=btn.closest('.secres'),steps=box.querySelector('.calc-steps');
+    if(!steps)return;
+    steps.hidden=!steps.hidden;
+    var boxes=Array.prototype.slice.call(document.querySelectorAll('.secres'));
+    openState[keyOf(box,boxes.indexOf(box))]=!steps.hidden;
+    btn.textContent=steps.hidden?'Show calculation':'Hide calculation';
+    btn.setAttribute('aria-expanded',String(!steps.hidden));
+  });
+  var pending=false;
+  new MutationObserver(function(){
+    if(pending)return;pending=true;
+    requestAnimationFrame(function(){pending=false;scan();});
+  }).observe(document.body,{childList:true,subtree:true,characterData:true});
+  scan();
+})();
+</script>
+</body>
+</html>
