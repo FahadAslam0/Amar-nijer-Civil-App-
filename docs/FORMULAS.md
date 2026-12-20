@@ -155,13 +155,34 @@ concrete ratio.
 - Step concrete = 0.5 x tread x riser x width x steps
 - Steel along inclined length and across width, counts from spacing.
 
-### Wall
-Inputs: length, height, thickness, Nos.
-Work options reuse Quick Work formulas with the wall geometry:
-brickwork (deduction area manual), plaster with 1 side / 2 sides
-selector (area = L x H x sides). The same plaster face selector
-applies to shear walls, columns and beams as described under
-Plaster.
+### Wall (EL-06)
+Inputs: length, height, thickness (5 in / 10 in / custom), Nos,
+openings deduction area (manual), brick size, mortar joint,
+mortar ratio (default 5 in wall 1:4, 10 in wall 1:6, custom
+editable), plaster faces (2 / 1 / none), plaster thickness
+(default 12 mm), plaster ratio (default 1:4, custom editable),
+manual wastage %.
+- Net area = L x H - openings
+- Wall volume = net area x thickness
+- Bricks by module volume: wall volume /
+  ((brick length + joint) x (brick width + joint) x
+  (brick height + joint)), with bricks per sft also shown
+- Wet mortar = wall volume - bricks x solid brick volume;
+  dry mortar = wet x 1.33; cement bags and sand from ratio
+- Plaster area = net area x selected faces; cement and sand
+  from area x thickness x 1.33 and ratio
+- Per-wall net results and Nos totals shown; manual wastage
+  applied to bricks and cement/sand materials in totals
+- Diagram: elevation with brick courses and proportional
+  opening, plus plan showing thickness and highlighted
+  plaster faces
+
+Example: 10 ft x 10 ft, 10 in wall, no openings, 1 Nos,
+plaster 2 faces. Net area **100 sft**, wall volume
+**83.33 cft**, bricks **886.15 Nos (about 886)**,
+**8.86 bricks/sft**, wet mortar **23.04 cft**, mortar
+cement **3.50 bags**, mortar sand **26.27 cft**, plaster
+area **200 sft** (before wastage).
 
 ## Units, custom ratios, constants database
 

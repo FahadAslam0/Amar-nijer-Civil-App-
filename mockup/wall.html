@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wall - Amar Nijer Civil App</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{--paper:#F5F0E8;--paper2:#FAF7F0;--white:#fff;--ink:#1C1917;--ink2:#57534E;--ink3:#A8A29E;--blue:#1E40AF;--red:#C2410C;--hl:#FEF08A;--wash:#DBEAFE}
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:'IBM Plex Sans',system-ui,sans-serif;
+    background-image:radial-gradient(circle,#C5BFB0 1px,transparent 1px);background-size:20px 20px}
+  main{max-width:560px;margin:0 auto;padding:20px 14px 44px}
+  .sheet{background:var(--paper2);border:1.5px solid var(--ink);box-shadow:4px 4px 0 var(--ink);padding:18px 16px;position:relative}
+  .reg{position:absolute;font-family:'IBM Plex Mono',monospace;color:var(--ink3)}
+  .tl{top:6px;left:8px}.tr{top:6px;right:8px}.bl{bottom:6px;left:8px}.br{bottom:6px;right:8px}
+  .kicker{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.12em;color:var(--ink2)}
+  h1{font-size:26px;margin:6px 0 2px}
+  .sub{color:var(--ink2);font-size:14px;margin:0}
+  a.back{color:var(--blue);font-family:'IBM Plex Mono',monospace;font-size:12px;text-decoration:none}
+  h2{font-size:13px;letter-spacing:.12em;margin:24px 0 10px;border-bottom:1.5px solid var(--ink);padding-bottom:6px}
+  h2 .no{color:var(--blue);font-family:'IBM Plex Mono',monospace}
+  .diagram{background:var(--white);border:1.5px solid var(--ink);box-shadow:2px 2px 0 var(--ink);padding:8px}
+  svg{width:100%;height:auto;display:block}
+  .note{font-family:'Caveat',cursive;font-size:19px;color:var(--red);margin-top:4px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  label{display:block;font-size:12px;color:var(--ink2);letter-spacing:.04em}
+  label .unit{font-family:'IBM Plex Mono',monospace;color:var(--ink3)}
+  input,select{width:100%;margin-top:5px;padding:11px 10px;font-size:16px;
+    font-family:'IBM Plex Mono',monospace;color:var(--ink);background:var(--white);
+    border:1.5px solid var(--ink);border-radius:3px;min-height:48px}
+  input:focus,select:focus{outline:2px solid var(--blue);outline-offset:1px}
+  .faces{display:flex;gap:8px;flex-wrap:wrap}
+  .face{flex:1;min-height:48px;background:var(--white);border:1.5px solid var(--ink);border-radius:999px;
+    font-family:'IBM Plex Sans',sans-serif;font-size:14px;cursor:pointer;box-shadow:2px 2px 0 var(--ink)}
+  .face[aria-pressed="true"]{background:var(--wash);border-color:var(--blue);color:var(--blue);font-weight:600}
+  .results{background:var(--white);border:1.5px solid var(--ink);box-shadow:2px 2px 0 var(--ink);padding:14px}
+  .row{display:flex;justify-content:space-between;gap:14px;padding:7px 0;border-bottom:1px dashed #D6CFC0;font-size:14px}
+  .row:last-child{border-bottom:0}
+  .row .v{font-family:'IBM Plex Mono',monospace;font-weight:600;text-align:right;white-space:nowrap}
+  .row.total .v{background:var(--hl);padding:0 5px}
+  .secres{margin-top:12px;background:var(--wash);border:1.5px solid var(--blue);padding:10px 12px;
+    font-family:'IBM Plex Mono',monospace;font-size:13px;line-height:1.7;overflow-wrap:anywhere}
+  .secres b{color:var(--blue)}
+  .secres .warn{color:var(--red);font-weight:600}
+  .ratio2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+  .steps{font-family:'IBM Plex Mono',monospace;font-size:12.5px;line-height:1.75;color:var(--ink2);
+    background:var(--white);border:1.5px dashed var(--ink3);padding:12px;white-space:pre-wrap}
+  footer{margin-top:18px;font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--ink3);letter-spacing:.06em}
+</style>
+</head>
+<body>
+<main>
+<div class="sheet">
+  <span class="reg tl">+</span><span class="reg tr">+</span><span class="reg bl">+</span><span class="reg br">+</span>
+  <a class="back" href="index.html">&#8592; HOME SHEET</a>
+  <div class="kicker" style="margin-top:10px">EL-06 · MEMBER CALCULATION · MOCKUP v0.1</div>
+  <h1>Wall</h1>
+  <p class="sub">Brickwork, mortar and plaster from one wall geometry.</p>
+
+  <div class="faces" style="margin-top:14px" id="unitToggle">
+    <button class="face" data-unit="imperial" aria-pressed="true">Inch / ft</button>
+    <button class="face" data-unit="metric" aria-pressed="false">mm / m</button>
+  </div>
+
+  <h2><span class="no">01</span> &nbsp;ELEVATION + PLAN</h2>
+  <div class="diagram"><svg id="svg" viewBox="0 0 720 360" role="img" aria-label="Wall elevation and plan diagram"></svg></div>
+  <div class="note" id="wallNote"></div>
+
+  <h2><span class="no">02</span> &nbsp;DIMENSIONS &amp; OPENINGS</h2>
+  <div class="faces" id="thickToggle" aria-label="Wall thickness">
+    <button class="face" data-thick="5" aria-pressed="false">5 inch wall</button>
+    <button class="face" data-thick="10" aria-pressed="true">10 inch wall</button>
+    <button class="face" data-thick="custom" aria-pressed="false">Custom</button>
+  </div>
+  <div class="grid" style="margin-top:12px">
+    <label>Wall length L <span class="unit" data-u="ft">(ft)</span><input id="L" type="number" inputmode="decimal" value="10" min="0.1" step="0.5"></label>
+    <label>Wall height H <span class="unit" data-u="ft">(ft)</span><input id="H" type="number" inputmode="decimal" value="10" min="0.1" step="0.5"></label>
+    <label id="lblThickCustom" hidden>Custom thickness <span class="unit" data-u="in">(inch)</span><input id="thickCustom" type="number" inputmode="decimal" value="10" min="1" step="0.5"></label>
+    <label>Number of walls <span class="unit">(Nos)</span><input id="nos" type="number" inputmode="numeric" value="1" min="1" step="1"></label>
+    <label>Openings deduction <span class="unit" data-u="area">(sft)</span><input id="openings" type="number" inputmode="decimal" value="0" min="0" step="1"></label>
+    <label>Wastage <span class="unit">(%, manual)</span><input id="wastage" type="number" inputmode="decimal" value="0" min="0" step="1"></label>
+  </div>
+  <div class="secres" id="secGeometry"></div>
+
+  <h2><span class="no">03</span> &nbsp;BRICKWORK &amp; MORTAR</h2>
+  <div class="grid">
+    <label>Brick length <span class="unit" data-u="in">(inch)</span><input id="brickL" type="number" inputmode="decimal" value="9.5" min="1" step="0.25"></label>
+    <label>Brick width <span class="unit" data-u="in">(inch)</span><input id="brickW" type="number" inputmode="decimal" value="4.5" min="1" step="0.25"></label>
+    <label>Brick height <span class="unit" data-u="in">(inch)</span><input id="brickH" type="number" inputmode="decimal" value="2.75" min="0.5" step="0.25"></label>
+    <label>Mortar joint <span class="unit" data-u="in">(inch)</span><input id="joint" type="number" inputmode="decimal" value="0.5" min="0" step="0.25"></label>
+    <label>Mortar ratio
+      <select id="mortarRatio">
+        <option value="1,4">1 : 4</option>
+        <option value="1,6" selected>1 : 6</option>
+        <option value="custom">Custom ratio...</option>
+      </select>
+      <span class="ratio2" id="customMortarRatio" hidden>
+        <input id="cmC" type="number" inputmode="decimal" value="1" step="0.25" aria-label="Mortar cement part">
+        <input id="cmS" type="number" inputmode="decimal" value="5" step="0.25" aria-label="Mortar sand part">
+      </span>
+    </label>
+  </div>
+  <div class="secres" id="secBrick"></div>
+
+  <h2><span class="no">04</span> &nbsp;PLASTER FACES</h2>
+  <div class="faces" id="plasterToggle" aria-label="Plaster faces">
+    <button class="face" data-faces="2" aria-pressed="true">2 faces</button>
+    <button class="face" data-faces="1" aria-pressed="false">1 face</button>
+    <button class="face" data-faces="0" aria-pressed="false">None</button>
+  </div>
+  <div class="grid" style="margin-top:12px">
+    <label>Plaster thickness <span class="unit">(mm)</span><input id="plT" type="number" inputmode="decimal" value="12" min="1" step="1"></label>
+    <label>Plaster ratio
+      <select id="plRatio">
+        <option value="1,4" selected>1 : 4</option>
+        <option value="1,6">1 : 6</option>
+        <option value="custom">Custom ratio...</option>
+      </select>
+      <span class="ratio2" id="customPlRatio" hidden>
+        <input id="cpC" type="number" inputmode="decimal" value="1" step="0.25" aria-label="Plaster cement part">
+        <input id="cpS" type="number" inputmode="decimal" value="3" step="0.25" aria-label="Plaster sand part">
+      </span>
+    </label>
+  </div>
+  <div class="secres" id="secPlaster"></div>
+
+  <h2><span class="no">05</span> &nbsp;SUMMARY</h2>
+  <div class="results" id="results"></div>
+
+  <h2><span class="no">06</span> &nbsp;FORMULA STEPS</h2>
+  <div class="steps" id="steps"></div>
+
+  <footer>DRAWING NO. ANCA-EL06 · SCALE: NTS · ESTIMATION ONLY, NOT DESIGN</footer>
+</div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const fmt=(n,d=2)=>Number(n).toLocaleString('en-IN',{minimumFractionDigits:d,maximumFractionDigits:d});
+const hl=v=>`<mark style="background:var(--hl);padding:0 4px">${v}</mark>`;
+let unitMode='imperial', thickMode='10', plasterFaces=2;
+
+document.querySelectorAll('input,select').forEach(el=>el.addEventListener('input',calc));
+
+document.querySelectorAll('#thickToggle .face').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    thickMode=btn.dataset.thick;
+    document.querySelectorAll('#thickToggle .face').forEach(x=>x.setAttribute('aria-pressed',x.dataset.thick===thickMode));
+    $('lblThickCustom').hidden=thickMode!=='custom';
+    if(thickMode==='5') $('mortarRatio').value='1,4';
+    if(thickMode==='10') $('mortarRatio').value='1,6';
+    calc();
+  });
+});
+document.querySelectorAll('#plasterToggle .face').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    plasterFaces=+btn.dataset.faces;
+    document.querySelectorAll('#plasterToggle .face').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.faces===plasterFaces));
+    calc();
+  });
+});
+
+const ftIds=['L','H'];
+const inIds=['thickCustom','brickL','brickW','brickH','joint'];
+document.querySelectorAll('#unitToggle .face').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    const next=btn.dataset.unit; if(next===unitMode) return;
+    const m=next==='metric';
+    ftIds.forEach(id=>{const el=$(id); el.value=+((m?el.value*0.3048:el.value/0.3048)).toFixed(2);});
+    inIds.forEach(id=>{const el=$(id); el.value=+((m?el.value*25.4:el.value/25.4)).toFixed(2);});
+    $('openings').value=+((m?$('openings').value*0.092903:$('openings').value/0.092903)).toFixed(2);
+    unitMode=next;
+    document.querySelectorAll('#unitToggle .face').forEach(x=>x.setAttribute('aria-pressed',x.dataset.unit===next));
+    document.querySelectorAll('[data-u="ft"]').forEach(e=>e.textContent=m?'(m)':'(ft)');
+    document.querySelectorAll('[data-u="in"]').forEach(e=>e.textContent=m?'(mm)':'(inch)');
+    document.querySelectorAll('[data-u="area"]').forEach(e=>e.textContent=m?'(m2)':'(sft)');
+    calc();
+  });
+});
+
+function ratio(selectId,cId,sId){
+  $(selectId==='mortarRatio'?'customMortarRatio':'customPlRatio').hidden=$(selectId).value!=='custom';
+  return $(selectId).value==='custom'
+    ? [+$(cId).value||1, +$(sId).value||0]
+    : $(selectId).value.split(',').map(Number);
+}
+
+function calc(){
+  const metric=unitMode==='metric';
+  const L=(+$('L').value||0)/(metric?0.3048:1);
+  const H=(+$('H').value||0)/(metric?0.3048:1);
+  const thickIn=thickMode==='custom' ? (+$('thickCustom').value||0)/(metric?25.4:1) : +thickMode;
+  const nos=Math.max(1,Math.round(+$('nos').value||1));
+  const openings=Math.max(0,(+$('openings').value||0)/(metric?0.092903:1));
+  const wastage=Math.max(0,+$('wastage').value||0), wMul=1+wastage/100;
+  const bl=(+$('brickL').value||0)/(metric?25.4:1);
+  const bw=(+$('brickW').value||0)/(metric?25.4:1);
+  const bh=(+$('brickH').value||0)/(metric?25.4:1);
+  const joint=Math.max(0,(+$('joint').value||0)/(metric?25.4:1));
+  const plT=Math.max(0,+$('plT').value||0);
+  const [mc,ms]=ratio('mortarRatio','cmC','cmS');
+  const [pc,ps]=ratio('plRatio','cpC','cpS');
+
+  const gross=L*H;
+  const net=Math.max(0,gross-openings);
+  const volOne=net*thickIn/12;
+  const volTotal=volOne*nos;
+
+  const moduleIn3=(bl+joint)*(bw+joint)*(bh+joint);
+  const moduleCft=moduleIn3/1728;
+  const bricksOne=moduleCft>0?volOne/moduleCft:0;
+  const bricksPerSft=net>0?bricksOne/net:0;
+  const solidOne=bricksOne*(bl*bw*bh/1728);
+  const wetMortarOne=Math.max(0,volOne-solidOne);
+  const dryMortarOne=wetMortarOne*1.33;
+  const mortarParts=mc+ms;
+  const mortarCemOne=mortarParts>0?dryMortarOne*mc/mortarParts/1.25:0;
+  const mortarSandOne=mortarParts>0?dryMortarOne*ms/mortarParts:0;
+
+  const plasterAreaOne=net*plasterFaces;
+  const plasterWetOne=plasterAreaOne*plT/304.8;
+  const plasterDryOne=plasterWetOne*1.33;
+  const plasterParts=pc+ps;
+  const plasterCemOne=plasterParts>0?plasterDryOne*pc/plasterParts/1.25:0;
+  const plasterSandOne=plasterParts>0?plasterDryOne*ps/plasterParts:0;
+
+  const bricksTotal=bricksOne*nos*wMul;
+  const mortarCemTotal=mortarCemOne*nos*wMul;
+  const mortarSandTotal=mortarSandOne*nos*wMul;
+  const plasterAreaTotal=plasterAreaOne*nos;
+  const plasterCemTotal=plasterCemOne*nos*wMul;
+  const plasterSandTotal=plasterSandOne*nos*wMul;
+
+  draw(L,H,thickIn,openings,bl,joint,bh);
+  $('wallNote').textContent=`${fmt(thickIn)} inch wall, plaster ${plasterFaces} face${plasterFaces===1?'':'s'}`
+    +(openings>0?' · opening shown proportional, not to exact shape':'');
+  const openingWarn=openings>gross?`<br><span class="warn">Openings exceed gross area; net area taken as 0. Check deduction.</span>`:'';
+
+  $('secGeometry').innerHTML=
+`<b>Geometry calculation</b><br>
+Gross area = ${fmt(L)} ft x ${fmt(H)} ft = ${fmt(gross)} sft<br>
+Net area = ${fmt(gross)} - ${fmt(openings)} openings = ${hl(fmt(net)+' sft per wall')}${openingWarn}<br>
+Wall volume = ${fmt(net)} sft x ${fmt(thickIn)}/12 ft = ${hl(fmt(volOne)+' cft per wall')}<br>
+Total volume = ${fmt(volOne)} x ${nos} Nos = ${hl(fmt(volTotal)+' cft')}`;
+
+  $('secBrick').innerHTML=
+`<b>Brickwork calculation</b><br>
+Brick module = (${fmt(bl)} + ${fmt(joint)}) x (${fmt(bw)} + ${fmt(joint)}) x (${fmt(bh)} + ${fmt(joint)}) inch<br>
+= ${fmt(moduleIn3)} cu.in per brick with mortar<br>
+Bricks = ${fmt(volOne)} cft x 1728 / ${fmt(moduleIn3)} cu.in = ${hl(fmt(bricksOne)+' Nos per wall')}<br>
+Bricks per sft = ${fmt(bricksOne)} / ${fmt(net)} = ${hl(fmt(bricksPerSft)+' Nos/sft')}<br>
+Solid brick volume = ${fmt(bricksOne)} x ${fmt(bl*bw*bh)} cu.in / 1728 = ${fmt(solidOne)} cft<br>
+Wet mortar = ${fmt(volOne)} - ${fmt(solidOne)} = ${fmt(wetMortarOne)} cft<br>
+Dry mortar = ${fmt(wetMortarOne)} x 1.33 = ${fmt(dryMortarOne)} cft, ratio ${mc} : ${ms}<br>
+Cement = ${fmt(dryMortarOne)} x ${mc}/${fmt(mortarParts)} / 1.25 = ${hl(fmt(mortarCemOne)+' bags per wall')}<br>
+Sand = ${fmt(dryMortarOne)} x ${ms}/${fmt(mortarParts)} = ${hl(fmt(mortarSandOne)+' cft per wall')}<br>
+Total ${nos} Nos with ${fmt(wastage)}% wastage: bricks ${hl(fmt(bricksTotal)+' Nos')}, cement ${hl(fmt(mortarCemTotal)+' bags')}, sand ${hl(fmt(mortarSandTotal)+' cft')}`;
+
+  $('secPlaster').innerHTML=
+`<b>Plaster calculation</b><br>
+Area = ${fmt(net)} sft net x ${plasterFaces} face${plasterFaces===1?'':'s'} = ${hl(fmt(plasterAreaOne)+' sft per wall')}<br>
+Wet volume = ${fmt(plasterAreaOne)} sft x ${fmt(plT)} mm / 304.8 = ${fmt(plasterWetOne)} cft<br>
+Dry volume = ${fmt(plasterWetOne)} x 1.33 = ${fmt(plasterDryOne)} cft, ratio ${pc} : ${ps}<br>
+Cement = ${fmt(plasterDryOne)} x ${pc}/${fmt(plasterParts)} / 1.25 = ${hl(fmt(plasterCemOne)+' bags per wall')}<br>
+Sand = ${fmt(plasterDryOne)} x ${ps}/${fmt(plasterParts)} = ${hl(fmt(plasterSandOne)+' cft per wall')}<br>
+Total ${nos} Nos with ${fmt(wastage)}% wastage: area ${hl(fmt(plasterAreaTotal)+' sft')}, cement ${hl(fmt(plasterCemTotal)+' bags')}, sand ${hl(fmt(plasterSandTotal)+' cft')}`;
+
+  $('results').innerHTML=`
+    <div class="row"><span>Net wall area, per wall</span><span class="v">${fmt(net)} sft</span></div>
+    <div class="row"><span>Wall volume, per wall</span><span class="v">${fmt(volOne)} cft</span></div>
+    <div class="row total"><span>Wall volume, ${nos} Nos</span><span class="v">${fmt(volTotal)} cft (${fmt(volTotal*0.0283168)} m3)</span></div>
+    <div class="row"><span>Bricks, net per wall</span><span class="v">${fmt(bricksOne)} Nos</span></div>
+    <div class="row total"><span>Bricks, ${nos} Nos with wastage</span><span class="v">${fmt(bricksTotal)} Nos</span></div>
+    <div class="row"><span>Mortar cement / sand, per wall</span><span class="v">${fmt(mortarCemOne)} bags / ${fmt(mortarSandOne)} cft</span></div>
+    <div class="row total"><span>Mortar cement / sand, total</span><span class="v">${fmt(mortarCemTotal)} bags / ${fmt(mortarSandTotal)} cft</span></div>
+    <div class="row"><span>Plaster area, per wall</span><span class="v">${fmt(plasterAreaOne)} sft</span></div>
+    <div class="row total"><span>Plaster area, ${nos} Nos</span><span class="v">${fmt(plasterAreaTotal)} sft</span></div>
+    <div class="row"><span>Plaster cement / sand, per wall</span><span class="v">${fmt(plasterCemOne)} bags / ${fmt(plasterSandOne)} cft</span></div>
+    <div class="row total"><span>Plaster cement / sand, total</span><span class="v">${fmt(plasterCemTotal)} bags / ${fmt(plasterSandTotal)} cft</span></div>`;
+
+  $('steps').textContent=
+`Net area = L x H - openings = ${fmt(L)} x ${fmt(H)} - ${fmt(openings)} = ${fmt(net)} sft
+Wall volume = net area x thickness = ${fmt(net)} x ${fmt(thickIn)}/12 = ${fmt(volOne)} cft per wall
+Brick module = (${fmt(bl)}+${fmt(joint)}) x (${fmt(bw)}+${fmt(joint)}) x (${fmt(bh)}+${fmt(joint)})
+  = ${fmt(moduleIn3)} cu.in
+Bricks = wall volume x 1728 / module = ${fmt(volOne)} x 1728 / ${fmt(moduleIn3)} = ${fmt(bricksOne)} Nos per wall
+Bricks per sft = ${fmt(bricksPerSft)} Nos/sft
+Wet mortar = wall volume - solid bricks = ${fmt(volOne)} - ${fmt(solidOne)} = ${fmt(wetMortarOne)} cft
+Dry mortar = wet x 1.33 = ${fmt(dryMortarOne)} cft, ratio ${mc}:${ms}
+Mortar cement = ${fmt(mortarCemOne)} bags, sand = ${fmt(mortarSandOne)} cft per wall
+Plaster area = net area x faces = ${fmt(net)} x ${plasterFaces} = ${fmt(plasterAreaOne)} sft per wall
+Plaster cement = ${fmt(plasterCemOne)} bags, sand = ${fmt(plasterSandOne)} cft per wall
+Totals multiply by ${nos} Nos; ${fmt(wastage)}% wastage applied to bricks and cement/sand materials.`;
+}
+
+function draw(L,H,thickIn,openings,bl,joint,bh){
+  const safeL=Math.max(L,0.1), safeH=Math.max(H,0.1);
+  let ew=330, eh=ew*safeH/safeL;
+  if(eh>235){eh=235; ew=eh*safeL/safeH;}
+  const ex=55+(330-ew)/2, ey=58+(235-eh)/2;
+
+  let courses='';
+  const coursePx=eh*((bh+joint)/12)/safeH;
+  const courseStep=Math.max(1,Math.ceil(5/Math.max(coursePx,0.1)));
+  for(let y=ey+coursePx*courseStep,i=courseStep;y<ey+eh-1;y+=coursePx*courseStep,i+=courseStep){
+    courses+=`<line x1="${ex}" y1="${y}" x2="${ex+ew}" y2="${y}" stroke="#A8A29E" stroke-width="0.8"/>`;
+  }
+  const jointPx=ew*((bl+joint)/12)/safeL;
+  const jointStep=Math.max(1,Math.ceil(7/Math.max(jointPx,0.1)));
+  let row=0;
+  for(let y=ey;y<ey+eh-1;y+=Math.max(coursePx*courseStep,5),row++){
+    const y2=Math.min(ey+eh,y+Math.max(coursePx*courseStep,5));
+    const offset=(row%2)*jointPx*jointStep/2;
+    for(let x=ex+offset+jointPx*jointStep;x<ex+ew-1;x+=jointPx*jointStep){
+      courses+=`<line x1="${x}" y1="${y}" x2="${x}" y2="${y2}" stroke="#A8A29E" stroke-width="0.7"/>`;
+    }
+    if(row>80) break;
+  }
+
+  let openingSvg='';
+  if(openings>0){
+    let ohFt=Math.min(safeH*0.78,7);
+    let owFt=ohFt>0?openings/ohFt:safeL*0.3;
+    if(owFt>safeL*0.82){owFt=safeL*0.82; ohFt=Math.min(safeH*0.9,openings/Math.max(owFt,0.1));}
+    const ow=ew*owFt/safeL, oh=eh*ohFt/safeH;
+    const ox=ex+(ew-ow)/2, oy=ey+eh-oh;
+    openingSvg=`<rect x="${ox}" y="${oy}" width="${ow}" height="${oh}" fill="#FAF7F0" stroke="#C2410C" stroke-width="1.6" stroke-dasharray="5 3"/>
+      <text x="${ox+ow/2}" y="${oy+oh/2}" text-anchor="middle" font-family="IBM Plex Mono" font-size="11" fill="#C2410C">OPENING</text>`;
+  }
+
+  const px=500,pw=175,ph=Math.max(34,Math.min(92,thickIn*5)),py=150-ph/2;
+  let planJoints='';
+  const planJointPx=pw*((bl+joint)/12)/safeL;
+  const planStep=Math.max(1,Math.ceil(9/Math.max(planJointPx,0.1)));
+  for(let x=px+planJointPx*planStep;x<px+pw-1;x+=planJointPx*planStep){
+    planJoints+=`<line x1="${x}" y1="${py}" x2="${x}" y2="${py+ph}" stroke="#A8A29E" stroke-width="0.8"/>`;
+  }
+  const plasterTop=plasterFaces===2?`<line x1="${px}" y1="${py}" x2="${px+pw}" y2="${py}" stroke="#1E40AF" stroke-width="6" opacity="0.6"/>`:'';
+  const plasterBottom=plasterFaces>=1?`<line x1="${px}" y1="${py+ph}" x2="${px+pw}" y2="${py+ph}" stroke="#1E40AF" stroke-width="6" opacity="0.6"/>`:'';
+
+  $('svg').innerHTML=`
+  <defs>
+    <pattern id="brickFill" width="8" height="8" patternUnits="userSpaceOnUse">
+      <rect width="8" height="8" fill="#F3E2D3"/>
+      <path d="M0 8 L8 0" stroke="#D6CFC0" stroke-width="0.7"/>
+    </pattern>
+    <clipPath id="elevClip"><rect x="${ex}" y="${ey}" width="${ew}" height="${eh}"/></clipPath>
+  </defs>
+  <text x="${ex+ew/2}" y="28" text-anchor="middle" font-family="IBM Plex Mono" font-size="13" letter-spacing="2" fill="#57534E">ELEVATION</text>
+  <rect x="${ex}" y="${ey}" width="${ew}" height="${eh}" fill="url(#brickFill)" stroke="#1C1917" stroke-width="2"/>
+  <g clip-path="url(#elevClip)">${courses}</g>
+  ${openingSvg}
+  <g stroke="#C2410C" stroke-width="1.2">
+    <line x1="${ex}" y1="${ey+eh+24}" x2="${ex+ew}" y2="${ey+eh+24}"/>
+    <line x1="${ex}" y1="${ey+eh+6}" x2="${ex}" y2="${ey+eh+30}"/>
+    <line x1="${ex+ew}" y1="${ey+eh+6}" x2="${ex+ew}" y2="${ey+eh+30}"/>
+    <path d="M${ex} ${ey+eh+24} l8 -3 v6 z" fill="#C2410C"/>
+    <path d="M${ex+ew} ${ey+eh+24} l-8 -3 v6 z" fill="#C2410C"/>
+    <line x1="${ex-24}" y1="${ey}" x2="${ex-24}" y2="${ey+eh}"/>
+    <line x1="${ex-30}" y1="${ey}" x2="${ex-6}" y2="${ey}"/>
+    <line x1="${ex-30}" y1="${ey+eh}" x2="${ex-6}" y2="${ey+eh}"/>
+    <path d="M${ex-24} ${ey} l-3 8 h6 z" fill="#C2410C"/>
+    <path d="M${ex-24} ${ey+eh} l-3 -8 h6 z" fill="#C2410C"/>
+  </g>
+  <text x="${ex+ew/2}" y="${ey+eh+44}" text-anchor="middle" font-family="IBM Plex Mono" font-size="12" fill="#C2410C">${fmt(L)} ft (${fmt(L*0.3048)} m)</text>
+  <text x="${ex-38}" y="${ey+eh/2}" text-anchor="middle" font-family="IBM Plex Mono" font-size="12" fill="#C2410C" transform="rotate(-90 ${ex-38} ${ey+eh/2})">${fmt(H)} ft (${fmt(H*0.3048)} m)</text>
+
+  <line x1="455" y1="42" x2="455" y2="318" stroke="#D6CFC0" stroke-dasharray="4 4"/>
+  <text x="${px+pw/2}" y="28" text-anchor="middle" font-family="IBM Plex Mono" font-size="13" letter-spacing="2" fill="#57534E">PLAN</text>
+  <rect x="${px}" y="${py}" width="${pw}" height="${ph}" fill="url(#brickFill)" stroke="#1C1917" stroke-width="2"/>
+  ${planJoints}${plasterTop}${plasterBottom}
+  <g stroke="#C2410C" stroke-width="1.2">
+    <line x1="${px}" y1="${py+ph+28}" x2="${px+pw}" y2="${py+ph+28}"/>
+    <line x1="${px}" y1="${py+ph+8}" x2="${px}" y2="${py+ph+34}"/>
+    <line x1="${px+pw}" y1="${py+ph+8}" x2="${px+pw}" y2="${py+ph+34}"/>
+    <path d="M${px} ${py+ph+28} l8 -3 v6 z" fill="#C2410C"/>
+    <path d="M${px+pw} ${py+ph+28} l-8 -3 v6 z" fill="#C2410C"/>
+    <line x1="${px+pw+22}" y1="${py}" x2="${px+pw+22}" y2="${py+ph}"/>
+    <line x1="${px+pw+6}" y1="${py}" x2="${px+pw+28}" y2="${py}"/>
+    <line x1="${px+pw+6}" y1="${py+ph}" x2="${px+pw+28}" y2="${py+ph}"/>
+  </g>
+  <text x="${px+pw/2}" y="${py+ph+50}" text-anchor="middle" font-family="IBM Plex Mono" font-size="12" fill="#C2410C">${fmt(L)} ft</text>
+  <text x="${px+pw+38}" y="${py+ph/2}" text-anchor="middle" font-family="IBM Plex Mono" font-size="12" fill="#C2410C" transform="rotate(90 ${px+pw+38} ${py+ph/2})">${fmt(thickIn)}" (${fmt(thickIn*25.4)} mm)</text>
+  <text x="${px}" y="${py-18}" font-family="Caveat" font-size="18" fill="#1E40AF">${plasterFaces===0?'no plaster':plasterFaces+' plaster face'+(plasterFaces===1?'':'s')}</text>
+  <text x="${px}" y="326" font-family="Caveat" font-size="18" fill="#57534E">blue = plastered face</text>`;
+}
+calc();
+</script>
+</body>
+</html>
