@@ -71,6 +71,13 @@ element and Quick Work calculator built from now on, in mockup and
 Android alike. The highlighted summary at the bottom of the screen
 stays in addition.
 
+Visibility (20 Dec 2026): the actual results (cement bags, sand,
+aggregate, steel kg, bricks, litres, cost) stay visible at first
+glance in each section's blue box. The detailed step-by-step
+calculation is hidden by default behind a "Show calculation"
+toggle in that box; tapping it reveals the steps, tapping again
+("Hide calculation") collapses them.
+
 Number display: maximum two digits after the decimal point,
 especially millimetre values after unit conversion (304.80 mm,
 not long decimal strings). Applies everywhere.

@@ -441,5 +441,73 @@ renderQuestions();
 buildAccessories();
 buildSequence();
 </script>
+
+<style>
+.calc-toggle{display:inline-block;margin-top:8px;background:var(--white,#fff);border:1.5px solid var(--blue,#1E40AF);color:var(--blue,#1E40AF);font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:600;padding:6px 10px;cursor:pointer;min-height:36px}
+.calc-steps{margin-top:6px}
+.calc-steps[hidden]{display:none!important}
+.calc-result{font-weight:600}
+</style>
+<script>
+(function(){
+  var openState={};
+  function keyOf(box,i){return box.id||('box'+i);}
+  function transform(box,i){
+    if(box.dataset.calcBusy)return;
+    var html=box.innerHTML.trim();
+    if(!html||box.querySelector('.calc-toggle'))return;
+    var lines=html.split(/<br\s*\/?>/i).map(function(s){return s.trim();}).filter(Boolean);
+    if(lines.length<2)return;
+    var title='',rest=lines;
+    if(/<b>/i.test(lines[0])&&lines[0].length<90){title=lines[0];rest=lines.slice(1);}
+    var visible=[],hidden=[];
+    rest.forEach(function(l){ if(/<mark>/i.test(l))visible.push(l); else hidden.push(l); });
+    if(!visible.length&&hidden.length){visible.push(hidden.pop());}
+    if(!hidden.length)return;
+    var key=keyOf(box,i),open=!!openState[key];
+    box.dataset.calcBusy='1';
+    box.innerHTML=(title?'<b>'+title.replace(/<\/?b>/gi,'')+'</b><br>':'')
+      +'<span class="calc-result">'+visible.join('<br>')+'</span>'
+      +'<div class="calc-steps"'+(open?'':' hidden')+'>'+hidden.join('<br>')+'</div>'
+      +'<button type="button" class="calc-toggle" aria-expanded="'+open+'">'+(open?'Hide calculation':'Show calculation')+'</button>';
+    delete box.dataset.calcBusy;
+  }
+  function transformSteps(el){
+    if(!el||el.dataset.calcWrapped)return;
+    if(!el.textContent.trim())return;
+    el.dataset.calcWrapped='1';
+    var btn=document.createElement('button');
+    btn.type='button';btn.className='calc-toggle';btn.textContent='Show calculation';btn.setAttribute('aria-expanded','false');
+    el.hidden=true;el.classList.add('calc-steps');
+    el.parentNode.insertBefore(btn,el);
+    btn.addEventListener('click',function(){
+      el.hidden=!el.hidden;
+      btn.textContent=el.hidden?'Show calculation':'Hide calculation';
+      btn.setAttribute('aria-expanded',String(!el.hidden));
+    });
+  }
+  function scan(){
+    document.querySelectorAll('.secres').forEach(transform);
+    document.querySelectorAll('.steps').forEach(transformSteps);
+  }
+  document.addEventListener('click',function(e){
+    var btn=e.target.closest?e.target.closest('.secres .calc-toggle'):null;
+    if(!btn)return;
+    var box=btn.closest('.secres'),steps=box.querySelector('.calc-steps');
+    if(!steps)return;
+    steps.hidden=!steps.hidden;
+    var boxes=Array.prototype.slice.call(document.querySelectorAll('.secres'));
+    openState[keyOf(box,boxes.indexOf(box))]=!steps.hidden;
+    btn.textContent=steps.hidden?'Show calculation':'Hide calculation';
+    btn.setAttribute('aria-expanded',String(!steps.hidden));
+  });
+  var pending=false;
+  new MutationObserver(function(){
+    if(pending)return;pending=true;
+    requestAnimationFrame(function(){pending=false;scan();});
+  }).observe(document.body,{childList:true,subtree:true,characterData:true});
+  scan();
+})();
+</script>
 </body>
 </html>
