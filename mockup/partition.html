@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Partition Wall Estimation - Amar Nijer Civil App</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{--paper:#F5F0E8;--paper2:#FAF7F0;--white:#fff;--ink:#1C1917;--ink2:#57534E;--ink3:#A8A29E;--blue:#1E40AF;--red:#C2410C;--hl:#FEF08A;--wash:#DBEAFE}
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:'IBM Plex Sans',system-ui,sans-serif;
+    background-image:radial-gradient(circle,#C5BFB0 1px,transparent 1px);background-size:20px 20px}
+  main{max-width:560px;margin:0 auto;padding:20px 14px 44px}
+  .sheet{background:var(--paper2);border:1.5px solid var(--ink);box-shadow:4px 4px 0 var(--ink);padding:18px 16px;position:relative}
+  .reg{position:absolute;font-family:'IBM Plex Mono',monospace;color:var(--ink3)}
+  .tl{top:6px;left:8px}.tr{top:6px;right:8px}.bl{bottom:6px;left:8px}.br{bottom:6px;right:8px}
+  .kicker{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.12em;color:var(--ink2)}
+  h1{font-size:26px;margin:6px 0 2px}
+  .sub{color:var(--ink2);font-size:14px;margin:0;line-height:1.55}
+  a.back{color:var(--blue);font-family:'IBM Plex Mono',monospace;font-size:12px;text-decoration:none}
+  h2{font-size:13px;letter-spacing:.12em;margin:24px 0 10px;border-bottom:1.5px solid var(--ink);padding-bottom:6px}
+  h2 .no{color:var(--blue);font-family:'IBM Plex Mono',monospace}
+  .q{font-size:16px;font-weight:600;margin:18px 0 8px}
+  .opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .opt{text-align:left;background:var(--white);border:1.5px solid var(--ink);box-shadow:2px 2px 0 var(--ink);
+    padding:11px 12px;cursor:pointer;font-family:inherit;color:var(--ink);min-height:72px;border-radius:3px}
+  .opt[aria-pressed="true"]{background:var(--wash);border-color:var(--blue)}
+  .opt .t{font-weight:600;font-size:15px}
+  .opt[aria-pressed="true"] .t{color:var(--blue)}
+  .opt .d{font-size:12.5px;color:var(--ink2);margin-top:3px;line-height:1.45}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+  label{display:block;font-size:12px;color:var(--ink2);letter-spacing:.04em}
+  label .unit{font-family:'IBM Plex Mono',monospace;color:var(--ink3)}
+  input{width:100%;margin-top:5px;padding:11px 10px;font-size:16px;
+    font-family:'IBM Plex Mono',monospace;color:var(--ink);background:var(--white);
+    border:1.5px solid var(--ink);border-radius:3px;min-height:48px}
+  input:focus{outline:2px solid var(--blue);outline-offset:1px}
+  .check{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--ink);min-height:48px}
+  .check input{width:22px;height:22px;min-height:0;margin:0;accent-color:var(--blue);flex:none}
+  .apply{width:100%;margin-top:12px;min-height:48px;background:var(--white);border:1.5px solid var(--blue);
+    color:var(--blue);border-radius:999px;font-family:'IBM Plex Sans',sans-serif;font-size:14px;
+    font-weight:600;cursor:pointer;box-shadow:2px 2px 0 var(--ink)}
+  .secres{margin-top:12px;background:var(--wash);border:1.5px solid var(--blue);padding:10px 12px;
+    font-family:'IBM Plex Mono',monospace;font-size:13px;line-height:1.7;overflow-x:auto}
+  .secres b{color:var(--blue)}
+  .secres mark{background:var(--hl);padding:0 4px}
+  .warn{margin-top:12px;background:var(--white);border:1.5px solid var(--red);padding:11px 12px;
+    font-size:13.5px;line-height:1.55;color:var(--ink)}
+  .warn b{color:var(--red)}
+  .rowcard{background:var(--white);border:1.5px solid var(--ink);box-shadow:2px 2px 0 var(--ink);
+    padding:13px 14px;margin-top:14px}
+  .rowcard.off{opacity:.55}
+  .rowhead{display:flex;align-items:flex-start;gap:10px}
+  .step{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--blue);letter-spacing:.08em;padding-top:3px;flex:none}
+  .rowhead .name{font-size:17px;font-weight:600}
+  .rowhead .name a{color:var(--ink);text-decoration:none;border-bottom:1.5px dotted var(--blue)}
+  .why{font-size:13.5px;color:var(--ink2);line-height:1.55;margin:5px 0 0}
+  .basis{font-family:'IBM Plex Mono',monospace;font-size:11.5px;color:var(--blue);line-height:1.6;margin:6px 0 0}
+  .rowhead .check{margin-left:auto;min-height:0;padding-top:2px}
+  .inputs{margin-top:11px}
+  .results{background:var(--white);border:1.5px solid var(--ink);box-shadow:2px 2px 0 var(--ink);padding:14px}
+  .row{display:flex;justify-content:space-between;gap:14px;padding:7px 0;border-bottom:1px dashed #D6CFC0;font-size:14px}
+  .row:last-child{border-bottom:0}
+  .row .v{font-family:'IBM Plex Mono',monospace;font-weight:600;text-align:right;white-space:nowrap}
+  .row.total .v{background:var(--hl);padding:0 5px}
+  .note{font-family:'Caveat',cursive;font-size:19px;color:var(--red);margin-top:10px;line-height:1.35}
+  footer{margin-top:18px;font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--ink3);letter-spacing:.06em;line-height:1.7}
+  @media(max-width:420px){.grid3{grid-template-columns:1fr 1fr}}
+
+  .opts.chips{grid-template-columns:1fr 1fr 1fr}
+  .opts.chips .opt{min-height:56px;text-align:center}
+  .opt .band{font-family:'IBM Plex Mono',monospace;font-size:11.5px;color:var(--blue);margin-top:4px}
+  .pricefield label{font-size:14px;font-weight:600;color:var(--ink)}
+  .pricefield input{font-size:22px;font-weight:600;border:2px solid var(--blue);background:var(--wash)}
+</style>
+</head>
+<body>
+<main>
+<div class="sheet">
+  <span class="reg tl">+</span><span class="reg tr">+</span><span class="reg bl">+</span><span class="reg br">+</span>
+  <a class="back" href="index.html">&#8592; HOME SHEET</a>
+
+  <div class="kicker" style="margin-top:10px">FN-04 &middot; FINISHING &middot; GUIDED ESTIMATION &middot; MOCKUP v0.1</div>
+  <h1>Partition Wall Estimation</h1>
+  <p class="sub">A partition is priced by its face area, but remember:
+  gypsum and cement board need <b>board on both faces</b>, while solid PVC
+  and glass are one panel with both faces finished. Price bands are only a
+  starting suggestion from Bangladeshi dealer research: type your own shop
+  rate over them. Costs are <b>material only, no labour</b>, except glass
+  bands which are installed rates and labelled. Tap any material name for
+  the <a href="materials.html">Materials Database</a>.</p>
+
+  <h2><span class="no">01</span> &nbsp;QUESTIONS</h2>
+  <div class="q">Q1. What type of partition?</div>
+  <p class="sub">Each type explains what it is and where it is used.
+  The taka band is a market starting suggestion only.</p>
+  <div class="opts" id="qType" style="margin-top:10px"></div>
+  <div id="thickWrap" hidden>
+    <div class="q">Q2. Cement board thickness?</div>
+    <div class="opts chips" id="qThick"></div>
+  </div>
+  <div class="q" id="qSizeLabel">Q2. How big is the partition?</div>
+  <div class="grid">
+    <label>Length <span class="unit">(ft)</span>
+      <input id="len" type="number" inputmode="decimal" value="10" min="0" step="0.5"></label>
+    <label>Height <span class="unit">(ft)</span>
+      <input id="ht" type="number" inputmode="decimal" value="9" min="0" step="0.5"></label>
+    <label>Door/window deduction <span class="unit">(sft)</span>
+      <input id="ded" type="number" inputmode="decimal" value="21" min="0" step="1"></label>
+    <label>Wastage <span class="unit">(%, manual)</span>
+      <input id="wastage" type="number" inputmode="decimal" value="5" min="0" step="1"></label>
+  </div>
+  <div class="secres" id="secArea"></div>
+
+  <h2><span class="no">02</span> &nbsp;BOARD / PANEL AND YOUR PRICE</h2>
+  <p class="sub">Band buttons only fill a starting suggestion into the price
+  box. <b>Your price is what counts:</b> enter the rate from your shop or
+  dealer. For gypsum and cement the rate already covers board on
+  <b>both faces</b>.</p>
+  <div class="opts chips" id="qBand" style="margin-top:10px"></div>
+  <div class="rowcard">
+    <div class="rowhead"><span class="step">MAIN</span>
+      <div><span class="name"><a href="materials.html" id="mainName">Board</a></span>
+      <p class="why" id="mainWhy"></p>
+      <p class="why" id="mainWhere"></p>
+      <p class="basis" id="mainBasis"></p></div></div>
+    <div class="inputs pricefield">
+      <label>Your price (enter shop rate) <span class="unit">(taka/sft of partition, material only unless labelled installed)</span>
+        <input id="mainRate" type="number" inputmode="decimal" value="116" min="0" step="1"></label>
+    </div>
+    <div class="secres" id="mainBox"></div>
+  </div>
+
+  <h2><span class="no">03</span> &nbsp;FRAMING, INSULATION AND FINISHING</h2>
+  <p class="sub">Stud and track framing carries board partitions; insulation
+  inside the cavity cuts sound; paint finishes both faces. Every row is
+  toggleable and every rate editable. Rows marked rate needed are excluded
+  from the total until you enter your rate.</p>
+  <div id="rows"></div>
+
+  <h2><span class="no">04</span> &nbsp;SUMMARY</h2>
+  <div class="results" id="results"></div>
+  <div class="note" id="summaryNote"></div>
+  <footer>DRAWING NO. ANCA-FN04 &middot; SCALE: NTS &middot; PRICE BANDS ARE STARTING
+  SUGGESTIONS ONLY, ENTER YOUR SHOP RATE &middot; MATERIAL ONLY, LABOUR NOT INCLUDED
+  EXCEPT GLASS INSTALLED BANDS</footer>
+
+</div>
+</main>
+<script>
+
+const $=id=>document.getElementById(id);
+const fmt=(n,d=2)=>Number(n).toLocaleString('en-IN',{minimumFractionDigits:d,maximumFractionDigits:d});
+const hl=v=>`<mark>${v}</mark>`;
+const taka=n=>'&#2547;'+fmt(n);
+const num=(id,fb=0)=>{const v=parseFloat($(id).value);return isNaN(v)?fb:v;};
+function renderOpts(elId,options,get,set){
+  $(elId).innerHTML=options.map(o=>
+   `<button type="button" class="opt" data-id="${o.id}" aria-pressed="${get()===o.id}">
+      <span class="t">${o.t}</span>${o.d?`<div class="d">${o.d}</div>`:''}
+      ${o.band?`<div class="band">${o.band}</div>`:''}</button>`).join('');
+  $(elId).querySelectorAll('.opt').forEach(b=>b.addEventListener('click',()=>set(b.dataset.id)));
+}
+function bandButtons(elId,band,onPick){
+  const labels=['Low','Mid suggestion','Upper'];
+  $(elId).innerHTML=band.map((v,i)=>
+   `<button type="button" class="opt" data-v="${v}"><span class="t">${labels[i]}</span>
+    <div class="band">&#2547;${fmt(v, v%1?2:0)}/sft</div></button>`).join('');
+  $(elId).querySelectorAll('.opt').forEach(b=>b.addEventListener('click',()=>onPick(parseFloat(b.dataset.v))));
+}
+
+/* Catalogue from docs/research/ceiling-partition-bd.md, checked 20 Dec 2026.
+   faces: board layers per sft of partition (2 = both faces, 1 = solid panel). */
+const TYPES={
+ gypsum:{name:'Gypsum Board Partition (both faces)',
+  t:'Gypsum, both faces',d:'Light dry partition, painted both sides. Rooms and offices.',
+  band:[110,116,170],faces:2,sheet:32,
+  why:'Gypsum sheet on both sides of a metal stud frame, joints taped, painted both faces. Fast, light, no wet work, easy to remove later.',
+  where:'Where used: dividing rooms, office cabins, dry interior partitions. Not for wet areas with standard board; sound passes unless insulation is added.',
+  basis:'Basis: Partex 12 mm sheet \u09f31,850 / 32 sft = \u09f357.81/sft per face, both faces \u09f3115.62, mid \u09f3116/sft board only. Stud/track price NOT FOUND, excluded below. Fire board both faces would be about \u09f3228/sft.',
+  framing:true,paintDefault:true},
+ cement:{name:'Cement Board Partition (both faces)',
+  t:'Cement board, both faces',d:'Fibre-cement board, moisture and impact resistant.',
+  thick:{'6':{t:'6 mm',band:[125,125,125],basis:'Basis: EL Toro 6 mm \u09f32,000 / 32 sft = \u09f362.50/sft per face, both faces \u09f3125/sft board only. Akij FiberCem price NOT FOUND.'},
+         '8':{t:'8 mm',band:[163,163,163],basis:'Basis: EL Toro 8 mm \u09f381.25/sft per face, both faces \u09f3162.50, mid \u09f3163/sft board only.'}},
+  faces:2,sheet:32,
+  why:'Fibre-cement sheet on both sides of a stud frame. Heavier and tougher than gypsum, tolerates moisture and knocks.',
+  where:'Where used: bathrooms, kitchens, exterior-facing partitions, wet or rough-use areas. Framing must carry the extra weight.',
+  framing:true,paintDefault:true},
+ pvc:{name:'PVC Solid Partition (18 mm board)',
+  t:'PVC solid board',d:'One solid board, both faces already finished. Waterproof.',
+  band:[120,164,250],faces:1,sheet:32,
+  why:'Single 18 mm uPVC laminated foam board gives both faces finished in one panel, no second board and no paint. Waterproof and termite-proof.',
+  where:'Where used: bathrooms, kitchens, shop and office dividers, wet areas. Fire caution: PVC gives harmful smoke if it burns.',
+  basis:'Basis: Akij uPVC laminated foam board 18 mm, 8 x 4 ft at \u09f35,250 = \u09f3164.06/sft dealer price, single board both faces finished. Guide material band \u09f3120-250/sft.',
+  framing:false,paintDefault:false},
+ 'glass-framed':{name:'Glass Partition, Fixed / Framed',
+  t:'Glass, framed',d:'Glass in aluminium frame. Light passes, rooms stay bright.',
+  band:[205,365,800],faces:1,sheet:0,
+  why:'Glass panels held in aluminium profiles, fixed or with a door. Divides space without blocking light.',
+  where:'Where used: office cabins, meeting rooms, shop fronts inside malls.',
+  basis:'Basis: installed band \u09f3205-800/sft depending on scope; fixed from \u09f3205, framed with door about \u09f3365 mid. This band is INSTALLED (glass + frame + labour), so no separate framing row. Aluminium profile per-bar price NOT FOUND.',
+  framing:false,paintDefault:false,installed:true},
+ 'glass-frameless':{name:'Glass Partition, Frameless Tempered',
+  t:'Glass, frameless tempered',d:'Thick tempered glass, minimal fittings. Premium look.',
+  band:[800,1000,1200],faces:1,sheet:0,
+  why:'10-12 mm tempered glass with only channels and patch fittings, no visible frame. Clean premium division.',
+  where:'Where used: premium offices, showrooms, meeting rooms. Tempered glass only, never ordinary glass for a full-height partition.',
+  basis:'Basis: frameless 10-12 mm tempered installed \u09f3800-1,200/sft, mid \u09f31,000 used. INSTALLED rate including fittings and labour.',
+  framing:false,paintDefault:false,installed:true}
+};
+const state={type:'gypsum',thick:'6'};
+const spec=()=>{const t=TYPES[state.type];
+  return t.thick?Object.assign({},t,t.thick[state.thick]):t;};
+
+function renderQuestions(){
+  renderOpts('qType',Object.entries(TYPES).map(([id,t])=>({id,t:t.t,d:t.d,
+    band:t.thick?'6 mm \u09f3125 / 8 mm \u09f3163 per sft both faces':'\u09f3'+t.band[1]+'/sft mid suggestion'})),
+    ()=>state.type,id=>{state.type=id;syncType();});
+  $('thickWrap').hidden=!TYPES[state.type].thick;
+  $('qSizeLabel').textContent=TYPES[state.type].thick?'Q3. How big is the partition?':'Q2. How big is the partition?';
+  if(TYPES[state.type].thick)
+    renderOpts('qThick',Object.entries(TYPES[state.type].thick).map(([id,x])=>({id,t:x.t,
+      band:'\u09f3'+x.band[1]+'/sft both faces'})),()=>state.thick,id=>{state.thick=id;syncType();});
+}
+function syncType(){
+  const s=spec();
+  renderQuestions();
+  $('mainName').textContent=s.name;
+  $('mainWhy').textContent=s.why;
+  $('mainWhere').textContent=s.where;
+  $('mainBasis').textContent=s.basis;
+  $('mainRate').value=s.band[1];
+  bandButtons('qBand',s.band,v=>{$('mainRate').value=v;calc();});
+  buildRows();calc();
+}
+function rowCard(id,step,name,why,basis,inputsHtml,on){
+  return `<div class="rowcard" data-row="${id}">
+   <div class="rowhead"><span class="step">${step}</span>
+    <div><span class="name"><a href="materials.html">${name}</a></span>
+    <p class="why">${why}</p>${basis?`<p class="basis">${basis}</p>`:''}</div>
+    <label class="check"><input type="checkbox" class="row-on" ${on?'checked':''}></label></div>
+   ${inputsHtml}<div class="secres row-box"></div></div>`;
+}
+const rateInput=(cls,val,label)=>`<div class="grid inputs"><label>${label}
+  <input class="${cls}" type="number" inputmode="decimal" value="${val===null?'':val}"
+   min="0" step="0.01" placeholder="add your rate"></label></div>`;
+function buildRows(){
+  const s=spec();let h='';
+  if(s.framing)h+=rowCard('stud','FRAME','Metal Stud and Track Framing',
+    'Vertical studs and top/bottom tracks the boards screw into. Stud spacing decides how solid the wall feels.',
+    'Basis: stud and track per-piece price NOT FOUND in research (wholesaler prices were in unreadable image lists). Add your rate per sft of partition.',
+    rateInput('r-rate',null,'Stud/track rate <span class="unit">(taka/sft, add your rate)</span>'),true);
+  if(s.installed)h+=rowCard('glassnote','NOTE','Frame and Fittings',
+    'Included in the installed glass band above. No separate framing cost unless you enter a glass-only shop rate in the main box, then price frame and fittings with your dealer.',
+    '',rateInput('r-rate',null,'Extra frame/fittings rate <span class="unit">(taka/sft, only if main rate is glass-only)</span>'),false);
+  h+=rowCard('insulation','OPTION','Insulation in Cavity (glasswool)',
+    'Glasswool inside the partition cavity cuts sound between rooms. One layer per sft of partition.',
+    'Basis: glasswool \u09f314.23/sft (25 mm) to \u09f320.39/sft (50 mm foil); mid about \u09f317/sft used. Rockwool board 50 mm is \u09f373.33/sft for stronger acoustic/fire needs.',
+    rateInput('r-rate',17,'Insulation rate <span class="unit">(taka/sft, editable)</span>'),false);
+  h+=rowCard('paint','FINISH','Finishing Paint, Both Faces (primer + emulsion)',
+    'Primer and emulsion on both faces of the partition. Simple system here; full paint detail is in the Paint wizard.',
+    'Basis: emulsion \u09f32.91/sft/coat per face, Berger Easy Clean reference, coverage 152.50 sft/L/coat, 2 coats. Primer coverage 165 sft/L per face, primer price not in database, add rate per sft per face.',
+    `<div class="grid inputs">
+      <label>Primer rate <span class="unit">(taka/sft/face, 1 coat, add your rate)</span>
+        <input class="r-primer-rate" type="number" inputmode="decimal" value="" min="0" step="0.01" placeholder="add your rate"></label>
+      <label>Emulsion rate <span class="unit">(taka/sft/coat/face, editable)</span>
+        <input class="r-rate" type="number" inputmode="decimal" value="2.91" min="0" step="0.01"></label>
+     </div>`,s.paintDefault);
+  h+=rowCard('skirting','OPTION','Skirting at Partition Base',
+    'Skirting strip where partition meets floor, both sides if needed. Enter total running feet.',
+    'Basis: skirting price NOT FOUND in research. Add your rate per running foot.',
+    `<div class="grid inputs">
+      <label>Skirting length <span class="unit">(rft, both sides counted)</span>
+        <input class="r-rft" type="number" inputmode="decimal" value="0" min="0" step="1"></label>
+      <label>Skirting rate <span class="unit">(taka/rft, add your rate)</span>
+        <input class="r-rate" type="number" inputmode="decimal" value="" min="0" step="1" placeholder="add your rate"></label>
+     </div>`,false);
+  $('rows').innerHTML=h;
+  $('rows').querySelectorAll('input').forEach(el=>el.addEventListener('input',calc));
+}
+function calc(){
+  const s=spec();
+  const len=Math.max(0,num('len')),ht=Math.max(0,num('ht')),
+        ded=Math.max(0,num('ded')),wastage=Math.max(0,num('wastage')),wf=1+wastage/100;
+  const gross=len*ht,area=Math.max(0,gross-ded),purch=area*wf;
+  const rate=Math.max(0,num('mainRate'));
+  $('secArea').innerHTML=`<b>Area</b><br>
+Gross area = ${fmt(len)} ft x ${fmt(ht)} ft = ${fmt(gross)} sft<br>
+Net partition area = ${fmt(gross)} - ${fmt(ded)} deduction = ${hl(fmt(area)+' sft')}<br>
+Purchased area with ${fmt(wastage,0)}% wastage = ${fmt(purch)} sft`;
+  const mainCost=purch*rate;
+  let qtyText,qtySummary;
+  if(s.sheet){
+    const sheets=purch*s.faces/s.sheet;
+    qtyText=`Board quantity = purchased area x ${s.faces} face${s.faces>1?'s':''} / 32.00 sft per 8 x 4 ft sheet<br>
+= ${fmt(purch)} x ${s.faces} / 32.00 = ${hl(fmt(sheets)+' sheets')} (buy ${fmt(Math.ceil(sheets),0)} sheets)`;
+    qtySummary=fmt(sheets)+' sheets';
+  }else{
+    qtyText=`Glass quantity = purchased area = ${hl(fmt(purch)+' sft of glass')}`;
+    qtySummary=fmt(purch)+' sft glass';
+  }
+  $('mainBox').innerHTML=`<b>${s.name} calculation</b><br>
+${qtyText}<br>
+Cost = ${fmt(purch)} sft x ${taka(rate)}/sft = ${hl(taka(mainCost))}${s.faces===2?'<br>(Rate covers board on both faces)':''}`;
+  let total=mainCost,unknown=[];
+  const rows=[`<div class="row"><span>${s.name}</span><span class="v">${qtySummary} &middot; ${taka(mainCost)}</span></div>`];
+  document.querySelectorAll('#rows .rowcard').forEach(card=>{
+    const id=card.dataset.row,on=card.querySelector('.row-on').checked;
+    card.classList.toggle('off',!on);
+    const box=card.querySelector('.row-box');
+    const name=card.querySelector('.name').textContent;
+    if(!on){box.innerHTML=`<b>${name}:</b> not included`;return;}
+    if(id==='paint'){
+      const er=Math.max(0,num2(card,'.r-rate')),prRaw=card.querySelector('.r-primer-rate').value;
+      const pr=prRaw===''?null:Math.max(0,parseFloat(prRaw)||0);
+      const faceArea=area*2,eQty=faceArea*2/152.50,pQty=faceArea/165,eCost=faceArea*2*er;
+      const pCost=pr===null?null:faceArea*pr;
+      total+=eCost+(pCost||0);
+      if(pr===null)unknown.push('Primer (in finishing paint)');
+      box.innerHTML=`<b>Finishing paint calculation, both faces</b><br>
+Painted area = ${fmt(area)} sft x 2 faces = ${fmt(faceArea)} sft<br>
+Primer = ${fmt(faceArea)} sft / 165 sft/L = ${hl(fmt(pQty)+' L')}, 1 coat<br>
+${pr===null?'Primer cost = price not in database, add your rate above':`Primer cost = ${fmt(faceArea)} sft x ${taka(pr)}/sft = ${hl(taka(pCost))}`}<br>
+Emulsion = ${fmt(faceArea)} sft x 2 coats / 152.50 sft/L/coat = ${hl(fmt(eQty)+' L')}<br>
+Emulsion cost = ${fmt(faceArea)} sft x 2 coats x ${taka(er)}/sft/coat = ${hl(taka(eCost))}`;
+      rows.push(`<div class="row"><span>Finishing paint, both faces</span><span class="v">${fmt(eQty)} L emulsion${pCost!==null?' &middot; '+taka(eCost+pCost):' &middot; '+taka(eCost)+' + primer rate needed'}</span></div>`);
+      return;
+    }
+    if(id==='skirting'){
+      const rft=Math.max(0,num2(card,'.r-rft')),rRaw=card.querySelector('.r-rate').value;
+      const r=rRaw===''?null:Math.max(0,parseFloat(rRaw)||0);
+      const cost=r===null?null:rft*r;
+      if(cost!==null)total+=cost;else if(rft>0)unknown.push(name);
+      box.innerHTML=`<b>${name} calculation</b><br>
+${r===null?'Cost = price not in database, add your rate above':
+`Cost = ${fmt(rft)} rft x ${taka(r)}/rft = ${hl(taka(cost))}`}`;
+      rows.push(`<div class="row"><span>${name}</span><span class="v">${fmt(rft)} rft${cost!==null?' &middot; '+taka(cost):' &middot; rate needed'}</span></div>`);
+      return;
+    }
+    const rRaw=card.querySelector('.r-rate').value;
+    const r=rRaw===''?null:Math.max(0,parseFloat(rRaw)||0);
+    const cost=r===null?null:area*r;
+    if(cost!==null)total+=cost;else unknown.push(name);
+    box.innerHTML=`<b>${name} calculation</b><br>
+${r===null?'Cost = price not in database, add your rate above':
+`Cost = ${fmt(area)} sft x ${taka(r)}/sft = ${hl(taka(cost))}`}`;
+    rows.push(`<div class="row"><span>${name}</span><span class="v">${cost!==null?taka(cost):'rate needed'}</span></div>`);
+  });
+  const perSft=area>0?total/area:0;
+  $('results').innerHTML=
+`<div class="row"><span>Net partition area</span><span class="v">${fmt(area)} sft</span></div>
+ ${rows.join('')}
+ <div class="row total"><span>Total known cost</span><span class="v">${taka(total)}</span></div>
+ <div class="row total"><span>Cost per sft</span><span class="v">${taka(perSft)} / sft</span></div>
+ <div class="row"><span>Your price vs suggestion band</span>
+   <span class="v">${taka(rate)} vs ${taka(s.band[0])} to ${taka(s.band[2])}</span></div>`;
+  $('summaryNote').textContent=(unknown.length?
+`Total excludes ${unknown.join(', ')}: price not in database yet, add your rate in that row and it joins the total. `:
+'All rows priced. ')
++'Labour/application cost is NOT included for board partitions; glass bands are installed rates including frame, fittings and labour. Door and its hardware are not included, only deducted from area.';
+}
+const num2=(card,sel)=>{const v=parseFloat(card.querySelector(sel).value);return isNaN(v)?0:v;};
+document.querySelectorAll('#len,#ht,#ded,#wastage,#mainRate').forEach(el=>el.addEventListener('input',calc));
+syncType();
+
+</script>
+</body>
+</html>

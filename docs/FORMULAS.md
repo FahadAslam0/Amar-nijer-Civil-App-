@@ -363,3 +363,112 @@ Finishing is estimated by area in sft, not per element.
     5.00 kg x taka 70 = taka 350.00. Skirting 0. Total known
     taka 11,073.00 = taka 110.73/sft, labour excluded, and
     excluding cement, sand and gauze cloth rates not entered.
+
+### False ceiling wizard (FN-03, 20 Dec 2026)
+
+Guided, type-first like paint/tiles. Q1 type with plain why/where:
+gypsum board, PVC tile/panel (format choice: 2x2 ft tile or
+decorative panel), mineral fibre grid, aluminium tile, WPC
+fluted panel, wooden panel. Q2 area sft with length x width
+helper, manual wastage % (default 5). Price: prominent editable
+"Your price (enter shop rate)" taka/sft; low/mid/upper band
+buttons only pre-fill a starting suggestion from
+docs/research/ceiling-partition-bd.md (checked 20 Dec 2026).
+Mid board suggestions, material only: gypsum 58 (band 55-85,
+Partex sheet taka 1,850/32 sft), PVC tile 33 (30.38-36.25,
+stale crawl, re-verify), PVC decorative panel 60
+(56.40-62.67), aluminium 690 supply only (single source),
+WPC fluted 266 (189-400). Mineral fibre board-only price NOT
+FOUND: band 120-160, mid 140, is INSTALLED grid system rate,
+labelled, framing off by default to avoid double counting.
+Wooden board-only NOT FOUND: band 250-1,000, mid 550, INSTALLED
+only, labelled, framing off by default.
+  - Quantity: purchased area = area x (1 + wastage). Pieces
+    exact = purchased area / sft per piece (gypsum sheet
+    8x4 = 32.00, PVC tile 2x2 = 4.00, PVC panel 9 ft x 10 in
+    = 7.50, mineral tile 4.00, aluminium 600x600 = 3.88,
+    WPC panel 9.50 editable assumption, wooden per sft);
+    ceil shown as buy quantity. Board cost = purchased area x
+    your price.
+  - Framing row rate taka/sft of ceiling, toggleable: gypsum
+    GI furring default 11, derived 8.77-12.96 from piece
+    prices assuming 10 ft piece at 400 mm centres, flagged
+    assumption (piece length unconfirmed; main channel/wall
+    angle NOT FOUND). Mineral T-grid 45 indicative
+    supplier-unconfirmed, off by default. PVC, aluminium,
+    WPC, wooden framing rates empty (NOT FOUND), excluded
+    until entered.
+  - Joint tape/putty row, gypsum only: default taka 2.73/sft
+    (tape derived 2.00-3.46/sft of board face; jointing
+    compound BD price NOT FOUND, add into rate if bought).
+  - Screws/hangers/anchors row: rate empty (NOT FOUND),
+    excluded until entered.
+  - Finishing paint toggle (default on for gypsum, off for
+    prefinished types): primer qty = area/165 L, rate per sft
+    empty (price not in database); emulsion qty =
+    area x 2/152.50 L, cost = area x 2 x taka 2.91/sft/coat
+    editable (Berger Easy Clean reference, same as paint).
+  - Insulation toggle: glasswool taka 17/sft mid editable
+    (14.23 at 25 mm to 20.39 at 50 mm foil; rockwool 50 mm
+    73.33), default off.
+  - Summary: per-row qty + cost, total known, cost/sft, your
+    price vs band, excluded rows, material-only note with
+    installed/system exceptions labelled. Blue box per
+    section, highlighted results, max 2 decimals.
+  - Worked example: 200 sft gypsum, your price taka 58,
+    wastage 5%: purchased 210.00 sft, sheets 6.56 (buy 7),
+    board taka 12,180.00. Framing 200 x 11 = taka 2,200.00.
+    Joint tape 200 x 2.73 = taka 546.00. Screws/hangers rate
+    not entered, excluded. Paint: primer 1.21 L rate not
+    entered, emulsion 2.62 L, taka 1,164.00. Insulation off.
+    Total known taka 16,090.00 = taka 80.45/sft, labour
+    excluded, excluding screws/hangers and primer rates.
+
+### Partition wall wizard (FN-04, 20 Dec 2026)
+
+Guided, type-first. Q1 type with plain why/where: gypsum both
+faces, cement board both faces (thickness choice 6/8 mm), PVC
+solid board, glass fixed/framed, glass frameless tempered.
+Q2 length x height ft, door/window deduction sft, manual
+wastage % (default 5). Net area = length x height - deduction;
+purchased area = net x (1 + wastage). Price: prominent
+editable shop-rate field taka/sft of partition; band buttons
+pre-fill suggestion from ceiling-partition-bd.md. Mid
+suggestions: gypsum both faces 116 (band 110-170, 2 x Partex
+57.81; fire board both faces about 228), cement 6 mm both
+faces 125, 8 mm 163 (EL Toro; Akij FiberCem NOT FOUND), PVC
+solid 18 mm 164 (band 120-250, Akij board taka 5,250/32,
+single board both faces finished), glass framed 365
+(band 205-800 INSTALLED), glass frameless tempered 1,000
+(band 800-1,200 INSTALLED).
+  - Quantity: board sheets exact = purchased area x faces /
+    32.00 sft per 8x4 sheet (faces = 2 gypsum/cement, 1 PVC
+    solid); ceil shown as buy. Glass quantity = purchased
+    sft. Main cost = purchased area x your price; gypsum/
+    cement rate covers board on both faces, stated in UI.
+  - Stud/track framing row for gypsum/cement: rate empty
+    (per-piece price NOT FOUND), excluded until entered.
+    Glass frame/fittings included in installed band; optional
+    extra row off by default for glass-only pricing.
+  - Insulation toggle: glasswool in cavity taka 17/sft mid
+    editable, default off.
+  - Finishing paint both faces toggle (default on for
+    gypsum/cement): painted area = net area x 2; primer qty
+    = painted/165 L, rate per sft per face empty; emulsion
+    qty = painted x 2/152.50 L, cost = painted x 2 x
+    taka 2.91/sft/coat editable.
+  - Skirting optional: running ft x taka/rft, rate empty
+    (NOT FOUND), default 0 rft, off.
+  - Summary: per-row qty + cost, total known, cost per net
+    sft, your price vs band, excluded rows; material-only
+    note, glass installed exception, door/hardware not
+    included (only deducted from area).
+  - Worked example: 10 x 9 ft gypsum, deduction 21 sft,
+    your price taka 116, wastage 5%: gross 90.00, net
+    69.00 sft, purchased 72.45 sft, sheets 72.45 x 2/32 =
+    4.53 (buy 5), board taka 8,404.20. Stud/track rate not
+    entered, excluded. Insulation off. Paint both faces:
+    painted 138.00 sft, primer 0.84 L rate not entered,
+    emulsion 1.81 L, taka 803.16. Skirting 0. Total known
+    taka 9,207.36 = taka 133.44/net sft, labour excluded,
+    excluding stud/track and primer rates.

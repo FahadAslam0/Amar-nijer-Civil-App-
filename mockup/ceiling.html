@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>False Ceiling Estimation - Amar Nijer Civil App</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{--paper:#F5F0E8;--paper2:#FAF7F0;--white:#fff;--ink:#1C1917;--ink2:#57534E;--ink3:#A8A29E;--blue:#1E40AF;--red:#C2410C;--hl:#FEF08A;--wash:#DBEAFE}
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:'IBM Plex Sans',system-ui,sans-serif;
+    background-image:radial-gradient(circle,#C5BFB0 1px,transparent 1px);background-size:20px 20px}
+  main{max-width:560px;margin:0 auto;padding:20px 14px 44px}
+  .sheet{background:var(--paper2);border:1.5px solid var(--ink);box-shadow:4px 4px 0 var(--ink);padding:18px 16px;position:relative}
+  .reg{position:absolute;font-family:'IBM Plex Mono',monospace;color:var(--ink3)}
+  .tl{top:6px;left:8px}.tr{top:6px;right:8px}.bl{bottom:6px;left:8px}.br{bottom:6px;right:8px}
+  .kicker{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.12em;color:var(--ink2)}
+  h1{font-size:26px;margin:6px 0 2px}
+  .sub{color:var(--ink2);font-size:14px;margin:0;line-height:1.55}
+  a.back{color:var(--blue);font-family:'IBM Plex Mono',monospace;font-size:12px;text-decoration:none}
+  h2{font-size:13px;letter-spacing:.12em;margin:24px 0 10px;border-bottom:1.5px solid var(--ink);padding-bottom:6px}
+  h2 .no{color:var(--blue);font-family:'IBM Plex Mono',monospace}
+  .q{font-size:16px;font-weight:600;margin:18px 0 8px}
+  .opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .opt{text-align:left;background:var(--white);border:1.5px solid var(--ink);box-shadow:2px 2px 0 var(--ink);
+    padding:11px 12px;cursor:pointer;font-family:inherit;color:var(--ink);min-height:72px;border-radius:3px}
+  .opt[aria-pressed="true"]{background:var(--wash);border-color:var(--blue)}
+  .opt .t{font-weight:600;font-size:15px}
+  .opt[aria-pressed="true"] .t{color:var(--blue)}
+  .opt .d{font-size:12.5px;color:var(--ink2);margin-top:3px;line-height:1.45}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+  label{display:block;font-size:12px;color:var(--ink2);letter-spacing:.04em}
+  label .unit{font-family:'IBM Plex Mono',monospace;color:var(--ink3)}
+  input{width:100%;margin-top:5px;padding:11px 10px;font-size:16px;
+    font-family:'IBM Plex Mono',monospace;color:var(--ink);background:var(--white);
+    border:1.5px solid var(--ink);border-radius:3px;min-height:48px}
+  input:focus{outline:2px solid var(--blue);outline-offset:1px}
+  .check{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--ink);min-height:48px}
+  .check input{width:22px;height:22px;min-height:0;margin:0;accent-color:var(--blue);flex:none}
+  .apply{width:100%;margin-top:12px;min-height:48px;background:var(--white);border:1.5px solid var(--blue);
+    color:var(--blue);border-radius:999px;font-family:'IBM Plex Sans',sans-serif;font-size:14px;
+    font-weight:600;cursor:pointer;box-shadow:2px 2px 0 var(--ink)}
+  .secres{margin-top:12px;background:var(--wash);border:1.5px solid var(--blue);padding:10px 12px;
+    font-family:'IBM Plex Mono',monospace;font-size:13px;line-height:1.7;overflow-x:auto}
+  .secres b{color:var(--blue)}
+  .secres mark{background:var(--hl);padding:0 4px}
+  .warn{margin-top:12px;background:var(--white);border:1.5px solid var(--red);padding:11px 12px;
+    font-size:13.5px;line-height:1.55;color:var(--ink)}
+  .warn b{color:var(--red)}
+  .rowcard{background:var(--white);border:1.5px solid var(--ink);box-shadow:2px 2px 0 var(--ink);
+    padding:13px 14px;margin-top:14px}
+  .rowcard.off{opacity:.55}
+  .rowhead{display:flex;align-items:flex-start;gap:10px}
+  .step{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--blue);letter-spacing:.08em;padding-top:3px;flex:none}
+  .rowhead .name{font-size:17px;font-weight:600}
+  .rowhead .name a{color:var(--ink);text-decoration:none;border-bottom:1.5px dotted var(--blue)}
+  .why{font-size:13.5px;color:var(--ink2);line-height:1.55;margin:5px 0 0}
+  .basis{font-family:'IBM Plex Mono',monospace;font-size:11.5px;color:var(--blue);line-height:1.6;margin:6px 0 0}
+  .rowhead .check{margin-left:auto;min-height:0;padding-top:2px}
+  .inputs{margin-top:11px}
+  .results{background:var(--white);border:1.5px solid var(--ink);box-shadow:2px 2px 0 var(--ink);padding:14px}
+  .row{display:flex;justify-content:space-between;gap:14px;padding:7px 0;border-bottom:1px dashed #D6CFC0;font-size:14px}
+  .row:last-child{border-bottom:0}
+  .row .v{font-family:'IBM Plex Mono',monospace;font-weight:600;text-align:right;white-space:nowrap}
+  .row.total .v{background:var(--hl);padding:0 5px}
+  .note{font-family:'Caveat',cursive;font-size:19px;color:var(--red);margin-top:10px;line-height:1.35}
+  footer{margin-top:18px;font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--ink3);letter-spacing:.06em;line-height:1.7}
+  @media(max-width:420px){.grid3{grid-template-columns:1fr 1fr}}
+
+  .opts.chips{grid-template-columns:1fr 1fr 1fr}
+  .opts.chips .opt{min-height:56px;text-align:center}
+  .opt .band{font-family:'IBM Plex Mono',monospace;font-size:11.5px;color:var(--blue);margin-top:4px}
+  .pricefield label{font-size:14px;font-weight:600;color:var(--ink)}
+  .pricefield input{font-size:22px;font-weight:600;border:2px solid var(--blue);background:var(--wash)}
+</style>
+</head>
+<body>
+<main>
+<div class="sheet">
+  <span class="reg tl">+</span><span class="reg tr">+</span><span class="reg bl">+</span><span class="reg br">+</span>
+  <a class="back" href="index.html">&#8592; HOME SHEET</a>
+
+  <div class="kicker" style="margin-top:10px">FN-03 &middot; FINISHING &middot; GUIDED ESTIMATION &middot; MOCKUP v0.1</div>
+  <h1>False Ceiling Estimation</h1>
+  <p class="sub">Area in square feet, and the real distinction is the
+  <b>type</b> of ceiling: board, framing, jointing and finishing follow from
+  that choice. Price bands are only a starting suggestion from Bangladeshi
+  dealer research: type your own shop rate over them. Costs are
+  <b>material only, no labour</b>, except where a row is clearly labelled
+  installed/system rate. Tap any material name for the
+  <a href="materials.html">Materials Database</a>.</p>
+
+  <h2><span class="no">01</span> &nbsp;QUESTIONS</h2>
+  <div class="q">Q1. What type of false ceiling?</div>
+  <p class="sub">Each type explains what it is and where it is used.
+  The taka band is a market starting suggestion only.</p>
+  <div class="opts" id="qType" style="margin-top:10px"></div>
+  <div id="formatWrap" hidden>
+    <div class="q">Q2. Which PVC format?</div>
+    <div class="opts chips" id="qFormat"></div>
+  </div>
+  <div class="q" id="qAreaLabel">Q2. How much ceiling area?</div>
+  <div class="grid">
+    <label>Ceiling area <span class="unit">(sft)</span>
+      <input id="area" type="number" inputmode="decimal" value="200" min="0" step="10"></label>
+    <label>Wastage <span class="unit">(%, manual)</span>
+      <input id="wastage" type="number" inputmode="decimal" value="5" min="0" step="1"></label>
+  </div>
+  <p class="sub" style="margin-top:14px">Do not know the area? Measure the room:</p>
+  <div class="grid" style="margin-top:8px">
+    <label>Length <span class="unit">(ft)</span>
+      <input id="hLen" type="number" inputmode="decimal" value="20" min="0" step="0.5"></label>
+    <label>Width <span class="unit">(ft)</span>
+      <input id="hWid" type="number" inputmode="decimal" value="10" min="0" step="0.5"></label>
+  </div>
+  <button class="apply" id="applyHelper" type="button">Use helper area</button>
+  <div class="secres" id="secArea"></div>
+  <div id="typeWarn"></div>
+
+  <h2><span class="no">02</span> &nbsp;BOARD AND YOUR PRICE</h2>
+  <p class="sub">Band buttons only fill a starting suggestion into the price
+  box. <b>Your price is what counts:</b> enter the rate from your shop or
+  dealer, material only unless the basis line says installed/system.</p>
+  <div class="opts chips" id="qBand" style="margin-top:10px"></div>
+  <div class="rowcard">
+    <div class="rowhead"><span class="step">MAIN</span>
+      <div><span class="name"><a href="materials.html" id="mainName">Board</a></span>
+      <p class="why" id="mainWhy"></p>
+      <p class="why" id="mainWhere"></p>
+      <p class="basis" id="mainBasis"></p></div></div>
+    <div class="inputs pricefield">
+      <label>Your price (enter shop rate) <span class="unit">(taka/sft, material only unless labelled installed)</span>
+        <input id="mainRate" type="number" inputmode="decimal" value="58" min="0" step="1"></label>
+    </div>
+    <div class="secres" id="mainBox"></div>
+  </div>
+
+  <h2><span class="no">03</span> &nbsp;FRAMING, JOINTING AND FINISHING</h2>
+  <p class="sub">The board is only part of a ceiling. Framing carries it,
+  joints are taped and filled, and gypsum needs paint. Every row is
+  toggleable and every rate editable. Rows marked rate needed are excluded
+  from the total until you enter your rate.</p>
+  <div id="rows"></div>
+
+  <h2><span class="no">04</span> &nbsp;SUMMARY</h2>
+  <div class="results" id="results"></div>
+  <div class="note" id="summaryNote"></div>
+  <footer>DRAWING NO. ANCA-FN03 &middot; SCALE: NTS &middot; PRICE BANDS ARE STARTING
+  SUGGESTIONS ONLY, ENTER YOUR SHOP RATE &middot; MATERIAL ONLY, LABOUR NOT INCLUDED
+  EXCEPT ROWS LABELLED INSTALLED/SYSTEM</footer>
+
+</div>
+</main>
+<script>
+
+const $=id=>document.getElementById(id);
+const fmt=(n,d=2)=>Number(n).toLocaleString('en-IN',{minimumFractionDigits:d,maximumFractionDigits:d});
+const hl=v=>`<mark>${v}</mark>`;
+const taka=n=>'&#2547;'+fmt(n);
+const num=(id,fb=0)=>{const v=parseFloat($(id).value);return isNaN(v)?fb:v;};
+function renderOpts(elId,options,get,set){
+  $(elId).innerHTML=options.map(o=>
+   `<button type="button" class="opt" data-id="${o.id}" aria-pressed="${get()===o.id}">
+      <span class="t">${o.t}</span>${o.d?`<div class="d">${o.d}</div>`:''}
+      ${o.band?`<div class="band">${o.band}</div>`:''}</button>`).join('');
+  $(elId).querySelectorAll('.opt').forEach(b=>b.addEventListener('click',()=>set(b.dataset.id)));
+}
+function bandButtons(elId,band,onPick){
+  const labels=['Low','Mid suggestion','Upper'];
+  $(elId).innerHTML=band.map((v,i)=>
+   `<button type="button" class="opt" data-v="${v}"><span class="t">${labels[i]}</span>
+    <div class="band">&#2547;${fmt(v, v%1?2:0)}/sft</div></button>`).join('');
+  $(elId).querySelectorAll('.opt').forEach(b=>b.addEventListener('click',()=>onPick(parseFloat(b.dataset.v))));
+}
+
+/* Catalogue from docs/research/ceiling-partition-bd.md, checked 20 Dec 2026.
+   Bands taka/sft starting suggestion only; user shop rate counts. */
+const TYPES={
+ gypsum:{name:'Gypsum Board Ceiling (12 mm sheet)',
+  t:'Gypsum board',d:'Smooth seamless ceiling, painted. The normal home and office choice for dry rooms.',
+  band:[55,58,85],unit:'sheets',per:32,perLabel:'8 x 4 ft sheet = 32.00 sft',
+  why:'Paper-faced gypsum sheet screwed to GI furring channel, joints taped and puttied, then painted. One flat seamless surface, lights and AC grills cut in easily.',
+  where:'Where used: bedrooms, living rooms, offices, dry interior ceilings. Standard gypsum is not for wet areas; use moisture-resistant board in humid zones.',
+  basis:'Basis: Partex 12 mm standard sheet \u09f31,850 / 32 sft = \u09f357.81/sft; retail band \u09f355-85/sft, board only, checked 20 Dec 2026.',
+  framing:{rate:11,label:'GI furring channel framing',
+    why:'Metal channels the board screws into, hung from the slab.',
+    basis:'Basis: derived about \u09f38.77-12.96/sft from furring channel piece prices, assuming 10 ft piece at 400 mm centres. Piece length was not confirmed on listings, so this is a flagged assumption. Main channel and wall angle prices NOT FOUND.'},
+  joint:true,paintDefault:true},
+ pvc:{name:'PVC Ceiling',
+  t:'PVC tile / panel',d:'Waterproof plastic ceiling. Bathroom, kitchen and low-cost rooms.',
+  formats:{
+   tile:{t:'2 x 2 ft tile',band:[30.38,33,36.25],unit:'pcs',per:4,perLabel:'2 x 2 ft tile = 4.00 sft',
+    basis:'Basis: RFL 2 x 2 ft tile \u09f3121.50-145 per tile = \u09f330.38-36.25/sft, board only. Source crawl was stale, re-verify shop price.'},
+   panel:{t:'Decorative panel',band:[56.40,60,62.67],unit:'pcs',per:7.5,perLabel:'9 ft x 10 in panel = 7.50 sft',
+    basis:'Basis: RFL decorative panel 9 ft x 10 in, \u09f356.40-62.67/sft, board only, checked 20 Dec 2026.'}},
+  why:'Light PVC tiles or interlocking panels on a light frame. Waterproof, termite-proof, wipes clean, no paint needed.',
+  where:'Where used: bathrooms, kitchens, balconies, low-cost ceilings. Fire caution: PVC gives harmful smoke if it burns and can sag in heat; no BD fire rating found, never treat it as fire-rated.',
+  framing:{rate:null,label:'PVC ceiling framing / T-bar',
+    why:'Light aluminium or GI frame the tiles or panels sit on.',
+    basis:'Basis: framing price NOT FOUND in research. PWD schedule quotes PVC on aluminium T-bar at \u09f3238-250/sft installed, for comparison only. Add your rate.'},
+  joint:false,paintDefault:false},
+ mineral:{name:'Mineral Fibre Grid Ceiling',
+  t:'Mineral fibre grid',d:'2 x 2 office tiles on T-grid. Acoustic, easy access above.',
+  band:[120,140,160],unit:'tiles',per:4,perLabel:'2 x 2 ft tile = 4.00 sft',
+  why:'Soft mineral fibre tiles laid into an exposed T-grid. Absorbs sound, and any tile lifts out for wiring or AC access above.',
+  where:'Where used: offices, clinics, commercial ceilings where services above need access.',
+  basis:'Basis: board-only price NOT FOUND in Bangladesh research. Band \u09f3120-160/sft is the private INSTALLED grid system rate (material + labour + grid), so framing is off by default to avoid double counting. Enter a board-only shop rate and switch framing on if you price it that way.',
+  framing:{rate:45,label:'T-grid framing',
+    why:'Exposed T-bar grid the tiles rest in.',
+    basis:'Basis: T-grid indication about \u09f345/sft, indicative and supplier-unconfirmed. Only add this if your main rate is board-only, not the installed system rate.'},
+  framingDefault:false,joint:false,paintDefault:false},
+ aluminium:{name:'Aluminium Ceiling Tile (600 x 600)',
+  t:'Aluminium tile',d:'Metal tiles, washable and durable. Commercial, kitchen, washroom.',
+  band:[690,690,690],unit:'tiles',per:3.88,perLabel:'600 x 600 mm tile = 3.88 sft',
+  why:'Powder-coated aluminium tiles on T-grid or clip-in frame. Non-combustible metal, washable, long life.',
+  where:'Where used: commercial space, kitchens, washrooms, places needing hygiene and durability.',
+  basis:'Basis: DML Metal Tile 600 x 600 at \u09f3690/sft supply only, excluding VAT, delivery and installation. Single source, no band found; verify with dealer.',
+  framing:{rate:null,label:'T-grid / clip-in framing',
+    why:'Grid or clip-in carriers for the metal tiles.',
+    basis:'Basis: aluminium grid price NOT FOUND in research. Add your rate.'},
+  joint:false,paintDefault:false},
+ wpc:{name:'WPC Fluted Panel Ceiling',
+  t:'WPC fluted panel',d:'Wood-look grooved panels. Decorative accent ceiling.',
+  band:[189,266,400],unit:'panels',per:9.5,perLabel:'panel about 9.50 sft, editable assumption',
+  why:'Wood-plastic composite panels with fluted grooves, wood look without solid wood problems. Moisture and termite resistant.',
+  where:'Where used: decorative ceiling accents, TV wall continuing to ceiling, restaurants and showrooms. No BD fire rating found.',
+  basis:'Basis: Meble BD panels computed \u09f3189-323/sft, guide material band \u09f3180-400/sft, board only. Panel size varies by model, sft per panel here is an editable assumption.',
+  framing:{rate:null,label:'Batten / framing for panels',
+    why:'Timber or metal battens the panels fix to.',
+    basis:'Basis: batten price NOT FOUND in research. Add your rate.'},
+  joint:false,paintDefault:false},
+ wooden:{name:'Wooden Panel Ceiling',
+  t:'Wooden panel',d:'Plyboard or veneer panels, warm premium look. Termite treatment needed.',
+  band:[250,550,1000],unit:'sft of panel',per:1,perLabel:'priced per sft, no standard piece',
+  why:'Plywood, plyboard or veneer panels fixed to framing, polished or painted. Rich warm look, highest maintenance.',
+  where:'Where used: premium homes, restaurants, feature ceilings. Termite treatment is required.',
+  basis:'Basis: board-only rate NOT FOUND. Band \u09f3250-1,000/sft is INSTALLED only (plyboard cluster \u09f3450-570/sft, Dec 2026 source), material + labour + framing together, so framing is off by default.',
+  framing:{rate:null,label:'Timber framing',
+    why:'Wooden or metal frame carrying the panels.',
+    basis:'Basis: only add if your main rate is board-only. Installed band already includes framing.'},
+  framingDefault:false,joint:false,paintDefault:false}
+};
+const state={type:'gypsum',format:'tile'};
+const spec=()=>{const t=TYPES[state.type];
+  return t.formats?Object.assign({},t,t.formats[state.format]):t;};
+
+function renderQuestions(){
+  renderOpts('qType',Object.entries(TYPES).map(([id,t])=>({id,t:t.t,d:t.d,
+    band:t.formats?'tile \u09f333 / panel \u09f360 per sft mid':'\u09f3'+t.band[1]+'/sft mid suggestion'})),
+    ()=>state.type,id=>{state.type=id;syncType();});
+  $('formatWrap').hidden=!TYPES[state.type].formats;
+  $('qAreaLabel').textContent=TYPES[state.type].formats?'Q3. How much ceiling area?':'Q2. How much ceiling area?';
+  if(TYPES[state.type].formats)
+    renderOpts('qFormat',Object.entries(TYPES[state.type].formats).map(([id,f])=>({id,t:f.t,
+      band:'\u09f3'+f.band[1]+'/sft mid'})),()=>state.format,id=>{state.format=id;syncType();});
+}
+function syncType(){
+  const s=spec();
+  renderQuestions();
+  $('mainName').textContent=s.name;
+  $('mainWhy').textContent=s.why;
+  $('mainWhere').textContent=s.where;
+  $('mainBasis').textContent=s.basis;
+  $('mainRate').value=s.band[1];
+  bandButtons('qBand',s.band,v=>{$('mainRate').value=v;calc();});
+  $('typeWarn').innerHTML=state.type==='pvc'?
+   `<div class="warn"><b>Fire caution:</b> PVC ceiling is waterproof and cheap,
+    but it gives harmful smoke if it burns. Keep it away from open flame and
+    very hot lights, and never treat it as fire-rated.</div>`:'';
+  buildRows();calc();
+}
+function rowCard(id,step,name,why,basis,inputsHtml,on){
+  return `<div class="rowcard" data-row="${id}">
+   <div class="rowhead"><span class="step">${step}</span>
+    <div><span class="name"><a href="materials.html">${name}</a></span>
+    <p class="why">${why}</p>${basis?`<p class="basis">${basis}</p>`:''}</div>
+    <label class="check"><input type="checkbox" class="row-on" ${on?'checked':''}></label></div>
+   ${inputsHtml}<div class="secres row-box"></div></div>`;
+}
+const rateInput=(cls,val,label)=>`<div class="grid inputs"><label>${label}
+  <input class="${cls}" type="number" inputmode="decimal" value="${val===null?'':val}"
+   min="0" step="0.01" placeholder="add your rate"></label></div>`;
+function buildRows(){
+  const s=spec();let h='';
+  h+=rowCard('framing','FRAME',s.framing.label,s.framing.why,s.framing.basis,
+    rateInput('r-rate',s.framing.rate,'Framing rate <span class="unit">(taka/sft of ceiling, editable)</span>'),
+    s.framingDefault!==false);
+  if(s.joint)h+=rowCard('joint','JOINT','Joint Tape and Putty (gypsum joints)',
+    'Mesh tape over every board joint, filled with jointing compound or putty, sanded flat. This is what makes gypsum look seamless instead of panelled.',
+    'Basis: joint tape derived \u09f32.00-3.46/sft of board face from Daraz BD mesh rolls; midpoint \u09f32.73 used, tape only. Gypsum jointing compound BD price NOT FOUND, add it into this rate if you buy it.',
+    rateInput('r-rate',2.73,'Joint tape/putty rate <span class="unit">(taka/sft, editable)</span>'),true);
+  h+=rowCard('screws','FIX','Screws, Hangers and Anchors',
+    'Drywall screws fixing board to channel, hanger rods or wires and anchors holding the frame to the slab.',
+    'Basis: drywall screw box, hanger and anchor prices NOT FOUND in research. Add your rate per sft.',
+    rateInput('r-rate',null,'Screws/hangers rate <span class="unit">(taka/sft, add your rate)</span>'),true);
+  h+=rowCard('paint','FINISH','Finishing Paint (primer + emulsion)',
+    'Gypsum must be painted. Primer seals the board and putty, emulsion gives the finish colour. Simple system here; full paint detail is in the Paint wizard.',
+    'Basis: emulsion \u09f32.91/sft/coat, Berger Easy Clean reference, coverage 152.50 sft/L/coat, 2 coats. Primer coverage 165 sft/L, primer price not in database, add rate per sft.',
+    `<div class="grid inputs">
+      <label>Primer rate <span class="unit">(taka/sft, 1 coat, add your rate)</span>
+        <input class="r-primer-rate" type="number" inputmode="decimal" value="" min="0" step="0.01" placeholder="add your rate"></label>
+      <label>Emulsion rate <span class="unit">(taka/sft/coat, editable)</span>
+        <input class="r-rate" type="number" inputmode="decimal" value="2.91" min="0" step="0.01"></label>
+     </div>`,s.paintDefault);
+  h+=rowCard('insulation','OPTION','Insulation (glasswool above ceiling)',
+    'Glasswool layer above the ceiling for heat and sound. Optional, common under tin or hot roofs and for AC rooms.',
+    'Basis: glasswool \u09f314.23/sft (25 mm) to \u09f320.39/sft (50 mm foil); mid about \u09f317/sft used. Rockwool board 50 mm is \u09f373.33/sft if you need fire/acoustic grade.',
+    rateInput('r-rate',17,'Insulation rate <span class="unit">(taka/sft, editable)</span>'),false);
+  $('rows').innerHTML=h;
+  $('rows').querySelectorAll('input').forEach(el=>el.addEventListener('input',calc));
+}
+function calc(){
+  const s=spec();
+  const area=Math.max(0,num('area')),wastage=Math.max(0,num('wastage')),wf=1+wastage/100;
+  const purch=area*wf,rate=Math.max(0,num('mainRate'));
+  $('secArea').innerHTML=`<b>Area</b><br>
+Ceiling area = ${hl(fmt(area)+' sft')} (${fmt(area/10.7639)} m2)<br>
+Helper check: ${fmt(num('hLen'))} x ${fmt(num('hWid'))} = ${fmt(num('hLen')*num('hWid'))} sft<br>
+Purchased area with ${fmt(wastage,0)}% wastage = ${fmt(purch)} sft`;
+  const qty=purch/s.per,buy=Math.ceil(qty),mainCost=purch*rate;
+  $('mainBox').innerHTML=`<b>${s.name} calculation</b><br>
+Purchased area = ${fmt(area)} sft x ${fmt(wf)} wastage = ${fmt(purch)} sft<br>
+Quantity = purchased area / piece size = ${fmt(purch)} / ${fmt(s.per)} (${s.perLabel})<br>
+Quantity needed = ${hl(fmt(qty)+' '+s.unit)}${s.per>1?` (buy ${fmt(buy,0)} ${s.unit})`:''}<br>
+Cost = ${fmt(purch)} sft x ${taka(rate)}/sft = ${hl(taka(mainCost))}`;
+  let total=mainCost,unknown=[];
+  const rows=[`<div class="row"><span>${s.name}</span><span class="v">${fmt(qty)} ${s.unit} &middot; ${taka(mainCost)}</span></div>`];
+  document.querySelectorAll('#rows .rowcard').forEach(card=>{
+    const id=card.dataset.row,on=card.querySelector('.row-on').checked;
+    card.classList.toggle('off',!on);
+    const box=card.querySelector('.row-box');
+    const name=card.querySelector('.name').textContent;
+    if(!on){box.innerHTML=`<b>${name}:</b> not included`;return;}
+    if(id==='paint'){
+      const er=Math.max(0,num2(card,'.r-rate')),prRaw=card.querySelector('.r-primer-rate').value;
+      const pr=prRaw===''?null:Math.max(0,parseFloat(prRaw)||0);
+      const eQty=area*2/152.50,pQty=area/165,eCost=area*2*er;
+      const pCost=pr===null?null:area*pr;
+      total+=eCost+(pCost||0);
+      if(pr===null)unknown.push('Primer (in finishing paint)');
+      box.innerHTML=`<b>Finishing paint calculation</b><br>
+Primer = ${fmt(area)} sft / 165 sft/L = ${hl(fmt(pQty)+' L')}, 1 coat<br>
+${pr===null?'Primer cost = price not in database, add your rate above':`Primer cost = ${fmt(area)} sft x ${taka(pr)}/sft = ${hl(taka(pCost))}`}<br>
+Emulsion = ${fmt(area)} sft x 2 coats / 152.50 sft/L/coat = ${hl(fmt(eQty)+' L')}<br>
+Emulsion cost = ${fmt(area)} sft x 2 coats x ${taka(er)}/sft/coat = ${hl(taka(eCost))}`;
+      rows.push(`<div class="row"><span>Finishing paint</span><span class="v">${fmt(eQty)} L emulsion${pCost!==null?' &middot; '+taka(eCost+pCost):' &middot; '+taka(eCost)+' + primer rate needed'}</span></div>`);
+      return;
+    }
+    const rRaw=card.querySelector('.r-rate').value;
+    const r=rRaw===''?null:Math.max(0,parseFloat(rRaw)||0);
+    const cost=r===null?null:area*r;
+    if(cost!==null)total+=cost;else unknown.push(name);
+    box.innerHTML=`<b>${name} calculation</b><br>
+${r===null?'Cost = price not in database, add your rate above':
+`Cost = ${fmt(area)} sft x ${taka(r)}/sft = ${hl(taka(cost))}`}`;
+    rows.push(`<div class="row"><span>${name}</span><span class="v">${cost!==null?taka(cost):'rate needed'}</span></div>`);
+  });
+  const perSft=area>0?total/area:0;
+  $('results').innerHTML=
+`<div class="row"><span>Ceiling area</span><span class="v">${fmt(area)} sft</span></div>
+ ${rows.join('')}
+ <div class="row total"><span>Total known cost</span><span class="v">${taka(total)}</span></div>
+ <div class="row total"><span>Cost per sft</span><span class="v">${taka(perSft)} / sft</span></div>
+ <div class="row"><span>Your board price vs suggestion band</span>
+   <span class="v">${taka(rate)} vs ${taka(s.band[0])} to ${taka(s.band[2])}</span></div>`;
+  $('summaryNote').textContent=(unknown.length?
+`Total excludes ${unknown.join(', ')}: price not in database yet, add your rate in that row and it joins the total. `:
+'All rows priced. ')
++'Labour/application cost is NOT included, except mineral fibre and wooden bands which are installed/system rates and labelled as such. Add fixing labour separately for material-only types.';
+}
+const num2=(card,sel)=>{const v=parseFloat(card.querySelector(sel).value);return isNaN(v)?0:v;};
+$('applyHelper').addEventListener('click',()=>{$('area').value=(num('hLen')*num('hWid')).toFixed(2);calc();});
+document.querySelectorAll('#area,#wastage,#hLen,#hWid,#mainRate').forEach(el=>el.addEventListener('input',calc));
+syncType();
+
+</script>
+</body>
+</html>
