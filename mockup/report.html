@@ -216,6 +216,7 @@ window.onerror=function(message,source,line){
      intermediate steps lose to quantity-needed/wastage/total lines. */
   /* PARSER_START */
   function num(s){return parseFloat(String(s).replace(/,/g,''));}
+  function trimNum(v){return String(parseFloat(v));}
   function fmt(v){
     var s=(Math.round(v*100)/100).toFixed(2),parts=s.split('.');
     parts[0]=parts[0].replace(/\B(?=(\d{3})+(?!\d))/g,',');
@@ -383,31 +384,95 @@ window.onerror=function(message,source,line){
     while((m=re.exec(line))!==null)out.push(num(m[1]));
     return out;
   }
+  function normalizeSteelRole(label){
+    var role=cleanLabel(label).toLowerCase()
+      .replace(/\(mm\)/g,'').replace(/\bbar\b/g,'')
+      .replace(/\bdia(?:meter)?\b/g,'').replace(/\s+/g,' ').trim();
+    if(role==='tie')return 'ties';
+    if(role==='stirrup')return 'stirrups';
+    if(role==='along l')return 'mesh along L';
+    if(role==='along b')return 'mesh along B';
+    if(role==='top mesh along l')return 'top mesh along L';
+    if(role==='top mesh along b')return 'top mesh along B';
+    if(role==='bar'||role==='steel'||role==='diameter'||role==='weight')return '';
+    return role;
+  }
+  function steelRoleFromText(text,current){
+    var s=String(text||'').toLowerCase();
+    if(/extra top/.test(s))return 'extra top';
+    if(/top mesh/.test(s))return 'top mesh';
+    if(/along l\b/.test(s))return 'mesh along L';
+    if(/along b\b/.test(s))return 'mesh along B';
+    if(/\btie weight\b|^\s*ties?\s*:/.test(s))return 'ties';
+    if(/stirrup/.test(s))return 'stirrups';
+    if(/distribution/.test(s))return 'distribution';
+    if(/vertical/.test(s))return 'vertical';
+    if(/horizontal/.test(s))return 'horizontal';
+    if(/main weight|^\s*main\s*:/.test(s))return 'main';
+    if(/^\s*bottom\s*:/.test(s))return 'bottom';
+    if(/^\s*top\s*:/.test(s))return 'top';
+    if(/\bmesh\b/.test(s)&&/weight\s*=/.test(s))return 'mesh';
+    return current||'';
+  }
   /* Steel kg by diameter for one calculation. Component weights in the
      calculators are net; scale them by final/net when a final total is
      present so diameter rows add to the saved total. Unresolvable steel
-     goes to diameterMm=null, never guessed. */
+     goes to diameterMm=null, never guessed. Components retain their
+     role (main, ties, mesh, etc.) and layer count for per-section
+     report lines, and are scaled/grouped exactly as the summary is. */
   function steelQuantities(c){
     var byDia={},unidentified=0,finalTotal=null,netTotal=null;
+    var components=[],diasUsed=[];
     var hints=steelHintsFor(c);
-    function add(dia,kg){
+    function noteDia(dia){
+      dia=parseFloat(dia);
+      if(isFinite(dia)&&dia>0&&diasUsed.indexOf(dia)===-1)diasUsed.push(dia);
+      return isFinite(dia)&&dia>0?dia:null;
+    }
+    function add(dia,kg,role,layers,labelOverride){
       if(!isFinite(kg)||kg<=0)return;
-      if(dia===null||dia===undefined)unidentified+=kg;
+      dia=noteDia(dia);
+      if(dia===null)unidentified+=kg;
       else byDia[dia]=(byDia[dia]||0)+kg;
+      components.push({diameterMm:dia,role:role||'',layers:layers||null,
+        labelOverride:labelOverride||'',kg:kg});
     }
     (c.results||[]).forEach(function(box){
       if(!/steel/i.test(box))return;
-      var lastDia=null;
-      String(box).split('\n').forEach(function(line){
+      var lines=String(box).split('\n');
+      var bottomLayers=null,shearLayers=null;
+      lines.forEach(function(line){
+        var m=line.match(/bottom mesh:\s*(\d+)\s*layers?/i);
+        if(m)bottomLayers=parseInt(m[1],10);
+        m=line.match(/layers\s*\(curtains\):\s*(\d+)/i);
+        if(m)shearLayers=parseInt(m[1],10);
+      });
+      function layersFor(role,line){
+        var m=String(line||'').match(/\b(\d+)\s*layers?\b/i);
+        if(m&&/mesh|vertical|horizontal|curtain/i.test(String(line)+' '+role))
+          return parseInt(m[1],10);
+        if(role==='mesh'||role==='mesh along L'||role==='mesh along B'
+           ||role==='main'||role==='distribution')return bottomLayers;
+        if(role==='vertical'||role==='horizontal')return shearLayers;
+        return null;
+      }
+      var lastDia=null,contextRole='';
+      lines.forEach(function(line){
         var diaMatch=line.match(/unit weight\s+([\d.]+)\s*mm/i)
           ||line.match(/\b([\d.]+)\s*mm\b[^=]*\bweight\s*=/i);
-        if(diaMatch)lastDia=parseFloat(diaMatch[1]);
+        if(diaMatch)lastDia=noteDia(diaMatch[1]);
+        var formulaDia=line.match(/unit weight\s*=\s*([\d.]+)\s*x\s*([\d.]+)\s*\/\s*162/i);
+        if(formulaDia&&formulaDia[1]===formulaDia[2])lastDia=noteDia(formulaDia[1]);
+        var role=steelRoleFromText(line,contextRole);
+        if(role!==contextRole
+           &&(/:/.test(line)||/weight\s*=/.test(line)||/top mesh/i.test(line)))
+          contextRole=role;
         if(/net total/i.test(line)){
           var vals=kgValues(line);
           if(vals.length){netTotal=vals[0];finalTotal=vals[vals.length-1];}
           return;
         }
-        if(/total steel\s*=/i.test(line)){
+        if(/total steel\s*=|steel total\s*=|^\s*total\s*=/i.test(line)){
           var tv=kgValues(line);if(tv.length)finalTotal=tv[0];return;
         }
         if(/top mesh/i.test(line)&&/weight\s*=/i.test(line)){
@@ -417,19 +482,27 @@ window.onerror=function(message,source,line){
             if(/top mesh/i.test(h.label)&&topDias.indexOf(h.diameterMm)===-1)
               topDias.push(h.diameterMm);
           });
-          add(topDias.length===1?topDias[0]:null,mv[mv.length-1]);return;
+          var topDia=diaMatch?parseFloat(diaMatch[1])
+            :(topDias.length===1?topDias[0]:null);
+          add(topDia,mv[mv.length-1],'top mesh',null);return;
         }
         if(/weight\s*=/i.test(line)&&!/unit weight/i.test(line)){
           var wv=kgValues(line);if(!wv.length)return;
           var dia=diaMatch?parseFloat(diaMatch[1]):lastDia;
-          add(dia,wv[wv.length-1]);return;
+          add(dia,wv[wv.length-1],contextRole,layersFor(contextRole,line));return;
         }
         if(/unit weight/i.test(line)&&/weight\s*=/i.test(line.replace(/unit weight/i,''))){
-          var uv=kgValues(line);if(uv.length)add(lastDia,uv[uv.length-1]);return;
+          var uv=kgValues(line);
+          if(uv.length)add(lastDia,uv[uv.length-1],contextRole,
+            layersFor(contextRole,line));
+          return;
         }
         /* explicit labelled line, e.g. "16 mm main steel = 19.27 kg" */
-        var ex=line.match(/\b([\d.]+)\s*mm\b.*?(?:steel|main|tie|stirrup|distribution|extra top|bottom|top).*?([\d,]+(?:\.\d+)?)\s*kg(?!\s*\/)/i);
-        if(ex&&!/unit weight|kg\/m/i.test(line))add(parseFloat(ex[1]),num(ex[2]));
+        var ex=line.match(/\b([\d.]+)\s*mm\b.*?(?:steel|main|ties?|stirrups?|distribution|extra top|bottom|top|mesh|vertical|horizontal).*?([\d,]+(?:\.\d+)?)\s*kg(?!\s*\/)/i);
+        if(ex&&!/unit weight|kg\/m/i.test(line)){
+          var exRole=steelRoleFromText(line,'');
+          add(parseFloat(ex[1]),num(ex[2]),exRole,layersFor(exRole,line));
+        }
       });
     });
     var componentSum=unidentified;
@@ -439,15 +512,36 @@ window.onerror=function(message,source,line){
       if(scale>0.5&&scale<2){
         Object.keys(byDia).forEach(function(k){byDia[k]*=scale;});
         unidentified*=scale;
+        components.forEach(function(comp){comp.kg*=scale;});
       }else if(finalTotal>componentSum){
-        unidentified+=finalTotal-componentSum;
+        add(null,finalTotal-componentSum,'',null);
       }
     }else if(finalTotal!==null&&componentSum===0){
+      var hintParts=[],seenHint={};
+      hints.forEach(function(h){
+        var role=normalizeSteelRole(h.label);
+        var key=h.diameterMm+'|'+role;
+        if(seenHint[key])return;seenHint[key]=1;
+        hintParts.push({diameterMm:h.diameterMm,role:role});
+      });
       var dias=[];
-      hints.forEach(function(h){if(dias.indexOf(h.diameterMm)===-1)dias.push(h.diameterMm);});
-      add(dias.length===1?dias[0]:null,finalTotal);
+      hintParts.forEach(function(h){
+        if(dias.indexOf(h.diameterMm)===-1)dias.push(h.diameterMm);
+      });
+      if(!dias.length)dias=diasUsed.slice();
+      var labelOverride='';
+      if(hintParts.length){
+        labelOverride=hintParts.map(function(h){
+          return trimNum(h.diameterMm)+' mm'+(h.role?' '+h.role:'');
+        }).join(' + ');
+      }else if(dias.length){
+        labelOverride=dias.map(function(dia){return trimNum(dia)+' mm';}).join(' + ');
+      }
+      add(dias.length===1?dias[0]:null,finalTotal,'',null,labelOverride);
+      componentSum=finalTotal;
     }
-    return {byDia:byDia,unidentified:unidentified,total:finalTotal};
+    return {byDia:byDia,unidentified:unidentified,components:components,
+      total:finalTotal!==null?finalTotal:componentSum};
   }
   function calcSummary(c){
     var map={};
@@ -466,7 +560,6 @@ window.onerror=function(message,source,line){
      "Steel: 28.18 kg", "Plaster: cement 0.33 bags, sand 1.67 cft".
      Display only: the summary parser above still reads the raw saved
      text, so totals are unaffected. */
-  function trimNum(v){return String(parseFloat(v));}
   function escapeRegExp(s){return String(s).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');}
   /* Strip every wastage phrase from a displayed material line, at any
      percentage. Quantities already include the allowance silently, so
@@ -574,9 +667,86 @@ window.onerror=function(message,source,line){
     if(/^[A-Z][a-z]/.test(text))text=text.charAt(0).toLowerCase()+text.slice(1);
     return ctx+': '+text;
   }
+  /* Per-section steel lines with rebar diameter and role, split into
+     components where component kg lines were saved. Grouping and scaling
+     come from steelQuantities(), the same parser as the summary, so the
+     lines add up to the summary steel-by-diameter totals. Diameter is
+     never guessed: unknown diameter shows role only, or plain Steel. */
+  function steelMaterialLines(c){
+    var comps=(steelQuantities(c).components||[]).map(function(comp){
+      return {diameterMm:comp.diameterMm,role:comp.role||'',
+        layers:comp.layers||null,labelOverride:comp.labelOverride||'',kg:comp.kg};
+    });
+    if(!comps.length)return [];
+    /* Footing bottom mesh both ways at one diameter reads as one mesh
+       line, e.g. "Steel (16 mm mesh, 2 layers): 520.19 kg". Different
+       diameters along L and B stay separate. */
+    var alongDias={};
+    comps.forEach(function(comp){
+      if(comp.role==='mesh along L'||comp.role==='mesh along B'){
+        var key=String(comp.diameterMm)+'|'+String(comp.layers);
+        alongDias[key]=alongDias[key]||{};
+        alongDias[key][comp.role]=1;
+      }
+    });
+    comps.forEach(function(comp){
+      if(comp.role==='mesh along L'||comp.role==='mesh along B'){
+        var pair=alongDias[String(comp.diameterMm)+'|'+String(comp.layers)];
+        if(pair&&pair['mesh along L']&&pair['mesh along B'])comp.role='mesh';
+      }
+    });
+    var groups=[],byKey={};
+    comps.forEach(function(comp){
+      var key=[comp.diameterMm,comp.role,comp.layers,comp.labelOverride].join('|');
+      if(!byKey[key]){
+        byKey[key]={diameterMm:comp.diameterMm,role:comp.role,
+          layers:comp.layers,labelOverride:comp.labelOverride,kg:0};
+        groups.push(byKey[key]);
+      }
+      byKey[key].kg+=comp.kg;
+    });
+    /* Round each displayed line to 2 decimals, reconciling the cents
+       within each diameter so displayed lines sum to the summary total
+       for that diameter. */
+    groups.forEach(function(g){g.cents=Math.round(g.kg*100);});
+    var diaKeys={};
+    groups.forEach(function(g){
+      var key=String(g.diameterMm);
+      if(!diaKeys[key])diaKeys[key]={exact:0,rounded:0,largest:null};
+      diaKeys[key].exact+=g.kg;diaKeys[key].rounded+=g.cents;
+      if(!diaKeys[key].largest||g.kg>diaKeys[key].largest.kg)
+        diaKeys[key].largest=g;
+    });
+    Object.keys(diaKeys).forEach(function(key){
+      var d=diaKeys[key];
+      var diff=Math.round(d.exact*100)-d.rounded;
+      if(diff&&d.largest&&d.largest.cents+diff>0)d.largest.cents+=diff;
+    });
+    return groups.map(function(g){
+      var inside=g.labelOverride;
+      if(!inside){
+        var parts=[];
+        if(g.diameterMm!==null&&g.diameterMm!==undefined)
+          parts.push(trimNum(g.diameterMm)+' mm');
+        if(g.role)parts.push(g.role);
+        inside=parts.join(' ');
+        if(g.layers&&g.layers>1)
+          inside+=(inside?', ':'')+g.layers+' layers';
+      }
+      return 'Steel'+(inside?' ('+inside+')':'')+': '+fmt(g.cents/100)+' kg';
+    });
+  }
+  function isSteelBox(box){
+    return /steel/i.test(box)&&/\d[\d,.]*\s*kg/i.test(box)
+      &&/steel calculation|shear wall steel|steel weight|reinforcement/i.test(box);
+  }
   /* prominent material lines for the main column */
   function materialLines(c){
     var out=[],seen={};
+    var steelLines=steelMaterialLines(c),steelInserted=false;
+    function pushLine(labelled){
+      if(!labelled||seen[labelled])return;seen[labelled]=1;out.push(labelled);
+    }
     (c.results||[]).forEach(function(box){
       var lines=String(box||'').split('\n').map(function(s){return s.trim();}).filter(Boolean);
       var picked=lines.filter(function(line,idx){
@@ -585,11 +755,16 @@ window.onerror=function(message,source,line){
       });
       if(!picked.length&&lines.length&&!/calculation$/i.test(lines[lines.length-1]))
         picked=[lines[lines.length-1]];
-      picked.forEach(function(line){
-        var labelled=labelledMaterialLine(box,line);
-        if(!labelled||seen[labelled])return;seen[labelled]=1;out.push(labelled);
-      });
+      if(steelLines.length&&isSteelBox(box)){
+        /* replace the generic steel total with diameter component lines */
+        picked.filter(function(line){return !/\bkg\b/i.test(line);})
+          .forEach(function(line){pushLine(labelledMaterialLine(box,line));});
+        if(!steelInserted){steelLines.forEach(pushLine);steelInserted=true;}
+        return;
+      }
+      picked.forEach(function(line){pushLine(labelledMaterialLine(box,line));});
     });
+    if(steelLines.length&&!steelInserted)steelLines.forEach(pushLine);
     return out;
   }
   function hintText(c){
