@@ -3,7 +3,7 @@
    { version:1,
      projects:[{id,name,created}],
      calculations:[{id,projectId,type,title,note,created,page,
-                    inputs:[{label,value}], results:[text], summaryText}] }
+                    inputs:[{label,value}], steelHints:[{label,diameterMm}], results:[text], summaryText}] }
    Android version will store the same shape permanently in Room. */
 (function(){
   'use strict';
@@ -27,7 +27,7 @@
     return d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})+
       ', '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
   }
-  window.AmarProjects={KEY:KEY,load:load,save:save,uid:uid,esc:esc,fmtDate:fmtDate,snapshotHash:snapshotHash};
+  window.AmarProjects={KEY:KEY,load:load,save:save,uid:uid,esc:esc,fmtDate:fmtDate,snapshotHash:snapshotHash,captureSteelHints:captureSteelHints};
 
   /* ---------- capture current calculator ---------- */
   function visible(el){
@@ -105,6 +105,38 @@
       var key=label+'|'+value;
       if(seen[key])return;seen[key]=1;
       out.push({label:label,value:value});
+    });
+    return out;
+  }
+  /* Structured steel diameter hints for report summary grouping.
+     Generic: dia/diameter fields and selected diameter chips only. */
+  function captureSteelHints(){
+    var out=[],seen={};
+    function add(label,dia){
+      dia=parseFloat(dia);
+      if(!isFinite(dia)||dia<=0)return;
+      var key=label+'|'+dia;
+      if(seen[key])return;seen[key]=1;
+      out.push({label:label,diameterMm:dia});
+    }
+    document.querySelectorAll('input,select').forEach(function(el){
+      if(el.closest('#amarSaveModal')||!visible(el))return;
+      var label=labelFor(el);
+      if(!/\bdia(?:meter)?\b/i.test(label))return;
+      var value=el.tagName==='SELECT'
+        ?(el.options[el.selectedIndex]?el.options[el.selectedIndex].textContent:el.value)
+        :el.value;
+      var m=String(value||'').match(/([\d.]+)/);
+      if(m)add(label,m[1]);
+    });
+    document.querySelectorAll('button[aria-pressed="true"]').forEach(function(btn){
+      if(btn.closest('#amarSaveModal')||!visible(btn))return;
+      var m=cleanText(btn.textContent).match(/^([\d.]+)\s*mm$/i);
+      if(!m)return;
+      var wrap=btn.closest('[aria-label]');
+      var label=wrap?wrap.getAttribute('aria-label'):'';
+      if(/dia|diameter|steel/i.test(label)||btn.closest('#diaChips'))
+        add(label||'Bar diameter',m[1]);
     });
     return out;
   }
@@ -282,7 +314,7 @@
 
   doSaveBtn.addEventListener('click',function(){
     if(saveInFlight)return;
-    var inputs=captureInputs(),results=captureResults();
+    var inputs=captureInputs(),results=captureResults(),steelHints=captureSteelHints();
     var title=cleanText(titleEl.value)||pageTitle();
     var d=load(),projectId=sel.value;
     if(projectId==='__new__'){
@@ -316,7 +348,7 @@
         existing.projectId=projectId;existing.title=title;
         existing.note=noteEl.value.trim();existing.type=pageType();
         existing.page=location.pathname.split('/').pop()+(location.hash||'');
-        existing.inputs=inputs;existing.results=results;
+        existing.inputs=inputs;existing.steelHints=steelHints;existing.results=results;
         existing.summaryText=captureSummary();existing.updated=now;
       }else{editCtx=null;}
     }
@@ -325,7 +357,7 @@
         id:uid(),projectId:projectId,type:pageType(),title:title,
         note:noteEl.value.trim(),created:now,
         page:location.pathname.split('/').pop()+(location.hash||''),
-        inputs:inputs,results:results,summaryText:captureSummary()
+        inputs:inputs,steelHints:steelHints,results:results,summaryText:captureSummary()
       });
     }
     try{save(d);}catch(e){

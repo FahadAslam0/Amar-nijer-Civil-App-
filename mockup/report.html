@@ -15,6 +15,15 @@
     background:var(--white);color:var(--ink);font-size:15px;font-weight:600;cursor:pointer;
     box-shadow:2px 2px 0 var(--ink);text-decoration:none;display:inline-flex;align-items:center}
   .toolbar .primary{background:var(--blue);color:#fff}
+  .version-toggle{display:inline-flex;gap:0}
+  .version-toggle button{box-shadow:2px 2px 0 var(--ink)}
+  .version-toggle button:first-child{border-radius:4px 0 0 4px}
+  .version-toggle button:last-child{border-radius:0 4px 4px 0;border-left:none}
+  .version-toggle button[aria-pressed="true"]{background:var(--blue);color:#fff}
+  body[data-version="without"] .calc-grid{grid-template-columns:minmax(0,1fr)}
+  body[data-version="without"] .hint{display:none!important}
+  .summary-group{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.12em;color:var(--blue);margin:16px 0 4px}
+  .summary-sub{font-size:14px;margin:14px 0 4px}
   .page{max-width:860px;margin:14px auto 28px;background:var(--paper2);border:1.5px solid var(--ink);
     box-shadow:4px 4px 0 var(--ink);padding:22px 24px;position:relative}
   .trademark{position:absolute;top:12px;right:16px;text-align:right;
@@ -76,9 +85,13 @@
   }
 </style>
 </head>
-<body>
+<body data-version="without">
 <div class="toolbar">
   <button class="primary" onclick="window.print()">Print / Save PDF</button>
+  <span class="version-toggle" role="group" aria-label="Report version">
+    <button type="button" id="versionWithout" aria-pressed="true">Without calculation</button>
+    <button type="button" id="versionWith" aria-pressed="false">With calculation</button>
+  </span>
   <a href="projects.html">&#8592; Back to Projects</a>
 </div>
 <div class="page" id="reportPage">
@@ -103,81 +116,258 @@
   }
   var calcs=d.calculations.filter(function(c){return c.projectId===project.id;});
   document.title=project.name+' - Estimation Report - Amar Nijer Civil App';
+  var versionButtons={without:document.getElementById('versionWithout'),
+    with:document.getElementById('versionWith')};
+  function setVersion(v){
+    document.body.dataset.version=v;
+    versionButtons.without.setAttribute('aria-pressed',v==='without'?'true':'false');
+    versionButtons.with.setAttribute('aria-pressed',v==='with'?'true':'false');
+  }
+  versionButtons.without.addEventListener('click',function(){setVersion('without');});
+  versionButtons.with.addEventListener('click',function(){setVersion('with');});
+  setVersion(new URLSearchParams(location.search).get('version')==='with'?'with':'without');
 
   /* ---------- material extraction from saved result text ----------
-     Saved boxes are plain text lines. Final lines (wastage / total / buy /
-     needed) win over intermediate steps, per box and per material, so a
-     box is never double-counted. Values are summed across boxes and
-     calculations only when a labelled quantity was matched confidently. */
-  var CATS=[
-    {key:'cement', label:'Cement', unit:'bags', buy:true,
-     re:/cement[^0-9]{0,24}([\d,]+(?:\.\d+)?)\s*bags?/i},
-    {key:'sand', label:'Sand', unit:'cft',
-     re:/sand[^0-9]{0,24}([\d,]+(?:\.\d+)?)\s*cft/i},
-    {key:'aggregate', label:'Aggregate', unit:'cft',
-     re:/aggregate[^0-9]{0,24}([\d,]+(?:\.\d+)?)\s*cft/i},
-    {key:'steel', label:'Steel', unit:'kg',
-     re:/(?:steel|weight)[^0-9]{0,40}([\d,]+(?:\.\d+)?)\s*kg/i},
-    {key:'bricks', label:'Bricks', unit:'Nos', buy:true,
-     re:/bricks?[^0-9]{0,24}([\d,]+(?:\.\d+)?)\s*(?:nos|pcs)?/i},
-    {key:'putty', label:'Wall putty', unit:'kg',
-     re:/putty[^0-9]{0,30}([\d,]+(?:\.\d+)?)\s*kg/i},
-    {key:'paint', label:'Paint / primer', unit:'L',
-     re:/(?:emulsion|primer|paint|sealer|distemper|weathercoat|enamel)[^0-9]{0,30}([\d,]+(?:\.\d+)?)\s*L\b/i},
-    {key:'tiles', label:'Tiles', unit:'pcs', buy:true,
-     re:/tiles?[^0-9]{0,30}([\d,]+(?:\.\d+)?)\s*(?:pcs|nos)/i},
-    {key:'boxes', label:'Tile boxes', unit:'boxes', buy:true,
-     re:/([\d,]+(?:\.\d+)?)\s*boxes/i},
-    {key:'sheets', label:'Boards / sheets', unit:'sheets', buy:true,
-     re:/([\d,]+(?:\.\d+)?)\s*sheets?/i}
-  ];
+     Saved boxes are plain text. Only final, confidently labelled quantity
+     lines are summed. Cost/rate/coverage/buy segments are excluded, and
+     intermediate steps lose to quantity-needed/wastage/total lines. */
+  /* PARSER_START */
   function num(s){return parseFloat(String(s).replace(/,/g,''));}
   function fmt(v){return (Math.round(v*100)/100).toLocaleString('en-US',
     {minimumFractionDigits:2,maximumFractionDigits:2});}
-  function isFinalLine(line){
-    return /wastage|total|buy|needed|quantity needed|net total|purchased/i.test(line);
+  function cleanLabel(s){return String(s||'').replace(/\s+/g,' ').trim();}
+  function boxTitle(box){return cleanLabel(String(box||'').split('\n')[0]||'')
+    .replace(/\s+calculation$/i,'').replace(/:$/,'');}
+  function isExcludedSegment(seg){
+    return /\bcost\b|\brate\b|\bprice\b|coverage|implied|suggestion|per\s+(?:bag|sheet|box|l|kg|sft|pc|roll)\b|taka|৳/i.test(seg);
   }
-  /* quantities for one saved box: {catKey:value} final-line value preferred */
-  function boxQuantities(boxText){
-    var lines=String(boxText||'').split('\n');
-    var found={};
-    CATS.forEach(function(cat){
-      var finalVal=null,lastVal=null;
-      lines.forEach(function(line){
-        /* split compound lines so "cement X, sand Y" matches per segment,
-           and a line with net + wastage values keeps the last (final) one */
-        line.split(/[,;]/).forEach(function(seg){
-          if(/\bbuy\b/i.test(seg))return; /* exact qty wins; summary adds buy ceil */
-          var m=seg.match(cat.re);
-          if(!m)return;
-          var v=num(m[1]);
-          if(!isFinite(v))return;
-          lastVal=v;
-          if(isFinalLine(line))finalVal=v;
+  function lineScore(line){
+    var score=0;
+    if(/quantity needed|with\s+[\d.]+%\s*wastage|net total/i.test(line))score+=60;
+    else if(/\btotal\b|\bneeded\b|purchased/i.test(line))score+=45;
+    if(/with wastage|wastage\s*=/i.test(line))score+=35;
+    if(/exact/i.test(line))score+=8;
+    if(/per wall|per footing|per column|per beam|per slab/i.test(line))score-=25;
+    if(/net\s*=/i.test(line))score-=12;
+    return score;
+  }
+  /* Best quantity matching regex in a box. Regex capture 1 is the value.
+     Segments are comma/semicolon separated so compound final lines work. */
+  function bestQuantity(box,re,opts){
+    opts=opts||{};var best=null;
+    String(box||'').split('\n').forEach(function(line,li){
+      if(/not included/i.test(line))return;
+      line.split(/[,;·]/).forEach(function(seg){
+        seg=seg.split(/\bbuy\b/i)[0];
+        if(isExcludedSegment(seg))return;
+        if(opts.reject&&opts.reject.test(seg))return;
+        var m=seg.match(re);if(!m)return;
+        var v=num(m[1]);if(!isFinite(v)||v<=0)return;
+        var score=lineScore(line)+(opts.score||0);
+        if(!best||score>best.score||(score===best.score&&li<best.line))
+          best={value:v,score:score,line:li};
+      });
+    });
+    return best?best.value:null;
+  }
+  function addQty(map,group,label,unit,value,buy){
+    if(value===null||!isFinite(value)||value<=0)return;
+    var key=group+'|'+label+'|'+unit;
+    if(!map[key])map[key]={group:group,label:label,unit:unit,value:0,buy:!!buy};
+    map[key].value+=value;
+  }
+  var STRUCT_DEFS=[
+    {label:'Cement',unit:'bags',buy:true,
+     re:/cement[^0-9]{0,28}([\d,]+(?:\.\d+)?)\s*bags?\b/i},
+    {label:'Sand',unit:'cft',reject:/sandpaper/i,
+     re:/(?:^|\s)sand(?!\s*paper)[^0-9]{0,28}([\d,]+(?:\.\d+)?)\s*cft\b/i},
+    {label:'Aggregate',unit:'cft',
+     re:/aggregate[^0-9]{0,28}([\d,]+(?:\.\d+)?)\s*cft\b/i},
+    {label:'Bricks',unit:'Nos',buy:true,reject:/per sft|cu\.in|module|solid/i,
+     re:/bricks?(?:\s+net)?[^0-9]{0,28}([\d,]+(?:\.\d+)?)\s*(?:nos|pcs)\b/i}
+  ];
+  function structuralQuantities(box,map){
+    STRUCT_DEFS.forEach(function(def){
+      addQty(map,'Structural materials',def.label,def.unit,
+        bestQuantity(box,def.re,{reject:def.reject}),def.buy);
+    });
+  }
+  function finishingQuantities(c,box,map){
+    var title=boxTitle(box),type=String(c.type||'').toLowerCase();
+    if(/not included/i.test(box.split('\n')[0]||''))return;
+    var v;
+    /* Paint / painter materials. Coat boxes are titled by material. */
+    if(/wall putty/i.test(title)){
+      v=bestQuantity(box,/([\d,]+(?:\.\d+)?)\s*kg\b/i);
+      addQty(map,'Finishing materials — Paint','Wall putty','kg',v,false);return;
+    }
+    if(/primer|sealer|emulsion|plastic paint|weathercoat|distemper|enamel|waterproofing coating/i.test(title)
+       &&!/finishing paint/i.test(title)){
+      v=bestQuantity(box,/([\d,]+(?:\.\d+)?)\s*L\b/i);
+      addQty(map,'Finishing materials — Paint',title,'L',v,false);return;
+    }
+    if(/finishing paint/i.test(title)){
+      v=bestQuantity(box,/primer.*=\s*([\d,]+(?:\.\d+)?)\s*L\b/i);
+      addQty(map,'Finishing materials — Paint','Primer / Sealer','L',v,false);
+      v=bestQuantity(box,/emulsion.*=\s*([\d,]+(?:\.\d+)?)\s*L\b/i);
+      addQty(map,'Finishing materials — Paint','Emulsion paint','L',v,false);return;
+    }
+    if(/sandpaper/i.test(title)){
+      v=bestQuantity(box,/([\d,]+(?:\.\d+)?)\s*(?:sheets|nos)\b/i);
+      addQty(map,type==='tiles'?'Finishing materials — Tiles':'Finishing materials — Paint',
+        'Sandpaper','sheets',v,true);return;
+    }
+    if(/masking tape/i.test(title)){
+      v=bestQuantity(box,/([\d,]+(?:\.\d+)?)\s*(?:rolls|nos)\b/i);
+      addQty(map,'Finishing materials — Paint','Masking tape','rolls',v,true);return;
+    }
+    if(/drop sheets/i.test(title)){
+      v=bestQuantity(box,/([\d,]+(?:\.\d+)?)\s*(?:sheets|nos)\b/i);
+      addQty(map,'Finishing materials — Paint','Drop sheets','sheets',v,true);return;
+    }
+    /* Tiles work */
+    if(/^tiles$/i.test(title)||/tiles calculation/i.test(box.split('\n')[0]||'')){
+      v=bestQuantity(box,/([\d,]+(?:\.\d+)?)\s*pcs\b/i);
+      addQty(map,'Finishing materials — Tiles','Tiles','pcs',v,true);
+      v=bestQuantity(box,/([\d,]+(?:\.\d+)?)\s*boxes\b/i);
+      addQty(map,'Finishing materials — Tiles','Tile boxes','boxes',v,true);return;
+    }
+    if(/tile adhesive/i.test(title)){
+      v=bestQuantity(box,/([\d,]+(?:\.\d+)?)\s*bags?\b/i);
+      addQty(map,'Finishing materials — Tiles','Tile adhesive','bags',v,true);return;
+    }
+    if(/tiles putting/i.test(title)){
+      v=bestQuantity(box,/([\d,]+(?:\.\d+)?)\s*kg\b/i);
+      addQty(map,'Finishing materials — Tiles','Tiles putting (joint filler)','kg',v,false);return;
+    }
+    if(/vixol|cleaning agent/i.test(title)){
+      v=bestQuantity(box,/([\d,]+(?:\.\d+)?)\s*L\b/i);
+      addQty(map,'Finishing materials — Tiles','Cleaning agent (Vixol)','L',v,false);return;
+    }
+    if(/gauze/i.test(title)){
+      v=bestQuantity(box,/([\d,]+(?:\.\d+)?)\s*pcs\b/i);
+      addQty(map,'Finishing materials — Tiles','Gauze cloth','pcs',v,true);return;
+    }
+    if(/spacers/i.test(title)){
+      v=bestQuantity(box,/([\d,]+(?:\.\d+)?)\s*pcs\b/i);
+      addQty(map,'Finishing materials — Tiles','Tile spacers','pcs',v,true);return;
+    }
+    if(/skirting/i.test(title)){
+      v=bestQuantity(box,/([\d,]+(?:\.\d+)?)\s*rft\b/i);
+      addQty(map,'Finishing materials — Tiles','Skirting','rft',v,false);return;
+    }
+    /* Ceiling / partition main board or glass quantity */
+    if((type==='ceiling'||type==='partition')
+       &&/ceiling|partition|board|panel|glass/i.test(title)
+       &&!/framing|insulation|skirting|paint/i.test(title)){
+      var m=null,best=null;
+      String(box).split('\n').forEach(function(line){
+        if(!/quantity needed|board quantity|glass quantity/i.test(line))return;
+        line.split(/[,;·]/).forEach(function(seg){
+          seg=seg.split(/\bbuy\b/i)[0];
+          var mm=seg.match(/([\d,]+(?:\.\d+)?)\s*(sheets|pcs|panels|sft of glass|sft)\b/i);
+          if(mm)best={value:num(mm[1]),unit:/glass/i.test(mm[2])?'sft':mm[2].toLowerCase()};
         });
       });
-      var v=(finalVal!==null?finalVal:lastVal);
-      /* steel final line often reads "Net total = X kg, with wastage = Y kg":
-         the last kg value on a final line in a steel box is the final steel */
-      if(cat.key==='steel'&&/steel/i.test(boxText)){
-        lines.forEach(function(line){
-          if(!isFinalLine(line))return;
-          var kgs=line.match(/([\d,]+(?:\.\d+)?)\s*kg/gi);
-          if(kgs&&kgs.length)v=num(kgs[kgs.length-1]);
-        });
-      }
-      if(v!==null&&v>0)found[cat.key]=v;
-    });
-    return found;
+      if(best)addQty(map,'Finishing materials — Ceiling / Partition',title,
+        best.unit,best.value,best.unit!=='sft');
+    }
   }
-  function calcQuantities(c){
-    var totals={};
+  function steelHintsFor(c){
+    var hints=[];
+    (c.steelHints||[]).forEach(function(h){
+      var d=parseFloat(h.diameterMm||h.diameter||h.value);
+      if(isFinite(d)&&d>0)hints.push({label:String(h.label||''),diameterMm:d});
+    });
+    if(!hints.length){
+      (c.inputs||[]).forEach(function(x){
+        if(!/\bdia(?:meter)?\b/i.test(x.label||''))return;
+        var m=String(x.value||'').match(/([\d.]+)/);
+        if(m)hints.push({label:String(x.label||''),diameterMm:parseFloat(m[1])});
+      });
+    }
+    return hints;
+  }
+  function kgValues(line){
+    var out=[],re=/([\d,]+(?:\.\d+)?)\s*kg(?!\s*\/)/gi,m;
+    while((m=re.exec(line))!==null)out.push(num(m[1]));
+    return out;
+  }
+  /* Steel kg by diameter for one calculation. Component weights in the
+     calculators are net; scale them by final/net when a final total is
+     present so diameter rows add to the saved total. Unresolvable steel
+     goes to diameterMm=null, never guessed. */
+  function steelQuantities(c){
+    var byDia={},unidentified=0,finalTotal=null,netTotal=null;
+    var hints=steelHintsFor(c);
+    function add(dia,kg){
+      if(!isFinite(kg)||kg<=0)return;
+      if(dia===null||dia===undefined)unidentified+=kg;
+      else byDia[dia]=(byDia[dia]||0)+kg;
+    }
     (c.results||[]).forEach(function(box){
-      var q=boxQuantities(box);
-      Object.keys(q).forEach(function(k){totals[k]=(totals[k]||0)+q[k];});
+      if(!/steel/i.test(box))return;
+      var lastDia=null;
+      String(box).split('\n').forEach(function(line){
+        var diaMatch=line.match(/unit weight\s+([\d.]+)\s*mm/i)
+          ||line.match(/\b([\d.]+)\s*mm\b[^=]*\bweight\s*=/i);
+        if(diaMatch)lastDia=parseFloat(diaMatch[1]);
+        if(/net total/i.test(line)){
+          var vals=kgValues(line);
+          if(vals.length){netTotal=vals[0];finalTotal=vals[vals.length-1];}
+          return;
+        }
+        if(/total steel\s*=/i.test(line)){
+          var tv=kgValues(line);if(tv.length)finalTotal=tv[0];return;
+        }
+        if(/top mesh/i.test(line)&&/weight\s*=/i.test(line)){
+          var mv=kgValues(line);if(!mv.length)return;
+          var topDias=[];
+          hints.forEach(function(h){
+            if(/top mesh/i.test(h.label)&&topDias.indexOf(h.diameterMm)===-1)
+              topDias.push(h.diameterMm);
+          });
+          add(topDias.length===1?topDias[0]:null,mv[mv.length-1]);return;
+        }
+        if(/weight\s*=/i.test(line)&&!/unit weight/i.test(line)){
+          var wv=kgValues(line);if(!wv.length)return;
+          var dia=diaMatch?parseFloat(diaMatch[1]):lastDia;
+          add(dia,wv[wv.length-1]);return;
+        }
+        if(/unit weight/i.test(line)&&/weight\s*=/i.test(line.replace(/unit weight/i,''))){
+          var uv=kgValues(line);if(uv.length)add(lastDia,uv[uv.length-1]);return;
+        }
+        /* explicit labelled line, e.g. "16 mm main steel = 19.27 kg" */
+        var ex=line.match(/\b([\d.]+)\s*mm\b.*?(?:steel|main|tie|stirrup|distribution|extra top|bottom|top).*?([\d,]+(?:\.\d+)?)\s*kg(?!\s*\/)/i);
+        if(ex&&!/unit weight|kg\/m/i.test(line))add(parseFloat(ex[1]),num(ex[2]));
+      });
     });
-    return totals;
+    var componentSum=unidentified;
+    Object.keys(byDia).forEach(function(k){componentSum+=byDia[k];});
+    if(finalTotal!==null&&componentSum>0){
+      var scale=finalTotal/componentSum;
+      if(scale>0.5&&scale<2){
+        Object.keys(byDia).forEach(function(k){byDia[k]*=scale;});
+        unidentified*=scale;
+      }else if(finalTotal>componentSum){
+        unidentified+=finalTotal-componentSum;
+      }
+    }else if(finalTotal!==null&&componentSum===0){
+      var dias=[];
+      hints.forEach(function(h){if(dias.indexOf(h.diameterMm)===-1)dias.push(h.diameterMm);});
+      add(dias.length===1?dias[0]:null,finalTotal);
+    }
+    return {byDia:byDia,unidentified:unidentified,total:finalTotal};
   }
+  function calcSummary(c){
+    var map={};
+    (c.results||[]).forEach(function(box){
+      structuralQuantities(box,map);
+      finishingQuantities(c,box,map);
+    });
+    return {materials:map,steel:steelQuantities(c)};
+  }
+  /* PARSER_END */
   /* prominent material lines for the main column */
   function materialLines(c){
     var out=[],seen={};
@@ -185,7 +375,7 @@
       var lines=String(box||'').split('\n').map(function(s){return s.trim();}).filter(Boolean);
       var picked=lines.filter(function(line){
         return isFinalLine(line)&&/\d/.test(line)&&
-          /cement|sand|aggregate|steel|brick|putty|primer|emulsion|paint|tile|sheet|box|kg|bags|cft|litre|\bL\b|pcs|nos|total|cost|৳/i.test(line);
+          /cement|sand|aggregate|steel|brick|putty|primer|emulsion|paint|tile|sheet|box|kg|bags|cft|litre|\bL\b|pcs|nos|rolls|rft|total|cost|৳/i.test(line);
       });
       if(!picked.length&&lines.length)picked=[lines[lines.length-1]];
       picked.forEach(function(line){
@@ -240,27 +430,72 @@
     html+='</div></section>';
   });
 
-  /* ---------- material summary summation ---------- */
-  var grand={},perCalc=[];
+  /* ---------- material summary summation, grouped by work family ---------- */
+  var grand={},steelGrand={},steelUnidentified=0,steelTotal=0;
   calcs.forEach(function(c){
-    var q=calcQuantities(c);
-    perCalc.push({title:c.title,q:q});
-    Object.keys(q).forEach(function(k){grand[k]=(grand[k]||0)+q[k];});
+    var sum=calcSummary(c);
+    Object.keys(sum.materials).forEach(function(k){
+      var item=sum.materials[k];
+      if(!grand[k])grand[k]={group:item.group,label:item.label,unit:item.unit,value:0,buy:item.buy};
+      grand[k].value+=item.value;
+    });
+    Object.keys(sum.steel.byDia).forEach(function(d){
+      steelGrand[d]=(steelGrand[d]||0)+sum.steel.byDia[d];
+      steelTotal+=sum.steel.byDia[d];
+    });
+    steelUnidentified+=sum.steel.unidentified;
+    steelTotal+=sum.steel.unidentified;
   });
   html+='<h2><span class="no">03</span> &nbsp;MATERIAL SUMMARY — WHOLE PROJECT</h2>';
-  var grandKeys=CATS.filter(function(cat){return grand[cat.key]>0;});
-  if(grandKeys.length){
-    html+='<table><tr><th>Material</th><th>Total quantity</th></tr>'
-      +grandKeys.map(function(cat){
-        var v=grand[cat.key];
-        return '<tr><td>'+esc(cat.label)+'</td><td class="val">'+fmt(v)+' '+esc(cat.unit)
-          +(cat.buy?' &nbsp;(buy '+Math.ceil(v).toLocaleString('en-US')+')':'')
-          +'</td></tr>';
-      }).join('')+'</table>';
-    html+='<p class="basis">Totals are summed from the final quantity line of each saved '
-      +'calculation section (wastage / total / buy line where present), so intermediate '
-      +'steps are not double-counted. Only confidently labelled quantities are included; '
-      +'check any material not listed here against its calculation block above. '
+  var groupOrder=['Structural materials','Finishing materials — Paint',
+    'Finishing materials — Tiles','Finishing materials — Ceiling / Partition'];
+  var anySummary=Object.keys(grand).length||steelTotal>0;
+  if(anySummary){
+    groupOrder.forEach(function(group){
+      var items=Object.keys(grand).map(function(k){return grand[k];})
+        .filter(function(x){return x.group===group&&x.value>0;})
+        .sort(function(a,b){return a.label.localeCompare(b.label);});
+      if(group==='Structural materials'&&steelTotal>0){
+        html+='<div class="summary-group">STRUCTURAL MATERIALS</div>';
+        if(items.length){
+          html+='<table><tr><th>Material</th><th>Total quantity</th></tr>'
+            +items.map(function(x){
+              return '<tr><td>'+esc(x.label)+'</td><td class="val">'+fmt(x.value)+' '+esc(x.unit)
+                +(x.buy?' &nbsp;(buy '+Math.ceil(x.value).toLocaleString('en-US')+')':'')+'</td></tr>';
+            }).join('')+'</table>';
+        }
+        html+='<h3 class="summary-sub">Steel by diameter</h3>';
+        html+='<table><tr><th>Steel diameter</th><th>Total quantity</th></tr>';
+        [6,8,10,12,16,20,25,32].forEach(function(d){
+          if(steelGrand[d]>0)
+            html+='<tr><td>'+d+' mm steel</td><td class="val">'+fmt(steelGrand[d])+' kg</td></tr>';
+        });
+        Object.keys(steelGrand).map(Number).sort(function(a,b){return a-b;}).forEach(function(d){
+          if([6,8,10,12,16,20,25,32].indexOf(d)===-1&&steelGrand[d]>0)
+            html+='<tr><td>'+d+' mm steel</td><td class="val">'+fmt(steelGrand[d])+' kg</td></tr>';
+        });
+        if(steelUnidentified>0.005)
+          html+='<tr><td>Steel, diameter not identified</td><td class="val">'
+            +fmt(steelUnidentified)+' kg</td></tr>';
+        html+='<tr><td><b>Total steel</b></td><td class="val"><b>'+fmt(steelTotal)+' kg</b></td></tr></table>';
+        return;
+      }
+      if(!items.length)return;
+      html+='<div class="summary-group">'+esc(group.toUpperCase())+'</div>';
+      html+='<table><tr><th>Material</th><th>Total quantity</th></tr>'
+        +items.map(function(x){
+          return '<tr><td>'+esc(x.label)+'</td><td class="val">'+fmt(x.value)+' '+esc(x.unit)
+            +(x.buy?' &nbsp;(buy '+Math.ceil(x.value).toLocaleString('en-US')+')':'')+'</td></tr>';
+        }).join('')+'</table>';
+    });
+    html+='<p class="basis">Parsing basis: totals come only from final, confidently labelled '
+      +'quantity lines in each saved calculation (quantity-needed / wastage / total lines). '
+      +'Cost, rate, coverage and buy-rounded segments are excluded, so intermediate steps '
+      +'are not double-counted. Steel is grouped by the diameter stated with its weight; '
+      +'component weights are scaled to the saved final total when wastage is included. '
+      +'Steel whose diameter cannot be tied confidently to a weight is shown separately, '
+      +'never guessed. Paint, tiles and ceiling/partition materials are grouped by work '
+      +'family. Check any material not listed here against its calculation block above. '
       +'Estimation only; verify on site before purchase.</p>';
   }else{
     html+='<p class="empty">No material quantities could be summed confidently from the '
