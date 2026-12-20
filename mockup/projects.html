@@ -4,12 +4,22 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Projects - Amar Nijer Civil App</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<!-- Fonts load async so a slow/blocked font request can never leave the page
-     stuck blank; system fonts show first, webfonts swap in (display=swap). -->
-<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet"></noscript>
+<script>
+window.__amarPageErrors=[];
+window.onerror=function(message,source,line){
+  var text=String(message||'Unknown error')+(line?' (line '+line+')':'');
+  window.__amarPageErrors.push(text);
+  var tries=0;
+  (function show(){
+    try{
+      var box=document.getElementById('fatalError');
+      if(box){box.hidden=false;box.innerHTML='<b>Page error:</b> '+text.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'<br>Your saved data was not deleted. Try reloading, or open in Chrome in the same browser where you saved.';return;}
+    }catch(e){}
+    if(++tries<40)setTimeout(show,50);
+  })();
+  return false;
+};
+</script>
 <style>
   :root{--paper:#F5F0E8;--paper2:#FAF7F0;--white:#fff;--ink:#1C1917;--ink2:#57534E;--ink3:#A8A29E;--blue:#1E40AF;--red:#C2410C;--hl:#FEF08A;--wash:#DBEAFE}
   *{box-sizing:border-box}
@@ -78,6 +88,8 @@
 
     <div id="listView">
       <h2><span class="no">01</span> &nbsp;YOUR PROJECTS</h2>
+      <div id="fatalError" class="errbox" hidden></div>
+      <div id="storageWarning" class="errbox" hidden></div>
       <div id="initError" class="errbox" hidden></div>
       <div id="projectList"><div class="empty">Loading projects&hellip;</div></div>
       <noscript><div class="errbox"><b>JavaScript is off or blocked</b> in this browser,
@@ -131,46 +143,60 @@
       Saving there updates this calculation instead of creating a duplicate.</div>
   </div>
 </div>
-<script src="project.js?v=20261220d"></script>
 <script>
 (function(){
   'use strict';
   var $=function(id){return document.getElementById(id);};
 
-  /* Fallback storage: if project.js failed to load (network, cache, blocked),
-     the list must still render from localStorage instead of staying blank. */
-  var A=window.AmarProjects;
-  if(!A||typeof A.load!=='function'){
-    var KEY='amarCivilProjects';
-    A={
-      KEY:KEY,
-      load:function(){
-        try{
-          var raw=localStorage.getItem(KEY);
-          if(!raw)return{version:1,projects:[],calculations:[]};
-          var d=JSON.parse(raw);
-          if(!d||!Array.isArray(d.projects)||!Array.isArray(d.calculations))
-            return{version:1,projects:[],calculations:[]};
-          d.version=1;return d;
-        }catch(e){return{version:1,projects:[],calculations:[]};}
-      },
-      save:function(d){localStorage.setItem(KEY,JSON.stringify(d));},
-      uid:function(){return 'id-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);},
-      esc:function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){
-        return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});},
-      fmtDate:function(iso){
-        var d=new Date(iso);if(isNaN(d))return'';
-        try{
-          return d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})+
-            ', '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
-        }catch(e){return d.toDateString();}
-      }
-    };
+/* Inline guarded storage (ES5). No external script dependency.
+     If localStorage is blocked/throws (some in-app browsers), fall back to
+     in-memory data for this page and show a visible warning. */
+  var KEY='amarCivilProjects';
+  var memoryData=null;
+  var storageBlocked=false;
+  function emptyData(){return {version:1,projects:[],calculations:[]};}
+  function showStorageWarning(){
+    try{
+      var w=document.getElementById('storageWarning');
+      if(w){w.hidden=false;w.innerHTML='<b>Browser storage is blocked.</b> Projects cannot be saved permanently in this browser view. Open this site in Chrome (same browser for saving and viewing), or export a JSON backup. Anything created here now will be lost when you leave this page.';}
+    }catch(e){}
   }
+  function loadData(){
+    if(memoryData)return memoryData;
+    try{
+      var raw=window.localStorage.getItem(KEY);
+      if(!raw)return emptyData();
+      var d=JSON.parse(raw);
+      if(!d||Object.prototype.toString.call(d.projects)!=='[object Array]'||Object.prototype.toString.call(d.calculations)!=='[object Array]')return emptyData();
+      d.version=1;return d;
+    }catch(e){
+      storageBlocked=true;showStorageWarning();
+      if(!memoryData)memoryData=emptyData();
+      return memoryData;
+    }
+  }
+  function saveData(d){
+    try{
+      window.localStorage.setItem(KEY,JSON.stringify(d));
+      return true;
+    }catch(e){
+      storageBlocked=true;memoryData=d;showStorageWarning();
+      return false;
+    }
+  }
+  function uid(){return 'id-'+new Date().getTime().toString(36)+'-'+Math.random().toString(36).slice(2,8);}
+  function esc(s){return String(s===null||s===undefined?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+  function fmtDate(iso){
+    var d=new Date(iso);if(isNaN(d.getTime()))return '';
+    var months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    var hh=d.getHours(),mm=d.getMinutes();
+    return d.getDate()+' '+months[d.getMonth()]+' '+d.getFullYear()+', '+(hh<10?'0':'')+hh+':'+(mm<10?'0':'')+mm;
+  }
+  var A={KEY:KEY,load:loadData,save:saveData,uid:uid,esc:esc,fmtDate:fmtDate};
   var esc=A.esc;
   var openId=null;
 
-  /* Older Android WebViews: no Array.find / URLSearchParams / NodeList.forEach.
+  /* Older Android WebViews: plain helpers only.
      Use plain helpers so init can never die before first render. */
   function findById(list,id){
     for(var i=0;i<list.length;i++)if(list[i]&&list[i].id===id)return list[i];
@@ -334,18 +360,25 @@
   });
 
   $('exportJson').addEventListener('click',function(){
-    var blob=new Blob([JSON.stringify(A.load(),null,2)],{type:'application/json'});
+    var text=JSON.stringify(A.load(),null,2);
     var a=document.createElement('a');
-    a.href=URL.createObjectURL(blob);
     a.download='amar-nijer-civil-app-backup.json';
-    document.body.appendChild(a);a.click();a.remove();
-    setTimeout(function(){URL.revokeObjectURL(a.href);},4000);
-    $('backupMsg').textContent='Backup downloaded. Keep it somewhere safe, e.g. Google Drive.';
+    try{
+      var blob=new Blob([text],{type:'application/json'});
+      a.href=window.URL.createObjectURL(blob);
+    }catch(e){
+      a.href='data:application/json;charset=utf-8,'+encodeURIComponent(text);
+    }
+    document.body.appendChild(a);
+    try{a.click();}catch(e2){}
+    if(a.parentNode)a.parentNode.removeChild(a);
+    $('backupMsg').textContent='Backup download started. Keep it somewhere safe, e.g. Google Drive. If no download appeared, this in-app browser may block downloads; try Chrome.';
   });
   $('importJsonBtn').addEventListener('click',function(){$('importJsonFile').click();});
   $('importJsonFile').addEventListener('change',function(){
     var f=this.files&&this.files[0];
     if(!f)return;
+    if(typeof FileReader==='undefined'){$('backupMsg').textContent='File import is not supported in this browser view. Try Chrome.';return;}
     var reader=new FileReader();
     reader.onload=function(){
       try{

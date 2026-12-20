@@ -8,28 +8,45 @@
 (function(){
   'use strict';
   var KEY='amarCivilProjects';
+  var memoryData=null;
+  var storageBlocked=false;
+  function emptyData(){return{version:1,projects:[],calculations:[]};}
   function load(){
+    if(memoryData)return memoryData;
     try{
-      var raw=localStorage.getItem(KEY);
-      if(!raw)return{version:1,projects:[],calculations:[]};
+      var raw=window.localStorage.getItem(KEY);
+      if(!raw)return emptyData();
       var d=JSON.parse(raw);
-      if(!d||!Array.isArray(d.projects)||!Array.isArray(d.calculations))
-        return{version:1,projects:[],calculations:[]};
+      if(!d||Object.prototype.toString.call(d.projects)!=='[object Array]'||Object.prototype.toString.call(d.calculations)!=='[object Array]')
+        return emptyData();
       d.version=1;return d;
-    }catch(e){return{version:1,projects:[],calculations:[]};}
+    }catch(e){
+      storageBlocked=true;
+      if(!memoryData)memoryData=emptyData();
+      return memoryData;
+    }
   }
-  function save(d){localStorage.setItem(KEY,JSON.stringify(d));}
+  /* Returns true only if written to localStorage. If storage is blocked,
+     keeps data in memory for this page and returns false so the UI can warn. */
+  function save(d){
+    try{
+      window.localStorage.setItem(KEY,JSON.stringify(d));
+      return true;
+    }catch(e){
+      storageBlocked=true;memoryData=d;
+      return false;
+    }
+  }
   function uid(){return 'id-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);}
   function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){
     return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
   function fmtDate(iso){
-    var d=new Date(iso);if(isNaN(d))return'';
-    try{
-      return d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})+
-        ', '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
-    }catch(e){return d.toDateString();}
+    var d=new Date(iso);if(isNaN(d.getTime()))return'';
+    var months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    var hh=d.getHours(),mm=d.getMinutes();
+    return d.getDate()+' '+months[d.getMonth()]+' '+d.getFullYear()+', '+(hh<10?'0':'')+hh+':'+(mm<10?'0':'')+mm;
   }
-  window.AmarProjects={KEY:KEY,load:load,save:save,uid:uid,esc:esc,fmtDate:fmtDate,snapshotHash:snapshotHash,captureSteelHints:captureSteelHints};
+  window.AmarProjects={KEY:KEY,load:load,save:save,isStorageBlocked:function(){return storageBlocked;},uid:uid,esc:esc,fmtDate:fmtDate,snapshotHash:snapshotHash,captureSteelHints:captureSteelHints};
 
   /* ---------- capture current calculator ---------- */
   function visible(el){
@@ -347,7 +364,7 @@
     doSaveBtn.textContent=editCtx?'Updating…':'Saving…';
     var now=new Date().toISOString();
     if(editCtx){
-      var existing=d.calculations.find(function(c){return c.id===editCtx.calcId;});
+      var existing=null;for(var ci=0;ci<d.calculations.length;ci++){if(d.calculations[ci].id===editCtx.calcId){existing=d.calculations[ci];break;}}
       if(existing){
         existing.projectId=projectId;existing.title=title;
         existing.note=noteEl.value.trim();existing.type=pageType();
@@ -364,10 +381,13 @@
         inputs:inputs,steelHints:steelHints,results:results,summaryText:captureSummary()
       });
     }
-    try{save(d);}catch(e){
+    var savedOk=false;
+    try{savedOk=save(d);}catch(e){savedOk=false;}
+    if(!savedOk){
       saveInFlight=false;doSaveBtn.disabled=false;
-      doSaveBtn.textContent=editCtx?'Update calculation':'Save calculation';
-      msg.textContent='Could not save: browser storage is full or blocked. Export a backup from Projects and clear old data.';
+      doSaveBtn.textContent='Try save again';
+      msg.innerHTML='<b>Browser storage is blocked in this view.</b> This calculation is held only in this page memory and will NOT appear in Projects. Open this calculator in Chrome, redo/save there, and use the same browser for Projects and export.';
+      lastSavedHash=hash;
       return;
     }
     lastSavedHash=hash;copyConfirmedFor=null;

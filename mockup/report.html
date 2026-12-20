@@ -4,8 +4,22 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Project Report - Amar Nijer Civil App</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<script>
+window.__amarPageErrors=[];
+window.onerror=function(message,source,line){
+  var text=String(message||'Unknown error')+(line?' (line '+line+')':'');
+  window.__amarPageErrors.push(text);
+  var tries=0;
+  (function show(){
+    try{
+      var box=document.getElementById('fatalError');
+      if(box){box.hidden=false;box.innerHTML='<b>Page error:</b> '+text.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'<br>Your saved data was not deleted. Try reloading, or open in Chrome in the same browser where you saved.';return;}
+    }catch(e){}
+    if(++tries<40)setTimeout(show,50);
+  })();
+  return false;
+};
+</script>
 <style>
   :root{--paper:#F5F0E8;--paper2:#FAF7F0;--white:#fff;--ink:#1C1917;--ink2:#57534E;--ink3:#A8A29E;--blue:#1E40AF;--red:#C2410C;--hl:#FEF08A;--wash:#DBEAFE}
   *{box-sizing:border-box}
@@ -60,6 +74,8 @@
   td.val{font-family:'IBM Plex Mono',monospace;font-weight:600;width:34%}
   .basis{font-size:11.5px;color:var(--ink2);line-height:1.55}
   .empty{color:var(--ink2);line-height:1.65}
+  .errbox{background:#FEF2F2;border:1.5px solid var(--red);padding:12px 14px;font-size:14px;line-height:1.6;margin:0 0 14px}
+  .errbox b{color:var(--red)}
   .signoff{margin-top:22px;font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--ink2);
     letter-spacing:.06em;line-height:1.8;border-top:1.5px solid var(--ink);padding-top:10px}
   @media(max-width:640px){
@@ -96,36 +112,103 @@
 </div>
 <div class="page" id="reportPage">
   <div class="trademark">AMAR NIJER CIVIL APP<small>ESTIMATION REPORT</small></div>
-  <div id="reportBody"><p class="empty">Loading project…</p></div>
+  <div id="fatalError" class="errbox" hidden></div>
+  <div id="storageWarning" class="errbox" hidden></div>
+  <div id="reportBody"><p class="empty">Loading project...</p></div>
 </div>
-<script src="project.js?v=20261220d"></script>
 <script>
 (function(){
   'use strict';
-  var A=window.AmarProjects,esc=A.esc;
-  var id=new URLSearchParams(location.search).get('project');
-  var d=A.load();
-  var project=d.projects.find(function(p){return p.id===id;});
+
+  /* Inline guarded storage (ES5). No external script dependency.
+     If localStorage is blocked/throws (some in-app browsers), fall back to
+     in-memory data for this page and show a visible warning. */
+  var KEY='amarCivilProjects';
+  var memoryData=null;
+  var storageBlocked=false;
+  function emptyData(){return {version:1,projects:[],calculations:[]};}
+  function showStorageWarning(){
+    try{
+      var w=document.getElementById('storageWarning');
+      if(w){w.hidden=false;w.innerHTML='<b>Browser storage is blocked.</b> Projects cannot be saved permanently in this browser view. Open this site in Chrome (same browser for saving and viewing), or export a JSON backup. Anything created here now will be lost when you leave this page.';}
+    }catch(e){}
+  }
+  function loadData(){
+    if(memoryData)return memoryData;
+    try{
+      var raw=window.localStorage.getItem(KEY);
+      if(!raw)return emptyData();
+      var d=JSON.parse(raw);
+      if(!d||Object.prototype.toString.call(d.projects)!=='[object Array]'||Object.prototype.toString.call(d.calculations)!=='[object Array]')return emptyData();
+      d.version=1;return d;
+    }catch(e){
+      storageBlocked=true;showStorageWarning();
+      if(!memoryData)memoryData=emptyData();
+      return memoryData;
+    }
+  }
+  function saveData(d){
+    try{
+      window.localStorage.setItem(KEY,JSON.stringify(d));
+      return true;
+    }catch(e){
+      storageBlocked=true;memoryData=d;showStorageWarning();
+      return false;
+    }
+  }
+  function uid(){return 'id-'+new Date().getTime().toString(36)+'-'+Math.random().toString(36).slice(2,8);}
+  function esc(s){return String(s===null||s===undefined?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+  function fmtDate(iso){
+    var d=new Date(iso);if(isNaN(d.getTime()))return '';
+    var months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    var hh=d.getHours(),mm=d.getMinutes();
+    return d.getDate()+' '+months[d.getMonth()]+' '+d.getFullYear()+', '+(hh<10?'0':'')+hh+':'+(mm<10?'0':'')+mm;
+  }
+  var A={KEY:KEY,load:loadData,save:saveData,uid:uid,esc:esc,fmtDate:fmtDate};
+
+  var esc=A.esc;
+  function findById(list,id){for(var i=0;i<list.length;i++){if(list[i]&&list[i].id===id)return list[i];}return null;}
+  function queryParam(name){
+    var q=String(window.location.search||'').replace(/^\?/,'').split('&');
+    for(var i=0;i<q.length;i++){
+      var kv=q[i].split('=');
+      var k='';try{k=decodeURIComponent(kv[0]||'');}catch(e){k=kv[0]||'';}
+      if(k===name){try{return decodeURIComponent((kv[1]||'').replace(/\+/g,' '));}catch(e2){return kv[1]||'';}}
+    }
+    return null;
+  }
   var body=document.getElementById('reportBody');
+  var versionButtons={without:document.getElementById('versionWithout'),with:document.getElementById('versionWith')};
+  function setVersion(v){
+    document.body.setAttribute('data-version',v);
+    if(versionButtons.without)versionButtons.without.setAttribute('aria-pressed',v==='without'?'true':'false');
+    if(versionButtons.with)versionButtons.with.setAttribute('aria-pressed',v==='with'?'true':'false');
+  }
+  if(versionButtons.without)versionButtons.without.addEventListener('click',function(){setVersion('without');});
+  if(versionButtons.with)versionButtons.with.addEventListener('click',function(){setVersion('with');});
+  setVersion(queryParam('version')==='with'?'with':'without');
+  var id=queryParam('project');
+  var d=A.load();
+  var project=id?findById(d.projects,id):null;
   if(!project){
-    body.innerHTML='<div class="kicker">ESTIMATION REPORT</div><h1>Project not found</h1>'
-      +'<p class="empty">This project is not in this browser storage. It may have been saved '
-      +'on another device or browser, or browser data was cleared. Import a JSON backup from '
-      +'<a href="projects.html">Projects</a> to restore it.</p>';
+    var msg;
+    if(!id){
+      msg='<div class="kicker">ESTIMATION REPORT</div><h1>No project selected</h1>'
+        +'<p class="empty">This report link has no project id. Open <a href="projects.html">Projects</a>, open a project, then tap Export Report.</p>';
+    }else if(!d.projects.length){
+      msg='<div class="kicker">ESTIMATION REPORT</div><h1>No saved projects in this browser</h1>'
+        +'<p class="empty">Browser storage here is empty. Projects are saved per browser: if you saved in Chrome, open this report in Chrome; if you saved inside this app browser, stay in this app browser. Nothing here proves your saved project was deleted. You can also import a JSON backup from <a href="projects.html">Projects</a>.</p>';
+    }else{
+      msg='<div class="kicker">ESTIMATION REPORT</div><h1>Project not found</h1>'
+        +'<p class="empty">That project id is not in this browser storage. Choose one of the projects saved here:</p><ul>'
+        +d.projects.map(function(pr){return '<li><a href="report.html?project='+encodeURIComponent(pr.id)+'">'+esc(pr.name)+'</a></li>';}).join('')
+        +'</ul><p class="empty">Or go back to <a href="projects.html">Projects</a>.</p>';
+    }
+    body.innerHTML=msg;
     return;
   }
   var calcs=d.calculations.filter(function(c){return c.projectId===project.id;});
   document.title=project.name+' - Estimation Report - Amar Nijer Civil App';
-  var versionButtons={without:document.getElementById('versionWithout'),
-    with:document.getElementById('versionWith')};
-  function setVersion(v){
-    document.body.dataset.version=v;
-    versionButtons.without.setAttribute('aria-pressed',v==='without'?'true':'false');
-    versionButtons.with.setAttribute('aria-pressed',v==='with'?'true':'false');
-  }
-  versionButtons.without.addEventListener('click',function(){setVersion('without');});
-  versionButtons.with.addEventListener('click',function(){setVersion('with');});
-  setVersion(new URLSearchParams(location.search).get('version')==='with'?'with':'without');
 
   /* ---------- material extraction from saved result text ----------
      Saved boxes are plain text. Only final, confidently labelled quantity
@@ -133,8 +216,15 @@
      intermediate steps lose to quantity-needed/wastage/total lines. */
   /* PARSER_START */
   function num(s){return parseFloat(String(s).replace(/,/g,''));}
-  function fmt(v){return (Math.round(v*100)/100).toLocaleString('en-US',
-    {minimumFractionDigits:2,maximumFractionDigits:2});}
+  function fmt(v){
+    var s=(Math.round(v*100)/100).toFixed(2),parts=s.split('.');
+    parts[0]=parts[0].replace(/\B(?=(\d{3})+(?!\d))/g,',');
+    return parts.join('.');
+  }
+  function fmtInt(v){return String(Math.ceil(v)).replace(/\B(?=(\d{3})+(?!\d))/g,',');}
+  function isFinalLine(line){
+    return /quantity needed|with\s+[\d.]+%\s*wastage|net total|\btotal\b|\bneeded\b|purchased|with wastage/i.test(line);
+  }
   function cleanLabel(s){return String(s||'').replace(/\s+/g,' ').trim();}
   function boxTitle(box){return cleanLabel(String(box||'').split('\n')[0]||'')
     .replace(/\s+calculation$/i,'').replace(/:$/,'');}
@@ -412,7 +502,7 @@
   calcs.forEach(function(c,i){
     var mats=materialLines(c);
     html+='<section class="calc">';
-    html+='<div class="calc-head"><h3><span class="no">'+String(i+1).padStart(2,'0')
+    html+='<div class="calc-head"><h3><span class="no">'+(i+1<10?'0':'')+(i+1)
       +'</span> &nbsp;'+esc(c.title)+'</h3>'
       +'<span class="calc-meta">'+esc(c.type)+' · '+esc(A.fmtDate(c.created))+'</span></div>';
     html+='<div class="calc-grid"><div>';
@@ -454,14 +544,14 @@
     groupOrder.forEach(function(group){
       var items=Object.keys(grand).map(function(k){return grand[k];})
         .filter(function(x){return x.group===group&&x.value>0;})
-        .sort(function(a,b){return a.label.localeCompare(b.label);});
+        .sort(function(a,b){return (a.label<b.label?-1:(a.label>b.label?1:0));});
       if(group==='Structural materials'&&steelTotal>0){
         html+='<div class="summary-group">STRUCTURAL MATERIALS</div>';
         if(items.length){
           html+='<table><tr><th>Material</th><th>Total quantity</th></tr>'
             +items.map(function(x){
               return '<tr><td>'+esc(x.label)+'</td><td class="val">'+fmt(x.value)+' '+esc(x.unit)
-                +(x.buy?' &nbsp;(buy '+Math.ceil(x.value).toLocaleString('en-US')+')':'')+'</td></tr>';
+                +(x.buy?' &nbsp;(buy '+fmtInt(x.value)+')':'')+'</td></tr>';
             }).join('')+'</table>';
         }
         html+='<h3 class="summary-sub">Steel by diameter</h3>';
@@ -485,7 +575,7 @@
       html+='<table><tr><th>Material</th><th>Total quantity</th></tr>'
         +items.map(function(x){
           return '<tr><td>'+esc(x.label)+'</td><td class="val">'+fmt(x.value)+' '+esc(x.unit)
-            +(x.buy?' &nbsp;(buy '+Math.ceil(x.value).toLocaleString('en-US')+')':'')+'</td></tr>';
+            +(x.buy?' &nbsp;(buy '+fmtInt(x.value)+')':'')+'</td></tr>';
         }).join('')+'</table>';
     });
     html+='<p class="basis">Parsing basis: totals come only from final, confidently labelled '
