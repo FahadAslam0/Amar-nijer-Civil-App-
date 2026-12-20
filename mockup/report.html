@@ -34,8 +34,9 @@ window.onerror=function(message,source,line){
   .version-toggle button:first-child{border-radius:4px 0 0 4px}
   .version-toggle button:last-child{border-radius:0 4px 4px 0;border-left:none}
   .version-toggle button[aria-pressed="true"]{background:var(--blue);color:#fff}
-  body[data-version="without"] .calc-grid{grid-template-columns:minmax(0,1fr)}
+  body[data-version="without"] .calc-grid:not(.has-drawing){grid-template-columns:minmax(0,1fr)}
   body[data-version="without"] .hint{display:none!important}
+  body[data-version="without"] .side-col{border-left:none;padding-left:0}
   .summary-group{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.12em;color:var(--blue);margin:16px 0 4px}
   .summary-sub{font-size:14px;margin:14px 0 4px}
   .page{max-width:860px;margin:14px auto 28px;background:var(--paper2);border:1.5px solid var(--ink);
@@ -64,7 +65,15 @@ window.onerror=function(message,source,line){
   .mat-title{font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:.12em;color:var(--blue);margin-bottom:5px}
   .mat-line{font-family:'IBM Plex Mono',monospace;font-size:15px;line-height:1.65;font-weight:600}
   .mat-line mark{background:var(--hl);padding:0 4px}
-  .hint{border-left:1px dashed var(--ink3);padding-left:12px}
+  .side-col{border-left:1px dashed var(--ink3);padding-left:12px;min-width:0}
+  .drawing{border:1.5px solid var(--ink);background:var(--white);
+    box-shadow:2px 2px 0 var(--ink);padding:6px;margin:0 0 10px}
+  .drawing svg{display:block;width:100%;height:auto;max-height:220px}
+  .drawing figcaption{font-family:'IBM Plex Mono',monospace;font-size:9.5px;
+    letter-spacing:.1em;color:var(--blue);text-align:center;margin-top:5px;
+    text-transform:uppercase}
+  .drawing-note{font-size:11px;color:var(--ink2);line-height:1.5;margin:0 0 10px}
+  .hint{border-top:1px dashed var(--ink3);padding-top:8px}
   .hint-title{font-family:'IBM Plex Mono',monospace;font-size:9.5px;letter-spacing:.12em;color:var(--ink3);margin-bottom:4px}
   .hint pre{margin:0;font-family:'IBM Plex Mono',monospace;font-size:9.5px;line-height:1.55;
     color:var(--ink2);white-space:pre-wrap;word-break:break-word}
@@ -80,7 +89,8 @@ window.onerror=function(message,source,line){
     letter-spacing:.06em;line-height:1.8;border-top:1.5px solid var(--ink);padding-top:10px}
   @media(max-width:640px){
     .calc-grid{grid-template-columns:1fr}
-    .hint{border-left:none;border-top:1px dashed var(--ink3);padding:8px 0 0}
+    .side-col{border-left:none;padding-left:0}
+    .drawing svg{max-height:180px}
     .toc{columns:1}h1{max-width:100%}
   }
   @page{
@@ -98,6 +108,9 @@ window.onerror=function(message,source,line){
     .page{max-width:none;margin:0;border:none;box-shadow:none;padding:0;background:#fff}
     .user-note,.mat-line mark,th{-webkit-print-color-adjust:exact;print-color-adjust:exact}
     section.calc{break-inside:avoid}
+    .drawing{box-shadow:none}
+    .drawing svg{max-height:52mm}
+    .drawing,.drawing figcaption{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   }
 </style>
 </head>
@@ -767,6 +780,78 @@ window.onerror=function(message,source,line){
     if(steelLines.length&&!steelInserted)steelLines.forEach(pushLine);
     return out;
   }
+
+  /* Saved element drawings: re-sanitize before insertion (old/imported
+     backups are untrusted), whitelist drawing elements/attributes only. */
+  function sanitizeSvgString(markup){
+    markup=String(markup||'');
+    if(!markup||markup.length>80000||typeof DOMParser==='undefined')return '';
+    var doc;
+    try{doc=new DOMParser().parseFromString(markup,'image/svg+xml');}catch(e){return '';}
+    var root=doc&&doc.documentElement;
+    if(!root||String(root.tagName||'').toLowerCase()!=='svg')return '';
+    if(doc.getElementsByTagName('parsererror').length)return '';
+    var allowed={svg:1,g:1,path:1,rect:1,circle:1,ellipse:1,line:1,polyline:1,
+      polygon:1,text:1,tspan:1,title:1,desc:1,defs:1,marker:1,pattern:1};
+    function clean(node){
+      var children=[];
+      for(var i=0;i<node.childNodes.length;i++)children.push(node.childNodes[i]);
+      children.forEach(function(child){
+        if(child.nodeType===8){node.removeChild(child);return;}
+        if(child.nodeType!==1)return;
+        var tag=String(child.tagName||'').toLowerCase();
+        if(!allowed[tag]){node.removeChild(child);return;}
+        var attrs=[];
+        for(var j=0;j<child.attributes.length;j++)attrs.push(child.attributes[j]);
+        attrs.forEach(function(attr){
+          var name=String(attr.name||'').toLowerCase();
+          var val=String(attr.value||'');
+          if(name.indexOf('on')===0||name==='href'||name==='xlink:href'||name==='id'||
+             ((name==='style'||name==='fill'||name==='stroke')&&/url\s*\(|expression|javascript:/i.test(val)))
+            child.removeAttribute(attr.name);
+        });
+        clean(child);
+      });
+    }
+    clean(root);
+    var rootAttrs=[];
+    for(var i=0;i<root.attributes.length;i++)rootAttrs.push(root.attributes[i]);
+    rootAttrs.forEach(function(attr){
+      var name=String(attr.name||'').toLowerCase();
+      if(['viewbox','preserveaspectratio','role','aria-label','xmlns'].indexOf(name)===-1)
+        root.removeAttribute(attr.name);
+    });
+    root.setAttribute('xmlns','http://www.w3.org/2000/svg');
+    if(!root.getAttribute('viewBox'))root.setAttribute('viewBox','0 0 720 340');
+    root.setAttribute('preserveAspectRatio','xMidYMid meet');
+    try{return new XMLSerializer().serializeToString(root);}catch(e){return '';}
+  }
+  function drawingsFor(c){
+    var list=(c&&Object.prototype.toString.call(c.drawings)==='[object Array]')?c.drawings:[];
+    var out=[],total=0;
+    list.forEach(function(item){
+      if(out.length>=3||!item)return;
+      var svg=sanitizeSvgString(item.svg);
+      if(!svg||total+svg.length>160000)return;
+      total+=svg.length;
+      out.push({title:String(item.title||''),svg:svg});
+    });
+    return out;
+  }
+  function drawingHtml(c){
+    var drawings=drawingsFor(c);
+    if(drawings.length){
+      return drawings.map(function(item){
+        var caption=item.title||((c.type||'element')+' diagram');
+        return '<figure class="drawing">'+item.svg
+          +'<figcaption>'+esc(caption)+'</figcaption></figure>';
+      }).join('');
+    }
+    if(['footing','column','beam','slab','wall'].indexOf(String(c.type||'').toLowerCase())!==-1)
+      return '<p class="drawing-note">No drawing saved with this calculation. '
+        +'Edit and re-save it to capture the element drawing.</p>';
+    return '';
+  }
   function hintText(c){
     var parts=(c.results||[]).slice();
     if(c.summaryText)parts.push(c.summaryText);
@@ -801,7 +886,8 @@ window.onerror=function(message,source,line){
     html+='<div class="calc-head"><h3><span class="no">'+(i+1<10?'0':'')+(i+1)
       +'</span> &nbsp;'+esc(c.title)+'</h3>'
       +'<span class="calc-meta">'+esc(c.type)+' · '+esc(A.fmtDate(c.created))+'</span></div>';
-    html+='<div class="calc-grid"><div>';
+    var drawHtml=drawingHtml(c);
+    html+='<div class="calc-grid'+(drawHtml.indexOf('<figure')!==-1?' has-drawing':'')+'"><div>';
     if(c.note)html+='<div class="user-note">'+esc(c.note)+'</div>';
     html+='<div class="mat-title">MATERIALS</div>';
     if(mats.length){
@@ -811,8 +897,9 @@ window.onerror=function(message,source,line){
     }else{
       html+='<div class="mat-line">No material result saved.</div>';
     }
-    html+='</div><div class="hint"><div class="hint-title">CALCULATION</div>'
-      +'<pre>'+esc(hintText(c))+'</pre></div>';
+    html+='</div><div class="side-col">'+drawHtml
+      +'<div class="hint"><div class="hint-title">CALCULATION</div>'
+      +'<pre>'+esc(hintText(c))+'</pre></div></div>';
     html+='</div></section>';
   });
 

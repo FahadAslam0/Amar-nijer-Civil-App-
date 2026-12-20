@@ -3,7 +3,7 @@
    { version:1,
      projects:[{id,name,created}],
      calculations:[{id,projectId,type,title,note,created,page,
-                    inputs:[{label,value}], steelHints:[{label,diameterMm}], results:[text], summaryText}] }
+                    inputs:[{label,value}], steelHints:[{label,diameterMm}], drawings:[{title,svg}], results:[text], summaryText}] }
    Android version will store the same shape permanently in Room. */
 (function(){
   'use strict';
@@ -46,7 +46,7 @@
     var hh=d.getHours(),mm=d.getMinutes();
     return d.getDate()+' '+months[d.getMonth()]+' '+d.getFullYear()+', '+(hh<10?'0':'')+hh+':'+(mm<10?'0':'')+mm;
   }
-  window.AmarProjects={KEY:KEY,load:load,save:save,isStorageBlocked:function(){return storageBlocked;},uid:uid,esc:esc,fmtDate:fmtDate,snapshotHash:snapshotHash,captureSteelHints:captureSteelHints};
+  window.AmarProjects={KEY:KEY,load:load,save:save,isStorageBlocked:function(){return storageBlocked;},uid:uid,esc:esc,fmtDate:fmtDate,snapshotHash:snapshotHash,captureSteelHints:captureSteelHints,captureDrawings:captureDrawings};
 
   /* ---------- capture current calculator ---------- */
   function visible(el){
@@ -156,6 +156,70 @@
       var label=wrap?wrap.getAttribute('aria-label'):'';
       if(/dia|diameter|steel/i.test(label)||btn.closest('#diaChips'))
         add(label||'Bar diameter',m[1]);
+    });
+    return out;
+  }
+
+  /* ---------- capture element diagram SVG(s) ---------- */
+  var DRAWING_MAX_EACH=80000,DRAWING_MAX_TOTAL=160000,DRAWING_MAX_COUNT=3;
+  function sanitizeSvgClone(svg){
+    var clone=svg.cloneNode(true);
+    var banned={SCRIPT:1,FOREIGNOBJECT:1,IFRAME:1,OBJECT:1,EMBED:1,LINK:1,META:1,IMAGE:1,USE:1,ANIMATE:1,SET:1,A:1};
+    function clean(node){
+      var children=Array.prototype.slice.call(node.childNodes||[]);
+      children.forEach(function(child){
+        if(child.nodeType===8){child.remove();return;}
+        if(child.nodeType!==1)return;
+        var tag=String(child.tagName||'').toUpperCase();
+        if(banned[tag]){child.remove();return;}
+        var attrs=Array.prototype.slice.call(child.attributes||[]);
+        attrs.forEach(function(attr){
+          var name=String(attr.name||'').toLowerCase();
+          var val=String(attr.value||'');
+          if(name.indexOf('on')===0||name==='href'||name==='xlink:href'||name==='id'||
+             ((name==='style'||name==='fill'||name==='stroke')&&/url\s*\(|expression|javascript:/i.test(val)))
+            child.removeAttribute(attr.name);
+        });
+        clean(child);
+      });
+    }
+    clean(clone);
+    var attrs=Array.prototype.slice.call(clone.attributes||[]);
+    attrs.forEach(function(attr){
+      var name=String(attr.name||'').toLowerCase();
+      if(name.indexOf('on')===0||name==='id'||name==='style'||name==='class')
+        clone.removeAttribute(attr.name);
+    });
+    clone.setAttribute('xmlns','http://www.w3.org/2000/svg');
+    if(!clone.getAttribute('viewBox')){
+      var w=parseFloat(clone.getAttribute('width'))||720;
+      var h=parseFloat(clone.getAttribute('height'))||340;
+      clone.setAttribute('viewBox','0 0 '+w+' '+h);
+    }
+    clone.removeAttribute('width');clone.removeAttribute('height');
+    clone.setAttribute('preserveAspectRatio','xMidYMid meet');
+    clone.setAttribute('role','img');
+    return clone;
+  }
+  function captureDrawings(){
+    var out=[],total=0;
+    var nodes=document.querySelectorAll('.diagram svg, svg#svg');
+    Array.prototype.forEach.call(nodes,function(svg){
+      if(out.length>=DRAWING_MAX_COUNT||!visible(svg))return;
+      if(!cleanText(svg.textContent)&&!svg.querySelector('path,rect,circle,line,polyline,polygon'))return;
+      var title=cleanText(svg.getAttribute('aria-label')||'');
+      if(!title){
+        var wrap=svg.closest?svg.closest('.diagram'):null;
+        var head=wrap&&wrap.previousElementSibling;
+        title=head?cleanText(head.textContent):'';
+      }
+      if(!title)title=pageTitle()+' diagram';
+      var markup;
+      try{markup=new XMLSerializer().serializeToString(sanitizeSvgClone(svg));}
+      catch(e){markup=sanitizeSvgClone(svg).outerHTML||'';}
+      if(!markup||markup.length>DRAWING_MAX_EACH||total+markup.length>DRAWING_MAX_TOTAL)return;
+      total+=markup.length;
+      out.push({title:title,svg:markup});
     });
     return out;
   }
@@ -335,7 +399,7 @@
 
   doSaveBtn.addEventListener('click',function(){
     if(saveInFlight)return;
-    var inputs=captureInputs(),results=captureResults(),steelHints=captureSteelHints();
+    var inputs=captureInputs(),results=captureResults(),steelHints=captureSteelHints(),drawings=captureDrawings();
     var title=cleanText(titleEl.value)||pageTitle();
     var d=load(),projectId=sel.value;
     if(projectId==='__new__'){
@@ -369,7 +433,7 @@
         existing.projectId=projectId;existing.title=title;
         existing.note=noteEl.value.trim();existing.type=pageType();
         existing.page=location.pathname.split('/').pop()+(location.hash||'');
-        existing.inputs=inputs;existing.steelHints=steelHints;existing.results=results;
+        existing.inputs=inputs;existing.steelHints=steelHints;existing.drawings=drawings;existing.results=results;
         existing.summaryText=captureSummary();existing.updated=now;
       }else{editCtx=null;}
     }
@@ -378,7 +442,7 @@
         id:uid(),projectId:projectId,type:pageType(),title:title,
         note:noteEl.value.trim(),created:now,
         page:location.pathname.split('/').pop()+(location.hash||''),
-        inputs:inputs,steelHints:steelHints,results:results,summaryText:captureSummary()
+        inputs:inputs,steelHints:steelHints,drawings:drawings,results:results,summaryText:captureSummary()
       });
     }
     var savedOk=false;
