@@ -66,9 +66,14 @@ window.onerror=function(message,source,line){
   .mat-line{font-family:'IBM Plex Mono',monospace;font-size:15px;line-height:1.65;font-weight:600}
   .mat-line mark{background:var(--hl);padding:0 4px}
   .side-col{border-left:1px dashed var(--ink3);padding-left:12px;min-width:0}
-  .drawing{border:1.5px solid var(--ink);background:var(--white);
+  .drawing{border:1.5px solid var(--ink);background:var(--paper2);
     box-shadow:2px 2px 0 var(--ink);padding:6px;margin:0 0 10px}
-  .drawing svg{display:block;width:100%;height:auto;max-height:220px}
+  .drawing svg{display:block;width:100%;height:auto;max-height:220px;background:var(--paper2)}
+  /* Sketch style safety net: captured fills are lightened in JS during
+     sanitize (dark/pattern fills -> paper wash); keep strokes crisp and
+     text readable if any inline style survives. */
+  .drawing svg text,.drawing svg tspan{stroke:none}
+  .drawing svg line,.drawing svg polyline{fill:none}
   .drawing figcaption{font-family:'IBM Plex Mono',monospace;font-size:9.5px;
     letter-spacing:.1em;color:var(--blue);text-align:center;margin-top:5px;
     text-transform:uppercase}
@@ -108,8 +113,8 @@ window.onerror=function(message,source,line){
     .page{max-width:none;margin:0;border:none;box-shadow:none;padding:0;background:#fff}
     .user-note,.mat-line mark,th{-webkit-print-color-adjust:exact;print-color-adjust:exact}
     section.calc{break-inside:avoid}
-    .drawing{box-shadow:none}
-    .drawing svg{max-height:52mm}
+    .drawing{box-shadow:none;background:#FAF7F0}
+    .drawing svg{max-height:52mm;background:#FAF7F0}
     .drawing,.drawing figcaption{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   }
 </style>
@@ -793,7 +798,92 @@ window.onerror=function(message,source,line){
     if(doc.getElementsByTagName('parsererror').length)return '';
     var allowed={svg:1,g:1,path:1,rect:1,circle:1,ellipse:1,line:1,polyline:1,
       polygon:1,text:1,tspan:1,title:1,desc:1,defs:1,marker:1,pattern:1};
-    function clean(node){
+    /* Sketch style: calculator diagrams use pattern fills (url(#hatch))
+       whose ids are stripped here for safety; left alone, SVG default
+       fill is black and the element renders as a dark solid. Map every
+       fill to a light paper/blue wash, keep ink strokes, dimension red
+       and rebar dots, so the report drawing reads as a sketch. */
+    function rgbOf(val){
+      val=String(val||'').trim().toLowerCase();
+      var named={black:[0,0,0],white:[255,255,255],red:[255,0,0],blue:[0,0,255],
+        gray:[128,128,128],grey:[128,128,128],silver:[192,192,192]};
+      if(named[val])return named[val];
+      var m=val.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/);
+      if(m){
+        var h=m[1];
+        if(h.length===3)h=h.charAt(0)+h.charAt(0)+h.charAt(1)+h.charAt(1)+h.charAt(2)+h.charAt(2);
+        return [parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)];
+      }
+      m=val.match(/^rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)/);
+      if(m)return [+m[1],+m[2],+m[3]];
+      return null;
+    }
+    function isRed(rgb){return rgb&&rgb[0]>140&&rgb[0]>rgb[1]*1.6&&rgb[0]>rgb[2]*1.6;}
+    function isBlue(rgb){return rgb&&rgb[2]>90&&rgb[2]>rgb[0]*1.5&&rgb[2]>=rgb[1];}
+    function luminance(rgb){return rgb?(0.2126*rgb[0]+0.7152*rgb[1]+0.0722*rgb[2])/255:1;}
+    function numAttr(node,name){
+      var v=parseFloat(node.getAttribute(name));
+      return isNaN(v)?null:v;
+    }
+    function sketchify(node,tag,parentTag){
+      /* inline style fills would override attributes: drop fill/stroke
+         declarations, keep the rest (fonts etc.) */
+      var style=node.getAttribute('style');
+      if(style){
+        var kept=style.split(';').filter(function(decl){
+          return decl&&!/^\s*(fill|stroke|fill-opacity|stroke-width)\s*:/i.test(decl);
+        }).join(';');
+        if(kept)node.setAttribute('style',kept);else node.removeAttribute('style');
+      }
+      var fill=node.getAttribute('fill');
+      var fillLow=fill?String(fill).trim().toLowerCase():null;
+      var rgb=fillLow?rgbOf(fillLow):null;
+      if(tag==='text'||tag==='tspan'){
+        node.setAttribute('fill',isRed(rgb)?'#C2410C':(isBlue(rgb)?'#1E40AF':'#1C1917'));
+        node.removeAttribute('stroke');
+        return;
+      }
+      if(tag==='line'||tag==='polyline'){
+        node.setAttribute('fill','none');
+      }else if(tag==='g'||tag==='svg'||tag==='defs'||tag==='marker'||tag==='pattern'){
+        if(fillLow&&fillLow!=='none')node.setAttribute('fill','none');
+      }else{
+        var smallDot=(tag==='circle'&&(numAttr(node,'r')||99)<=9)||
+          (tag==='ellipse'&&(numAttr(node,'rx')||99)<=9&&(numAttr(node,'ry')||99)<=9)||
+          (tag==='rect'&&(numAttr(node,'width')||99)<=10&&(numAttr(node,'height')||99)<=10);
+        if(fillLow==='none'||fillLow==='transparent'){
+          /* keep open shapes open */
+        }else if(parentTag==='marker'||(tag==='path'&&isRed(rgb))){
+          node.setAttribute('fill','#C2410C'); /* dimension arrowheads */
+        }else if(smallDot&&rgb&&luminance(rgb)<0.45){
+          node.setAttribute('fill','#1C1917'); /* rebar dots stay ink */
+        }else if(!fillLow){
+          /* no fill attribute: SVG default is black. Closed shapes get a
+             paper wash, open paths stay unfilled. */
+          node.setAttribute('fill',tag==='path'?'none':'#EDE6D6');
+          if(tag!=='path')node.setAttribute('fill-opacity','0.7');
+        }else if(/^url\s*\(/.test(fillLow)){
+          node.setAttribute('fill','#EDE6D6'); /* hatch/brick pattern -> wash */
+          node.setAttribute('fill-opacity','0.7');
+        }else if(isBlue(rgb)){
+          node.setAttribute('fill','#DBEAFE');
+          node.setAttribute('fill-opacity','0.8');
+        }else if(isRed(rgb)){
+          node.setAttribute('fill','#F3E2D3');
+          node.setAttribute('fill-opacity','0.8');
+        }else if(rgb&&luminance(rgb)<0.62){
+          node.setAttribute('fill','#EDE6D6'); /* dark/medium solid -> wash */
+          node.setAttribute('fill-opacity','0.7');
+        }
+        /* already-light fills (paper, highlight) are kept as-is */
+      }
+      var sw=numAttr(node,'stroke-width');
+      if(sw!==null&&sw>2)node.setAttribute('stroke-width','2');
+      var stroke=node.getAttribute('stroke');
+      if(stroke&&/^url\s*\(/i.test(String(stroke).trim()))
+        node.setAttribute('stroke','#1C1917');
+    }
+    function clean(node,parentTag){
       var children=[];
       for(var i=0;i<node.childNodes.length;i++)children.push(node.childNodes[i]);
       children.forEach(function(child){
@@ -801,6 +891,7 @@ window.onerror=function(message,source,line){
         if(child.nodeType!==1)return;
         var tag=String(child.tagName||'').toLowerCase();
         if(!allowed[tag]){node.removeChild(child);return;}
+        sketchify(child,tag,parentTag);
         var attrs=[];
         for(var j=0;j<child.attributes.length;j++)attrs.push(child.attributes[j]);
         attrs.forEach(function(attr){
@@ -810,10 +901,10 @@ window.onerror=function(message,source,line){
              ((name==='style'||name==='fill'||name==='stroke')&&/url\s*\(|expression|javascript:/i.test(val)))
             child.removeAttribute(attr.name);
         });
-        clean(child);
+        clean(child,tag);
       });
     }
-    clean(root);
+    clean(root,'svg');
     var rootAttrs=[];
     for(var i=0;i<root.attributes.length;i++)rootAttrs.push(root.attributes[i]);
     rootAttrs.forEach(function(attr){
