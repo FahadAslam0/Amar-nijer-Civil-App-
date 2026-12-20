@@ -40,6 +40,17 @@
     background:var(--white);border:1.5px solid var(--ink);border-radius:3px;min-height:48px;width:100%}
   .empty{color:var(--ink2);font-size:14px;line-height:1.6;padding:8px 0}
   .msg{font-size:14px;margin-top:10px;line-height:1.5}
+  #editModal{position:fixed;inset:0;z-index:1000;background:rgba(28,25,23,.55);
+    display:flex;align-items:flex-end;justify-content:center}
+  #editModal[hidden]{display:none!important}
+  .edit-sheet{background:var(--paper2);border:1.5px solid var(--ink);box-shadow:4px 4px 0 var(--ink);
+    width:100%;max-width:560px;max-height:92vh;overflow:auto;padding:18px 16px 22px}
+  @media(min-width:640px){#editModal{align-items:center;padding:16px}}
+  .edit-sheet h2{margin-top:0}
+  .edit-sheet label{display:block;font-size:12px;color:var(--ink2);margin-top:12px}
+  .edit-sheet textarea{width:100%;margin-top:5px;padding:11px 10px;font-size:16px;
+    font-family:'IBM Plex Sans',sans-serif;border:1.5px solid var(--ink);border-radius:3px;
+    min-height:84px;box-sizing:border-box;background:var(--white)}
   footer{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--ink3);letter-spacing:.08em;margin-top:26px}
 </style>
 </head>
@@ -93,6 +104,22 @@
     <footer>DRAWING NO. ANCA-PR01 · AMAR NIJER CIVIL APP</footer>
   </div>
 </main>
+<div id="editModal" hidden>
+  <div class="edit-sheet" role="dialog" aria-modal="true" aria-label="Edit saved calculation">
+    <h2><span class="no">ED</span> &nbsp;EDIT CALCULATION</h2>
+    <label>Title<input type="text" id="editTitle"></label>
+    <label>Your note (grid / location / reminder)
+      <textarea id="editNote"></textarea></label>
+    <div class="actions">
+      <button id="editCancel">Cancel</button>
+      <button class="primary" id="editSave">Save title &amp; note</button>
+      <button id="editInCalc">Open in calculator to edit values</button>
+    </div>
+    <div class="msg">Opening in the calculator restores the saved values as closely as
+      possible; check chip choices (type, faces, finish) before saving.
+      Saving there updates this calculation instead of creating a duplicate.</div>
+  </div>
+</div>
 <script src="project.js"></script>
 <script>
 (function(){
@@ -143,6 +170,7 @@
         +'<div class="meta">'+esc(c.type)+' · '+esc(A.fmtDate(c.created))+'</div>'
         +(c.note?'<div class="note">'+esc(c.note)+'</div>':'')
         +'<div class="actions">'
+        +'<button class="primary" data-edit="'+esc(c.id)+'">Edit</button>'
         +'<button data-dup="'+esc(c.id)+'">Duplicate</button>'
         +'<button class="danger" data-del="'+esc(c.id)+'">Delete</button>'
         +'</div></div>';
@@ -155,6 +183,9 @@
         A.save(d2);openProject(openId);
       });
     });
+    wrap.querySelectorAll('[data-edit]').forEach(function(b){
+      b.addEventListener('click',function(){openEdit(b.getAttribute('data-edit'));});
+    });
     wrap.querySelectorAll('[data-dup]').forEach(function(b){
       b.addEventListener('click',function(){
         var d2=A.load();
@@ -166,6 +197,51 @@
       });
     });
   }
+
+  var editingId=null;
+  function openEdit(id){
+    var d=A.load();
+    var c=d.calculations.find(function(x){return x.id===id;});
+    if(!c)return;
+    editingId=id;
+    $('editTitle').value=c.title||'';
+    $('editNote').value=c.note||'';
+    $('editModal').hidden=false;
+    $('editTitle').focus();
+  }
+  function closeEdit(){$('editModal').hidden=true;editingId=null;}
+  $('editCancel').addEventListener('click',closeEdit);
+  $('editModal').addEventListener('click',function(e){
+    if(e.target===$('editModal'))closeEdit();
+  });
+  $('editSave').addEventListener('click',function(){
+    if(!editingId)return;
+    var d=A.load();
+    var c=d.calculations.find(function(x){return x.id===editingId;});
+    if(!c){closeEdit();return;}
+    c.title=$('editTitle').value.trim()||c.title;
+    c.note=$('editNote').value.trim();
+    c.updated=new Date().toISOString();
+    A.save(d);closeEdit();openProject(openId);
+  });
+  $('editInCalc').addEventListener('click',function(){
+    if(!editingId)return;
+    var d=A.load();
+    var c=d.calculations.find(function(x){return x.id===editingId;});
+    if(!c){closeEdit();return;}
+    /* save title/note edits first, then hand context to the calculator */
+    c.title=$('editTitle').value.trim()||c.title;
+    c.note=$('editNote').value.trim();
+    A.save(d);
+    var page=(c.page||((c.type||'quick')+'.html'));
+    try{
+      sessionStorage.setItem('amarEditCalc',JSON.stringify({
+        calcId:c.id,projectId:c.projectId,title:c.title,note:c.note,
+        inputs:c.inputs||[],pageBase:(c.type||page.replace(/\.html.*$/,''))
+      }));
+    }catch(e){}
+    location.href=page;
+  });
 
   $('backToList').addEventListener('click',function(){
     openId=null;$('detailView').hidden=true;$('listView').hidden=false;renderList();

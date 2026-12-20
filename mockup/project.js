@@ -27,7 +27,7 @@
     return d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})+
       ', '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
   }
-  window.AmarProjects={KEY:KEY,load:load,save:save,uid:uid,esc:esc,fmtDate:fmtDate};
+  window.AmarProjects={KEY:KEY,load:load,save:save,uid:uid,esc:esc,fmtDate:fmtDate,snapshotHash:snapshotHash};
 
   /* ---------- capture current calculator ---------- */
   function visible(el){
@@ -108,6 +108,24 @@
     });
     return out;
   }
+  /* fields in capture order, with element refs, for edit-restore matching */
+  function fieldElements(){
+    var out=[];
+    document.querySelectorAll('input,select,textarea').forEach(function(el){
+      if(el.closest('#amarSaveModal'))return;
+      if(el.type==='hidden'||el.type==='button'||el.type==='submit')return;
+      if(!visible(el))return;
+      out.push({el:el,label:labelFor(el)});
+    });
+    return out;
+  }
+  function hashOf(str){
+    var h=5381;for(var i=0;i<str.length;i++)h=((h<<5)+h+str.charCodeAt(i))>>>0;
+    return h.toString(36);
+  }
+  function snapshotHash(projectId,title,inputs,results){
+    return hashOf(JSON.stringify([projectId,title,inputs,results]));
+  }
   function boxText(el){
     var clone=el.cloneNode(true);
     clone.querySelectorAll('.calc-toggle,button').forEach(function(x){x.remove();});
@@ -184,7 +202,13 @@
     +'font-size:15px;font-weight:600;cursor:pointer;box-shadow:2px 2px 0 #1C1917;background:#fff;color:#1C1917}'
     +'.amar-actions .amar-primary{background:#1E40AF;color:#fff}'
     +'.amar-msg{margin-top:12px;font-size:14px;line-height:1.5}'
-    +'.amar-msg a{color:#1E40AF;font-weight:600}';
+    +'.amar-msg a{color:#1E40AF;font-weight:600}'
+    +'.amar-actions button[disabled]{opacity:.55;cursor:wait}'
+    +'#amarEditBanner{position:fixed;left:14px;bottom:14px;z-index:900;max-width:min(78vw,430px);'
+    +'background:#FEF08A;color:#1C1917;border:1.5px solid #1C1917;box-shadow:3px 3px 0 #1C1917;'
+    +'padding:10px 12px;font-family:"IBM Plex Sans",system-ui,sans-serif;font-size:13.5px;line-height:1.5}'
+    +'#amarEditBanner button{margin-left:8px;border:1.5px solid #1C1917;background:#fff;'
+    +'font-weight:600;cursor:pointer;padding:4px 10px;min-height:36px}';
   var style=document.createElement('style');style.textContent=css;document.head.appendChild(style);
 
   var btn=document.createElement('button');
@@ -216,6 +240,10 @@
   var titleEl=modal.querySelector('#amarTitle');
   var noteEl=modal.querySelector('#amarNote');
   var msg=modal.querySelector('#amarMsg');
+  var doSaveBtn=modal.querySelector('#amarDoSave');
+  var editCtx=null,saveInFlight=false,copyConfirmedFor=null,lastSavedHash=null;
+  try{editCtx=JSON.parse(sessionStorage.getItem('amarEditCalc')||'null');}catch(e){editCtx=null;}
+  if(editCtx&&editCtx.pageBase!==pageType())editCtx=null;
 
   function refreshProjects(){
     var d=load();
@@ -232,8 +260,17 @@
 
   function open(){
     refreshProjects();
-    titleEl.value=pageTitle();
-    noteEl.value='';newName.value='';msg.innerHTML='';
+    copyConfirmedFor=null;doSaveBtn.disabled=false;
+    doSaveBtn.textContent=editCtx?'Update calculation':'Save calculation';
+    if(editCtx){
+      sel.value=editCtx.projectId;syncNew();
+      titleEl.value=editCtx.title||pageTitle();
+      noteEl.value=editCtx.note||'';
+      msg.innerHTML='Editing a saved calculation. Saving updates it in place, no duplicate is created.';
+    }else{
+      titleEl.value=pageTitle();noteEl.value='';msg.innerHTML='';
+    }
+    newName.value='';
     modal.hidden=false;
     (sel.value==='__new__'?newName:titleEl).focus();
   }
@@ -243,7 +280,10 @@
   modal.addEventListener('click',function(e){if(e.target===modal)close();});
   document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!modal.hidden)close();});
 
-  modal.querySelector('#amarDoSave').addEventListener('click',function(){
+  doSaveBtn.addEventListener('click',function(){
+    if(saveInFlight)return;
+    var inputs=captureInputs(),results=captureResults();
+    var title=cleanText(titleEl.value)||pageTitle();
     var d=load(),projectId=sel.value;
     if(projectId==='__new__'){
       var name=cleanText(newName.value);
@@ -251,24 +291,121 @@
       var proj={id:uid(),name:name,created:new Date().toISOString()};
       d.projects.push(proj);projectId=proj.id;
     }
-    var calc={
-      id:uid(),projectId:projectId,type:pageType(),
-      title:cleanText(titleEl.value)||pageTitle(),
-      note:noteEl.value.trim(),
-      created:new Date().toISOString(),
-      page:location.pathname.split('/').pop()+(location.hash||''),
-      inputs:captureInputs(),
-      results:captureResults(),
-      summaryText:captureSummary()
-    };
-    d.calculations.push(calc);
+    var hash=snapshotHash(projectId,title,inputs,results);
+    /* duplicate guard: identical snapshot already saved in this project */
+    if(!editCtx&&copyConfirmedFor!==hash){
+      var dup=d.calculations.some(function(c){
+        return c.projectId===projectId&&
+          snapshotHash(c.projectId,c.title,c.inputs||[],c.results||[])===hash;
+      });
+      if(dup||lastSavedHash===hash){
+        copyConfirmedFor=hash;
+        doSaveBtn.textContent='Save as copy anyway';
+        msg.innerHTML='Already saved: an identical calculation (same project, title, '
+          +'inputs and results) exists. Change something, or tap '
+          +'<b>Save as copy anyway</b> if you really want a second copy.';
+        return;
+      }
+    }
+    saveInFlight=true;doSaveBtn.disabled=true;
+    doSaveBtn.textContent=editCtx?'Updating…':'Saving…';
+    var now=new Date().toISOString();
+    if(editCtx){
+      var existing=d.calculations.find(function(c){return c.id===editCtx.calcId;});
+      if(existing){
+        existing.projectId=projectId;existing.title=title;
+        existing.note=noteEl.value.trim();existing.type=pageType();
+        existing.page=location.pathname.split('/').pop()+(location.hash||'');
+        existing.inputs=inputs;existing.results=results;
+        existing.summaryText=captureSummary();existing.updated=now;
+      }else{editCtx=null;}
+    }
+    if(!editCtx){
+      d.calculations.push({
+        id:uid(),projectId:projectId,type:pageType(),title:title,
+        note:noteEl.value.trim(),created:now,
+        page:location.pathname.split('/').pop()+(location.hash||''),
+        inputs:inputs,results:results,summaryText:captureSummary()
+      });
+    }
     try{save(d);}catch(e){
+      saveInFlight=false;doSaveBtn.disabled=false;
+      doSaveBtn.textContent=editCtx?'Update calculation':'Save calculation';
       msg.textContent='Could not save: browser storage is full or blocked. Export a backup from Projects and clear old data.';
       return;
     }
-    msg.innerHTML='Saved. <a href="projects.html">Open Projects</a> or keep calculating.';
-    btn.textContent='Saved ✓';
+    lastSavedHash=hash;copyConfirmedFor=null;
+    var wasEdit=!!editCtx;
+    if(editCtx){
+      try{sessionStorage.removeItem('amarEditCalc');}catch(e){}
+      editCtx=null;
+      var banner=document.getElementById('amarEditBanner');
+      if(banner)banner.remove();
+      btn.textContent='Save to Project';
+    }
+    saveInFlight=false;doSaveBtn.disabled=false;
+    close();
+    btn.textContent=wasEdit?'Updated ✓':'Saved ✓';
     setTimeout(function(){btn.textContent='Save to Project';},2200);
-    refreshProjects();sel.value=projectId;syncNew();
   });
+
+  /* ---------- edit restore ---------- */
+  function restoreForEdit(){
+    if(!editCtx)return;
+    var saved=editCtx.inputs||[];
+    /* chips first: they show/hide fields and unit toggle converts values;
+       saved field values are then written in the saved unit system */
+    var chipInputs=saved.filter(function(x){
+      return document.querySelectorAll('button[aria-pressed]').length&&
+        Array.prototype.some.call(document.querySelectorAll('button[aria-pressed]'),function(b){
+          return visible(b)&&groupLabelFor(b)===x.label&&cleanText(b.textContent)===x.value;
+        });
+    });
+    chipInputs.forEach(function(x){
+      Array.prototype.forEach.call(document.querySelectorAll('button[aria-pressed]'),function(b){
+        if(visible(b)&&groupLabelFor(b)===x.label&&cleanText(b.textContent)===x.value
+           &&b.getAttribute('aria-pressed')!=='true')b.click();
+      });
+    });
+    /* fields matched by label + occurrence order among same-label fields */
+    var fields=fieldElements(),used={};
+    saved.forEach(function(x){
+      var idx=used[x.label]||0;
+      var matches=fields.filter(function(f){return f.label===x.label;});
+      var f=matches[idx];
+      if(!f)return;
+      used[x.label]=idx+1;
+      var el=f.el;
+      if(el.tagName==='SELECT'){
+        for(var i=0;i<el.options.length;i++){
+          if(cleanText(el.options[i].textContent)===x.value||el.options[i].value===x.value){
+            el.selectedIndex=i;break;
+          }
+        }
+      }else if(el.type==='checkbox'||el.type==='radio'){
+        el.checked=(x.value==='On');
+      }else{
+        el.value=x.value;
+      }
+      el.dispatchEvent(new Event('input',{bubbles:true}));
+      el.dispatchEvent(new Event('change',{bubbles:true}));
+    });
+    btn.textContent='Update saved calculation';
+    var banner=document.createElement('div');
+    banner.id='amarEditBanner';
+    banner.innerHTML='Editing saved calculation <b>'+esc(editCtx.title||'')+'</b>. '
+      +'Values restored as saved; some chip choices may need checking. '
+      +'Saving updates it, no duplicate.'
+      +'<button type="button" id="amarEditCancel">Cancel edit</button>';
+    document.body.appendChild(banner);
+    banner.querySelector('#amarEditCancel').addEventListener('click',function(){
+      try{sessionStorage.removeItem('amarEditCalc');}catch(e){}
+      editCtx=null;banner.remove();btn.textContent='Save to Project';
+    });
+  }
+  if(editCtx){
+    if(document.readyState==='loading')
+      document.addEventListener('DOMContentLoaded',function(){setTimeout(restoreForEdit,250);});
+    else setTimeout(restoreForEdit,250);
+  }
 })();
