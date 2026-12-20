@@ -223,7 +223,7 @@ window.onerror=function(message,source,line){
   }
   function fmtInt(v){return String(Math.ceil(v)).replace(/\B(?=(\d{3})+(?!\d))/g,',');}
   function isFinalLine(line){
-    return /quantity needed|with\s+[\d.]+%\s*wastage|net total|\btotal\b|\bneeded\b|purchased|with wastage/i.test(line);
+    return /quantity needed|with\s+[\d.]+%\s*wastage|incl\.\s*[\d.]+%\s*wastage|net total|\btotal\b|\bneeded\b|purchased|with wastage/i.test(line);
   }
   function cleanLabel(s){return String(s||'').replace(/\s+/g,' ').trim();}
   function boxTitle(box){return cleanLabel(String(box||'').split('\n')[0]||'')
@@ -233,9 +233,9 @@ window.onerror=function(message,source,line){
   }
   function lineScore(line){
     var score=0;
-    if(/quantity needed|with\s+[\d.]+%\s*wastage|net total/i.test(line))score+=60;
+    if(/quantity needed|with\s+[\d.]+%\s*wastage|incl\.\s*[\d.]+%\s*wastage|net total/i.test(line))score+=60;
     else if(/\btotal\b|\bneeded\b|purchased/i.test(line))score+=45;
-    if(/with wastage|wastage\s*=/i.test(line))score+=35;
+    if(/with wastage|incl\.\s*[\d.]+%\s*wastage|wastage\s*=/i.test(line))score+=35;
     if(/exact/i.test(line))score+=8;
     if(/per wall|per footing|per column|per beam|per slab/i.test(line))score-=25;
     if(/net\s*=/i.test(line))score-=12;
@@ -458,18 +458,136 @@ window.onerror=function(message,source,line){
     return {materials:map,steel:steelQuantities(c)};
   }
   /* PARSER_END */
+  /* ---------- display labelling ----------
+     Saved boxes are raw text whose first line is the section title
+     (e.g. "Concrete calculation"). Material lines lifted from a box lose
+     that context, so prefix each displayed line with its section:
+     "Concrete: cement 1.76 bags, sand 4.40 cft, aggregate 8.80 cft",
+     "Steel: 28.18 kg", "Plaster: cement 0.33 bags, sand 1.67 cft".
+     Display only: the summary parser above still reads the raw saved
+     text, so totals are unaffected. */
+  function trimNum(v){return String(parseFloat(v));}
+  function escapeRegExp(s){return String(s).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');}
+  /* Strip every wastage phrase from a displayed material line, at any
+     percentage. Quantities already include the allowance silently, so
+     the report never mentions it. The parser above still recognises
+     incl./with-wastage lines in the saved raw text for totals. */
+  function stripRemainingWastage(line){
+    line=line.replace(/;\s*[^;]*\bwastage\b[^;]*/ig,'');
+    line=line.replace(/\s*\([^)]*\bwastage\b[^)]*\)/ig,'');
+    line=line.replace(/,?\s*(?:incl\.|including|with)?\s*[\d.]*%?\s*wastage\b/ig,'');
+    return line;
+  }
+  function tidyLine(line){
+    return line.replace(/\s{2,}/g,' ').replace(/\s+,/g,',')
+      .replace(/\s+:(?=\s*[A-Za-z])/g,':').replace(/,\s*$/,'').trim();
+  }
+  function cleanWastageLine(line){
+    var m;
+    line=String(line||'').trim();
+    if(!line)return '';
+    if(/^wastage\b.*\bapplied\b/i.test(line))return '';
+    /* "Net total = 26.84 kg, with 5% wastage = 28.18 kg" -> final value.
+       "Cement = 1.67 bags, with 5% wastage = 1.76 bags" -> keep label.
+       "Sand = 4.19 cft, with wastage = 4.40 cft" -> keep label. */
+    m=line.match(/^(.*?)(?:,|;)\s*with\s+(?:[\d.]+%\s*)?wastage\s*=\s*(.+)$/i);
+    if(m){
+      var finalPart=m[2].trim();
+      var labelMatch=m[1].match(/^\s*([A-Za-z][A-Za-z /-]{0,30}?)\s*=/);
+      if(labelMatch&&!/net|total|quantity|result/i.test(labelMatch[1])
+         &&finalPart.toLowerCase().indexOf(labelMatch[1].trim().toLowerCase())!==0){
+        line=labelMatch[1].trim()+' '+finalPart;
+      }else{
+        line=finalPart;
+      }
+    }else if((m=line.match(/^\s*with\s+(?:[\d.]+%\s*)?wastage\s*[:,]\s*(.+)$/i))){
+      line=m[1].trim();
+    }else{
+      line=line.replace(/,?\s*with\s+(?:[\d.]+%\s*)?wastage\s*=\s*/i,' = ');
+      line=line.replace(/\s*\(\s*(?:incl\.|including|with)\s+[\d.]+%\s*wastage\s*\)/ig,'');
+      line=line.replace(/,?\s*(?:incl\.|including)\s+[\d.]+%\s*wastage\b/ig,'');
+      line=line.replace(/,?\s*with\s+(?:[\d.]+%\s*)?wastage\b/ig,'');
+      line=line.replace(/\s+including\s+wastage\b/ig,'');
+      line=line.replace(/\s*x\s*[\d.]+\s*wastage\b/ig,'');
+    }
+    /* a final part may itself carry an incl. suffix; strip it too */
+    line=line.replace(/\s*\(\s*(?:incl\.|including|with)\s+[\d.]+%\s*wastage\s*\)/ig,'');
+    line=line.replace(/,?\s*(?:incl\.|including)\s+[\d.]+%\s*wastage\b/ig,'');
+    if(/\bwastage\b/i.test(line))line=stripRemainingWastage(line);
+    return tidyLine(line);
+  }
+  /* Same rule for the tiny calculation hint: keep every step and final
+     quantity, remove every wastage phrase. */
+  function cleanHintLine(line){
+    var strippedPrefix=false;
+    line=String(line||'');
+    if(/^\s*wastage\b.*\bapplied\b/i.test(line))return '';
+    line=line.replace(/^\s*with\s+(?:[\d.]+%\s*)?wastage\s*[:,]\s*/i,
+      function(){strippedPrefix=true;return '';});
+    line=line.replace(/([,;])\s*with\s+(?:[\d.]+%\s*)?wastage\s*=\s*/ig,'$1 final = ');
+    line=line.replace(/\s+with\s+(?:[\d.]+%\s*)?wastage\s*=\s*/ig,' = ');
+    line=line.replace(/\s*\(\s*(?:incl\.|including|with)\s+[\d.]+%\s*wastage\s*\)/ig,'');
+    line=line.replace(/,?\s*(?:incl\.|including)\s+[\d.]+%\s*wastage\b/ig,'');
+    line=line.replace(/\s+with\s+(?:[\d.]+%\s*)?wastage\b/ig,'');
+    line=line.replace(/\s+including\s+wastage\b/ig,'');
+    line=line.replace(/\s*x\s*[\d.]+\s*wastage\b/ig,'');
+    if(/\bwastage\b/i.test(line))line=stripRemainingWastage(line);
+    line=tidyLine(line);
+    if(/\bwastage\b/i.test(line))line=tidyLine(stripRemainingWastage(line));
+    if(/\bapplied\b/i.test(line)&&!/=/i.test(line)
+       &&!/^(totals?|quantity|area|purchased|cost|tile|paint)/i.test(line)
+       &&/materials?\b/i.test(line))return '';
+    if(strippedPrefix&&/^[a-z]/.test(line))
+      line=line.charAt(0).toUpperCase()+line.slice(1);
+    return line;
+  }
+  function contextForBox(box,line){
+    var title=boxTitle(box);
+    var generic=!title||title.length>42||/\d|=/.test(title)
+      ||/^(calculation|result|results|summary|material|materials|quantity|total|details)$/i.test(title);
+    if(!generic){
+      if(/^reinforcement$/i.test(title))return 'Steel';
+      return title;
+    }
+    var hay=String(box||'')+'\n'+String(line||'');
+    if(/\bsteel\b|\brebar\b|reinforcement|\bties?\b|stirrup/i.test(hay))return 'Steel';
+    if(/plaster/i.test(hay))return 'Plaster';
+    if(/concrete|aggregate/i.test(hay))return 'Concrete';
+    if(/brick/i.test(hay))return 'Brickwork';
+    if(/mortar/i.test(hay))return 'Mortar';
+    if(/putty/i.test(hay))return 'Wall putty';
+    if(/primer|sealer/i.test(hay))return 'Primer';
+    if(/tile/i.test(hay))return 'Tiles';
+    if(/paint|emulsion/i.test(hay))return 'Paint';
+    return 'Material';
+  }
+  function labelledMaterialLine(box,line){
+    var ctx=contextForBox(box,line);
+    var text=cleanWastageLine(String(line||'').trim());
+    if(!text)return '';
+    text=text.replace(/^(quantity needed|net total|total quantity|total|result)\s*=\s*/i,'');
+    text=text.replace(/\s*=\s*(?=[\d,])/g,' ');
+    text=text.replace(new RegExp('^'+escapeRegExp(ctx)+'\\s*:\\s*','i'),'');
+    text=text.replace(new RegExp('^'+escapeRegExp(ctx)+'\\s+(needed|total|quantity)\\b\\s*','i'),'$1 ');
+    text=text.replace(/(^|,\s*)(Cement|Sand|Aggregate|Bricks?|Steel|Primer|Emulsion)\b/g,
+      function(all,pre,word){return pre+word.toLowerCase();});
+    if(/^[A-Z][a-z]/.test(text))text=text.charAt(0).toLowerCase()+text.slice(1);
+    return ctx+': '+text;
+  }
   /* prominent material lines for the main column */
   function materialLines(c){
     var out=[],seen={};
     (c.results||[]).forEach(function(box){
       var lines=String(box||'').split('\n').map(function(s){return s.trim();}).filter(Boolean);
-      var picked=lines.filter(function(line){
-        return isFinalLine(line)&&/\d/.test(line)&&
+      var picked=lines.filter(function(line,idx){
+        return idx>0&&isFinalLine(line)&&/\d/.test(line)&&
           /cement|sand|aggregate|steel|brick|putty|primer|emulsion|paint|tile|sheet|box|kg|bags|cft|litre|\bL\b|pcs|nos|rolls|rft|total|cost|৳/i.test(line);
       });
-      if(!picked.length&&lines.length)picked=[lines[lines.length-1]];
+      if(!picked.length&&lines.length&&!/calculation$/i.test(lines[lines.length-1]))
+        picked=[lines[lines.length-1]];
       picked.forEach(function(line){
-        if(seen[line])return;seen[line]=1;out.push(line);
+        var labelled=labelledMaterialLine(box,line);
+        if(!labelled||seen[labelled])return;seen[labelled]=1;out.push(labelled);
       });
     });
     return out;
@@ -477,7 +595,10 @@ window.onerror=function(message,source,line){
   function hintText(c){
     var parts=(c.results||[]).slice();
     if(c.summaryText)parts.push(c.summaryText);
-    return parts.join('\n');
+    return parts.join('\n').split('\n').map(function(line){
+      return {raw:line,clean:cleanHintLine(line)};
+    }).filter(function(x){return x.clean||!/wastage/i.test(x.raw);})
+      .map(function(x){return x.clean;}).join('\n');
   }
 
   var html='';
@@ -579,10 +700,9 @@ window.onerror=function(message,source,line){
         }).join('')+'</table>';
     });
     html+='<p class="basis">Parsing basis: totals come only from final, confidently labelled '
-      +'quantity lines in each saved calculation (quantity-needed / wastage / total lines). '
+      +'quantity lines in each saved calculation. '
       +'Cost, rate, coverage and buy-rounded segments are excluded, so intermediate steps '
-      +'are not double-counted. Steel is grouped by the diameter stated with its weight; '
-      +'component weights are scaled to the saved final total when wastage is included. '
+      +'are not double-counted. Steel is grouped by the diameter stated with its weight. '
       +'Steel whose diameter cannot be tied confidently to a weight is shown separately, '
       +'never guessed. Paint, tiles and ceiling/partition materials are grouped by work '
       +'family. Check any material not listed here against its calculation block above. '

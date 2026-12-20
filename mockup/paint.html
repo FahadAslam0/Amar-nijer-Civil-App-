@@ -93,7 +93,7 @@
   <div class="grid">
     <label>Paint area <span class="unit">(sft)</span>
       <input id="area" type="number" inputmode="decimal" value="1000" min="0" step="10"></label>
-    <label>Wastage <span class="unit">(%, manual)</span>
+    <label>Paint layers wastage <span class="unit">(%, manual, all coat layers)</span>
       <input id="wastage" type="number" inputmode="decimal" value="0" min="0" step="1"></label>
   </div>
   <p class="sub" style="margin-top:14px">Do not know the area? Measure one wall and use the helper:</p>
@@ -124,6 +124,10 @@
   buy once and reuse, so it is a toggle. Ladder is equipment, not counted
   in the per-sft rate.</p>
   <div id="accessories"></div>
+  <div class="grid" style="margin-top:12px">
+    <label>Accessories wastage <span class="unit">(%, manual, consumables only)</span>
+      <input id="accWastage" type="number" inputmode="decimal" value="0" min="0" step="1"></label>
+  </div>
   <label class="check" style="margin-top:8px">
     <input id="toolkitOn" type="checkbox" checked>
     Include tool kit basket (brushes, roller, tray, bucket)
@@ -146,6 +150,7 @@ const $=id=>document.getElementById(id);
 const fmt=(n,d=2)=>Number(n).toLocaleString('en-IN',{minimumFractionDigits:d,maximumFractionDigits:d});
 const hl=v=>`<mark>${v}</mark>`;
 const taka=n=>'&#2547;'+fmt(n);
+const inclW=w=>w>0?` (incl. ${fmt(w,Number.isInteger(w)?0:2)}% wastage)`:'';
 
 /* ---------- guided questions ---------- */
 const SURFACES=[
@@ -342,6 +347,8 @@ function calc(){
   const area=Math.max(0,+$('area').value||0);
   const wastage=Math.max(0,+$('wastage').value||0);
   const wf=1+wastage/100;
+  const accWastage=Math.max(0,+$('accWastage').value||0);
+  const awf=1+accWastage/100;
   const len=+$('hLen').value||0,ht=+$('hHt').value||0,
         sides=Math.max(1,Math.round(+$('hSides').value||1)),ded=+$('hDed').value||0;
   const helper=Math.max(0,len*ht*sides-ded);
@@ -373,9 +380,9 @@ dry fully, then follow the sequence below.</div>`:'';
 `<b>${name} calculation</b><br>
 Quantity = area x coats / coverage<br>
 = ${fmt(area)} sft x ${fmt(coats,0)} coats / ${fmt(cov)} sft/${unit}/coat<br>
-Net = ${fmt(net)} ${unit}${wastage?`<br>With ${fmt(wastage,0)}% wastage = ${hl(fmt(gross)+' '+unit)}`:`<br>Quantity needed = ${hl(fmt(gross)+' '+unit)}`}<br>
+Net = ${fmt(net)} ${unit}<br>Quantity needed = ${hl(fmt(gross)+' '+unit)}${inclW(wastage)}<br>
 ${rate===null?`Cost = price not in database, add your rate above`
- :`Cost = ${fmt(area)} sft x ${fmt(coats,0)} coats x ${taka(rate)}/sft/coat${wastage?` x ${fmt(wf)} wastage`:''} = ${hl(taka(cost))}<br>
+ :`Cost = ${fmt(area)} sft x ${fmt(coats,0)} coats x ${taka(rate)}/sft/coat${wastage?` x ${fmt(wf)} wastage`:''} = ${hl(taka(cost))}${inclW(wastage)}<br>
 (Implied price about ${taka(rate*cov)} per ${unit} at this coverage)`}`;
     if(on)summaryRows.push(`<div class="row"><span>${name}</span>
       <span class="v">${fmt(gross)} ${unit}${cost!==null?' · '+taka(cost):' · rate needed'}</span></div>`);
@@ -389,17 +396,17 @@ ${rate===null?`Cost = price not in database, add your rate above`
     const per=Math.max(0.01,+card.querySelector('.acc-per').value||0.01);
     const priceRaw=card.querySelector('.acc-price').value;
     const price=priceRaw===''?null:Math.max(0,+priceRaw||0);
-    const qty=on?area/per:0;
+    const qty=on?area/per*awf:0;
     const cost=on&&price!==null?qty*price:null;
     if(cost!==null)accCost+=cost;
     if(on&&price===null)unknownRows.push(name);
     card.querySelector('.acc-box').innerHTML=!on?
 `<b>${name}:</b> not included`:
 `<b>${name} calculation</b><br>
-Quantity = area / assumption = ${fmt(area)} sft / ${fmt(per,0)} sft each<br>
-Quantity needed = ${hl(fmt(qty)+' Nos')}<br>
+Quantity = area / assumption = ${fmt(area)} sft / ${fmt(per,0)} sft each${accWastage?` x ${fmt(awf)} wastage`:''}<br>
+Quantity needed = ${hl(fmt(qty)+' Nos')}${inclW(accWastage)}<br>
 ${price===null?'Cost = price not in database, add your rate above'
- :`Cost = ${fmt(qty)} x ${taka(price)} = ${hl(taka(cost))}`}`;
+ :`Cost = ${fmt(qty)} x ${taka(price)} = ${hl(taka(cost))}${inclW(accWastage)}`}`;
     if(on)summaryRows.push(`<div class="row"><span>${name}</span>
       <span class="v">${fmt(qty)} Nos${cost!==null?' · '+taka(cost):' · rate needed'}</span></div>`);
   });
@@ -407,8 +414,8 @@ ${price===null?'Cost = price not in database, add your rate above'
   const toolkit=toolkitOn?Math.max(0,+$('toolkitPrice').value||0):0;
   $('secAcc').innerHTML=
 `<b>Accessories calculation</b><br>
-Consumables above = ${taka(accCost)}<br>
-Tool kit basket (brushes, roller, tray, bucket, reusable) = ${toolkitOn?hl(taka(toolkit)):'not included'}<br>
+Consumables above = ${taka(accCost)}${inclW(accWastage)}<br>
+Tool kit basket (brushes, roller, tray, bucket, reusable, wastage not applied) = ${toolkitOn?hl(taka(toolkit)):'not included'}<br>
 Ladder excluded: equipment, borrow or buy separately, not in per-sft rate.`;
   if(toolkitOn)summaryRows.push(`<div class="row"><span>Tool kit basket</span>
     <span class="v">${taka(toolkit)}</span></div>`);
@@ -435,7 +442,7 @@ $('applyHelper').addEventListener('click',()=>{
   $('area').value=Math.max(0,len*ht*sides-ded).toFixed(2);
   calc();
 });
-document.querySelectorAll('#area,#wastage,#hLen,#hHt,#hSides,#hDed,#toolkitOn,#toolkitPrice')
+document.querySelectorAll('#area,#wastage,#accWastage,#hLen,#hHt,#hSides,#hDed,#toolkitOn,#toolkitPrice')
   .forEach(el=>el.addEventListener('input',calc));
 renderQuestions();
 buildAccessories();

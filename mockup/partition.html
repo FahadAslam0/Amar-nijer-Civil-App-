@@ -110,7 +110,7 @@
       <input id="ht" type="number" inputmode="decimal" value="9" min="0" step="0.5"></label>
     <label>Door/window deduction <span class="unit">(sft)</span>
       <input id="ded" type="number" inputmode="decimal" value="21" min="0" step="1"></label>
-    <label>Wastage <span class="unit">(%, manual)</span>
+    <label>Board wastage <span class="unit">(%, manual)</span>
       <input id="wastage" type="number" inputmode="decimal" value="5" min="0" step="1"></label>
   </div>
   <div class="secres" id="secArea"></div>
@@ -156,6 +156,7 @@ const $=id=>document.getElementById(id);
 const fmt=(n,d=2)=>Number(n).toLocaleString('en-IN',{minimumFractionDigits:d,maximumFractionDigits:d});
 const hl=v=>`<mark>${v}</mark>`;
 const taka=n=>'&#2547;'+fmt(n);
+const inclW=w=>w>0?` (incl. ${fmt(w,Number.isInteger(w)?0:2)}% wastage)`:'';
 const num=(id,fb=0)=>{const v=parseFloat($(id).value);return isNaN(v)?fb:v;};
 function renderOpts(elId,options,get,set){
   $(elId).innerHTML=options.map(o=>
@@ -245,22 +246,24 @@ function rowCard(id,step,name,why,basis,inputsHtml,on){
     <label class="check"><input type="checkbox" class="row-on" ${on?'checked':''}></label></div>
    ${inputsHtml}<div class="secres row-box"></div></div>`;
 }
-const rateInput=(cls,val,label)=>`<div class="grid inputs"><label>${label}
+const rateInput=(cls,val,label,wlabel)=>`<div class="grid inputs"><label>${label}
   <input class="${cls}" type="number" inputmode="decimal" value="${val===null?'':val}"
-   min="0" step="0.01" placeholder="add your rate"></label></div>`;
+   min="0" step="0.01" placeholder="add your rate"></label>
+  <label>${wlabel||'Wastage'} <span class="unit">(%, manual)</span>
+   <input class="r-wastage" type="number" inputmode="decimal" value="0" min="0" step="1"></label></div>`;
 function buildRows(){
   const s=spec();let h='';
   if(s.framing)h+=rowCard('stud','FRAME','Metal Stud and Track Framing',
     'Vertical studs and top/bottom tracks the boards screw into. Stud spacing decides how solid the wall feels.',
     'Basis: stud and track per-piece price NOT FOUND in research (wholesaler prices were in unreadable image lists). Add your rate per sft of partition.',
-    rateInput('r-rate',null,'Stud/track rate <span class="unit">(taka/sft, add your rate)</span>'),true);
+    rateInput('r-rate',null,'Stud/track rate <span class="unit">(taka/sft, add your rate)</span>','Framing wastage'),true);
   if(s.installed)h+=rowCard('glassnote','NOTE','Frame and Fittings',
     'Included in the installed glass band above. No separate framing cost unless you enter a glass-only shop rate in the main box, then price frame and fittings with your dealer.',
-    '',rateInput('r-rate',null,'Extra frame/fittings rate <span class="unit">(taka/sft, only if main rate is glass-only)</span>'),false);
+    '',rateInput('r-rate',null,'Extra frame/fittings rate <span class="unit">(taka/sft, only if main rate is glass-only)</span>','Framing wastage'),false);
   h+=rowCard('insulation','OPTION','Insulation in Cavity (glasswool)',
     'Glasswool inside the partition cavity cuts sound between rooms. One layer per sft of partition.',
     'Basis: glasswool \u09f314.23/sft (25 mm) to \u09f320.39/sft (50 mm foil); mid about \u09f317/sft used. Rockwool board 50 mm is \u09f373.33/sft for stronger acoustic/fire needs.',
-    rateInput('r-rate',17,'Insulation rate <span class="unit">(taka/sft, editable)</span>'),false);
+    rateInput('r-rate',17,'Insulation rate <span class="unit">(taka/sft, editable)</span>','Insulation wastage'),false);
   h+=rowCard('paint','FINISH','Finishing Paint, Both Faces (primer + emulsion)',
     'Primer and emulsion on both faces of the partition. Simple system here; full paint detail is in the Paint wizard.',
     'Basis: emulsion \u09f32.91/sft/coat per face, Berger Easy Clean reference, coverage 152.50 sft/L/coat, 2 coats. Primer coverage 165 sft/L per face, primer price not in database, add rate per sft per face.',
@@ -269,6 +272,8 @@ function buildRows(){
         <input class="r-primer-rate" type="number" inputmode="decimal" value="" min="0" step="0.01" placeholder="add your rate"></label>
       <label>Emulsion rate <span class="unit">(taka/sft/coat/face, editable)</span>
         <input class="r-rate" type="number" inputmode="decimal" value="2.91" min="0" step="0.01"></label>
+      <label>Finishing paint wastage <span class="unit">(%, manual)</span>
+        <input class="r-wastage" type="number" inputmode="decimal" value="0" min="0" step="1"></label>
      </div>`,s.paintDefault);
   h+=rowCard('skirting','OPTION','Skirting at Partition Base',
     'Skirting strip where partition meets floor, both sides if needed. Enter total running feet.',
@@ -278,6 +283,8 @@ function buildRows(){
         <input class="r-rft" type="number" inputmode="decimal" value="0" min="0" step="1"></label>
       <label>Skirting rate <span class="unit">(taka/rft, add your rate)</span>
         <input class="r-rate" type="number" inputmode="decimal" value="" min="0" step="1" placeholder="add your rate"></label>
+      <label>Skirting wastage <span class="unit">(%, manual, cutting)</span>
+        <input class="r-wastage" type="number" inputmode="decimal" value="0" min="0" step="1"></label>
      </div>`,false);
   $('rows').innerHTML=h;
   $('rows').querySelectorAll('input').forEach(el=>el.addEventListener('input',calc));
@@ -291,21 +298,21 @@ function calc(){
   $('secArea').innerHTML=`<b>Area</b><br>
 Gross area = ${fmt(len)} ft x ${fmt(ht)} ft = ${fmt(gross)} sft<br>
 Net partition area = ${fmt(gross)} - ${fmt(ded)} deduction = ${hl(fmt(area)+' sft')}<br>
-Purchased area with ${fmt(wastage,0)}% wastage = ${fmt(purch)} sft`;
+Purchased area = ${hl(fmt(purch)+' sft')}${inclW(wastage)}`;
   const mainCost=purch*rate;
   let qtyText,qtySummary;
   if(s.sheet){
     const sheets=purch*s.faces/s.sheet;
     qtyText=`Board quantity = purchased area x ${s.faces} face${s.faces>1?'s':''} / 32.00 sft per 8 x 4 ft sheet<br>
-= ${fmt(purch)} x ${s.faces} / 32.00 = ${hl(fmt(sheets)+' sheets')} (buy ${fmt(Math.ceil(sheets),0)} sheets)`;
+= ${fmt(purch)} x ${s.faces} / 32.00 = ${hl(fmt(sheets)+' sheets')} (buy ${fmt(Math.ceil(sheets),0)} sheets)${inclW(wastage)}`;
     qtySummary=fmt(sheets)+' sheets';
   }else{
-    qtyText=`Glass quantity = purchased area = ${hl(fmt(purch)+' sft of glass')}`;
+    qtyText=`Glass quantity = purchased area = ${hl(fmt(purch)+' sft of glass')}${inclW(wastage)}`;
     qtySummary=fmt(purch)+' sft glass';
   }
   $('mainBox').innerHTML=`<b>${s.name} calculation</b><br>
 ${qtyText}<br>
-Cost = ${fmt(purch)} sft x ${taka(rate)}/sft = ${hl(taka(mainCost))}${s.faces===2?'<br>(Rate covers board on both faces)':''}`;
+Cost = ${fmt(purch)} sft x ${taka(rate)}/sft = ${hl(taka(mainCost))}${inclW(wastage)}${s.faces===2?'<br>(Rate covers board on both faces)':''}`;
   let total=mainCost,unknown=[];
   const rows=[`<div class="row"><span>${s.name}</span><span class="v">${qtySummary} &middot; ${taka(mainCost)}</span></div>`];
   document.querySelectorAll('#rows .rowcard').forEach(card=>{
@@ -314,40 +321,42 @@ Cost = ${fmt(purch)} sft x ${taka(rate)}/sft = ${hl(taka(mainCost))}${s.faces===
     const box=card.querySelector('.row-box');
     const name=card.querySelector('.name').textContent;
     if(!on){box.innerHTML=`<b>${name}:</b> not included`;return;}
+    const rw=Math.max(0,num2(card,'.r-wastage')),rwf=1+rw/100;
     if(id==='paint'){
       const er=Math.max(0,num2(card,'.r-rate')),prRaw=card.querySelector('.r-primer-rate').value;
       const pr=prRaw===''?null:Math.max(0,parseFloat(prRaw)||0);
-      const faceArea=area*2,eQty=faceArea*2/152.50,pQty=faceArea/165,eCost=faceArea*2*er;
-      const pCost=pr===null?null:faceArea*pr;
+      const faceArea=area*2,eQty=faceArea*2/152.50*rwf,pQty=faceArea/165*rwf,eCost=faceArea*2*er*rwf;
+      const pCost=pr===null?null:faceArea*pr*rwf;
       total+=eCost+(pCost||0);
       if(pr===null)unknown.push('Primer (in finishing paint)');
       box.innerHTML=`<b>Finishing paint calculation, both faces</b><br>
 Painted area = ${fmt(area)} sft x 2 faces = ${fmt(faceArea)} sft<br>
-Primer = ${fmt(faceArea)} sft / 165 sft/L = ${hl(fmt(pQty)+' L')}, 1 coat<br>
-${pr===null?'Primer cost = price not in database, add your rate above':`Primer cost = ${fmt(faceArea)} sft x ${taka(pr)}/sft = ${hl(taka(pCost))}`}<br>
-Emulsion = ${fmt(faceArea)} sft x 2 coats / 152.50 sft/L/coat = ${hl(fmt(eQty)+' L')}<br>
-Emulsion cost = ${fmt(faceArea)} sft x 2 coats x ${taka(er)}/sft/coat = ${hl(taka(eCost))}`;
+Primer = ${fmt(faceArea)} sft / 165 sft/L${rw?` x ${fmt(rwf)} wastage`:''} = ${hl(fmt(pQty)+' L')}${inclW(rw)}, 1 coat<br>
+${pr===null?'Primer cost = price not in database, add your rate above':`Primer cost = ${fmt(faceArea)} sft x ${taka(pr)}/sft${rw?` x ${fmt(rwf)} wastage`:''} = ${hl(taka(pCost))}${inclW(rw)}`}<br>
+Emulsion = ${fmt(faceArea)} sft x 2 coats / 152.50 sft/L/coat${rw?` x ${fmt(rwf)} wastage`:''} = ${hl(fmt(eQty)+' L')}${inclW(rw)}<br>
+Emulsion cost = ${fmt(faceArea)} sft x 2 coats x ${taka(er)}/sft/coat${rw?` x ${fmt(rwf)} wastage`:''} = ${hl(taka(eCost))}${inclW(rw)}`;
       rows.push(`<div class="row"><span>Finishing paint, both faces</span><span class="v">${fmt(eQty)} L emulsion${pCost!==null?' &middot; '+taka(eCost+pCost):' &middot; '+taka(eCost)+' + primer rate needed'}</span></div>`);
       return;
     }
     if(id==='skirting'){
       const rft=Math.max(0,num2(card,'.r-rft')),rRaw=card.querySelector('.r-rate').value;
       const r=rRaw===''?null:Math.max(0,parseFloat(rRaw)||0);
-      const cost=r===null?null:rft*r;
+      const qty=rft*rwf,cost=r===null?null:qty*r;
       if(cost!==null)total+=cost;else if(rft>0)unknown.push(name);
       box.innerHTML=`<b>${name} calculation</b><br>
+Length to purchase = ${hl(fmt(qty)+' rft')}${inclW(rw)}<br>
 ${r===null?'Cost = price not in database, add your rate above':
-`Cost = ${fmt(rft)} rft x ${taka(r)}/rft = ${hl(taka(cost))}`}`;
-      rows.push(`<div class="row"><span>${name}</span><span class="v">${fmt(rft)} rft${cost!==null?' &middot; '+taka(cost):' &middot; rate needed'}</span></div>`);
+`Cost = ${fmt(qty)} rft x ${taka(r)}/rft = ${hl(taka(cost))}${inclW(rw)}`}`;
+      rows.push(`<div class="row"><span>${name}</span><span class="v">${fmt(qty)} rft${cost!==null?' &middot; '+taka(cost):' &middot; rate needed'}</span></div>`);
       return;
     }
     const rRaw=card.querySelector('.r-rate').value;
     const r=rRaw===''?null:Math.max(0,parseFloat(rRaw)||0);
-    const cost=r===null?null:area*r;
+    const cost=r===null?null:area*r*rwf;
     if(cost!==null)total+=cost;else unknown.push(name);
     box.innerHTML=`<b>${name} calculation</b><br>
 ${r===null?'Cost = price not in database, add your rate above':
-`Cost = ${fmt(area)} sft x ${taka(r)}/sft = ${hl(taka(cost))}`}`;
+`Cost = ${fmt(area)} sft x ${taka(r)}/sft${rw?` x ${fmt(rwf)} wastage`:''} = ${hl(taka(cost))}${inclW(rw)}`}`;
     rows.push(`<div class="row"><span>${name}</span><span class="v">${cost!==null?taka(cost):'rate needed'}</span></div>`);
   });
   const perSft=area>0?total/area:0;

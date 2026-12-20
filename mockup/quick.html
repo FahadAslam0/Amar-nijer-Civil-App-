@@ -224,6 +224,8 @@ const $=id=>document.getElementById(id);
 const fmt=(n,d=2)=>Number(n).toLocaleString('en-IN',{minimumFractionDigits:d,maximumFractionDigits:d});
 const hl=v=>`<mark style="background:var(--hl);padding:0 4px">${v}</mark>`;
 const num=id=>Math.max(0,parseFloat($(id).value)||0);
+/* Final-line suffix: plain at 0%, '(incl. X% wastage)' only when >0. */
+const wastageSuffix=w=>w>0?` (incl. ${+(+w).toFixed(2)}% wastage)`:'';
 let unitMode='imperial', brickThickMode='10', steelDia=16;
 
 /* Panel switching + hash */
@@ -342,8 +344,9 @@ Sand = ${hl(fmt(m.sand)+' cft')}<br>
 Plaster area = ${fmt(base)} sft x ${fmt(sides)} sides = ${fmt(area)} sft<br>
 Wet volume = ${fmt(area)} sft x ${fmt(thick)} mm / 304.8 = ${fmt(wet)} cft<br>
 Dry volume = ${fmt(wet)} x 1.33 = ${fmt(m.dry)} cft, ratio ${c} : ${s}<br>
-Cement = ${fmt(m.dry)} x ${c}/${fmt(c+s)} / 1.25 = ${fmt(m.cement/(1+wastage/100))} bags, with ${fmt(wastage)}% wastage = ${fmt(m.cement)} bags<br>
-Sand = ${fmt(m.dry)} x ${s}/${fmt(c+s)} = ${fmt(m.sand/(1+wastage/100))} cft, with wastage = ${fmt(m.sand)} cft`;
+Cement = ${fmt(m.dry)} x ${c}/${fmt(c+s)} / 1.25 = ${fmt(m.cement/(1+wastage/100))} bags<br>
+Sand = ${fmt(m.dry)} x ${s}/${fmt(c+s)} = ${fmt(m.sand/(1+wastage/100))} cft<br>
+cement ${fmt(m.cement)} bags, sand ${fmt(m.sand)} cft${wastageSuffix(wastage)}`;
   }
   /* Brickwork */
   {
@@ -374,7 +377,7 @@ Brick module = (${fmt(bl)} + ${fmt(joint)}) x (${fmt(bw)} + ${fmt(joint)}) x (${
 Bricks net = ${fmt(vol)} cft x 1728 / ${fmt(moduleIn3)} = ${fmt(bricks)} Nos (${fmt(net>0?bricks/net:0)} Nos/sft)<br>
 Wet mortar = ${fmt(vol)} - ${fmt(solid)} solid brick = ${fmt(wet)} cft<br>
 Dry mortar = ${fmt(wet)} x 1.33 = ${fmt(m.dry)} cft, ratio ${c} : ${s}<br>
-With ${fmt(wastage)}% wastage: bricks ${fmt(bricksBuy)} Nos, cement ${fmt(m.cement)} bags, sand ${fmt(m.sand)} cft`;
+bricks ${fmt(bricksBuy)} Nos, cement ${fmt(m.cement)} bags, sand ${fmt(m.sand)} cft${wastageSuffix(wastage)}`;
   }
   /* Concrete mix */
   {
@@ -397,9 +400,10 @@ Sand = ${hl(fmt(sand)+' cft')}<br>
 Aggregate = ${hl(fmt(agg)+' cft')}<br>
 Wet volume = ${fmt(wet)} cft<br>
 Dry volume = ${fmt(wet)} x ${fmt(dryF)} = ${fmt(dry)} cft, ratio ${c} : ${s} : ${a}<br>
-Cement = ${fmt(dry)} x ${c}/${fmt(parts)} / 1.25 = ${fmt(cement/wMul)} bags, with ${fmt(wastage)}% wastage = ${fmt(cement)} bags<br>
-Sand = ${fmt(dry)} x ${s}/${fmt(parts)} = ${fmt(sand/wMul)} cft, with wastage = ${fmt(sand)} cft<br>
-Aggregate = ${fmt(dry)} x ${a}/${fmt(parts)} = ${fmt(agg/wMul)} cft, with wastage = ${fmt(agg)} cft`;
+Cement = ${fmt(dry)} x ${c}/${fmt(parts)} / 1.25 = ${fmt(cement/wMul)} bags<br>
+Sand = ${fmt(dry)} x ${s}/${fmt(parts)} = ${fmt(sand/wMul)} cft<br>
+Aggregate = ${fmt(dry)} x ${a}/${fmt(parts)} = ${fmt(agg/wMul)} cft<br>
+cement ${fmt(cement)} bags, sand ${fmt(sand)} cft, aggregate ${fmt(agg)} cft${wastageSuffix(wastage)}`;
   }
   /* Mortar */
   {
@@ -415,8 +419,9 @@ Cement = ${hl(fmt(m.cement)+' bags')} · buy ${hl(Math.ceil(m.cement)+' bags')}<
 Sand = ${hl(fmt(m.sand)+' cft')}<br>
 Wet volume = ${fmt(wet)} cft<br>
 Dry volume = ${fmt(wet)} x ${fmt(dryF)} = ${fmt(m.dry)} cft, ratio ${c} : ${s}<br>
-Cement = ${fmt(m.dry)} x ${c}/${fmt(c+s)} / 1.25 = ${fmt(m.cement/(1+wastage/100))} bags, with ${fmt(wastage)}% wastage = ${fmt(m.cement)} bags<br>
-Sand = ${fmt(m.dry)} x ${s}/${fmt(c+s)} = ${fmt(m.sand/(1+wastage/100))} cft, with wastage = ${fmt(m.sand)} cft`;
+Cement = ${fmt(m.dry)} x ${c}/${fmt(c+s)} / 1.25 = ${fmt(m.cement/(1+wastage/100))} bags<br>
+Sand = ${fmt(m.dry)} x ${s}/${fmt(c+s)} = ${fmt(m.sand/(1+wastage/100))} cft<br>
+cement ${fmt(m.cement)} bags, sand ${fmt(m.sand)} cft${wastageSuffix(wastage)}`;
   }
   /* Steel weight */
   {
@@ -439,7 +444,7 @@ Total steel = ${hl(fmt(kg)+' kg')} = ${hl(fmt(kg/1000)+' ton')}<br>
 Unit weight = ${steelDia} x ${steelDia} / 162 = ${fmt(kgPerM)} kg/m (${fmt(kgPerM*0.3048)} kg/ft)<br>
 ${countLine}<br>
 Total length = ${fmt(barLenFt)} ft x ${nos} Nos = ${fmt(barLenFt*nos)} ft = ${fmt(totalLenM)} m<br>
-Weight = ${fmt(kgPerM)} kg/m x ${fmt(totalLenM)} m = ${fmt(kg/(1+wastage/100))} kg, with ${fmt(wastage)}% wastage = ${fmt(kg)} kg`;
+Weight = ${fmt(kgPerM)} kg/m x ${fmt(totalLenM)} m = ${fmt(kg/(1+wastage/100))} kg${wastage>0?`, final = ${fmt(kg)} kg${wastageSuffix(wastage)}`:''}`;
   }
 }
 document.querySelectorAll('input,select').forEach(el=>el.addEventListener('input',calc));

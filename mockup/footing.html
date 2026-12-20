@@ -96,6 +96,7 @@
         <input id="crA" type="number" inputmode="decimal" value="2.5" step="0.25" aria-label="Aggregate part">
       </span>
     </label>
+    <label>Concrete wastage <span class="unit">(%, manual)</span><input id="wastageConcrete" type="number" inputmode="decimal" value="0" min="0" step="1"></label>
   </div>
   <div class="grid" id="slopedInputs" hidden style="margin-top:12px">
     <label>Top length, at column <span class="unit" data-u="ft">(ft)</span><input id="topL" type="number" inputmode="decimal" value="1.5" step="0.25"></label>
@@ -110,6 +111,7 @@
     <label>Along L: spacing <span class="unit" data-u="sp">(inch c/c)</span><input id="spX" type="number" inputmode="decimal" value="6" step="0.5"></label>
     <label>Along B: bar dia <span class="unit">(mm)</span><input id="diaY" type="number" inputmode="numeric" value="16" step="1"></label>
     <label>Along B: spacing <span class="unit" data-u="sp">(inch c/c)</span><input id="spY" type="number" inputmode="decimal" value="6" step="0.5"></label>
+    <label>Steel wastage <span class="unit">(%, manual)</span><input id="wastageSteel" type="number" inputmode="decimal" value="0" min="0" step="1"></label>
   </div>
   <div class="grid" id="raftInputs" hidden style="margin-top:12px">
     <label>Top mesh along L: dia <span class="unit">(mm)</span><input id="diaTX" type="number" inputmode="numeric" value="12" step="1"></label>
@@ -137,7 +139,7 @@
         <input id="cpA" type="number" inputmode="decimal" value="6" step="0.25" aria-label="Aggregate part">
       </span>
     </label>
-    <label>Wastage <span class="unit">(%, manual)</span><input id="wastage" type="number" inputmode="decimal" value="0" step="1"></label>
+    <label>PCC wastage <span class="unit">(%, manual)</span><input id="wastagePcc" type="number" inputmode="decimal" value="0" min="0" step="1"></label>
   </div>
   <div class="secres" id="secPcc"></div>
 
@@ -150,6 +152,7 @@
 const $=id=>document.getElementById(id);
 const fmt=(n,d=2)=>Number(n).toLocaleString('en-IN',{minimumFractionDigits:d,maximumFractionDigits:d});
 const hl=v=>`<mark style="background:var(--hl);padding:0 4px">${v}</mark>`;
+const inclW=w=>w>0?` (incl. ${w}% wastage)`:'';
 let unitMode='imperial', footType='isolated';
 document.querySelectorAll('#typeToggle .face').forEach(btn=>{
   btn.addEventListener('click',()=>{
@@ -188,7 +191,10 @@ function calc(){
   const nos=Math.max(1,Math.round(+$('nos').value||1));
   const diaX=+$('diaX').value||0, diaY=+$('diaY').value||0;
   const spX=(+$('spX').value||6)/(m?25.4:1), spY=(+$('spY').value||6)/(m?25.4:1);
-  const hook=$('hook').checked, wastage=+$('wastage').value||0, wMul=1+wastage/100;
+  const hook=$('hook').checked;
+  const concW=Math.max(0,+$('wastageConcrete').value||0), concMul=1+concW/100;
+  const steelW=Math.max(0,+$('wastageSteel').value||0), steelMul=1+steelW/100;
+  const pccW=Math.max(0,+$('wastagePcc').value||0), pccMul=1+pccW/100;
   const [rc,rs,ra]=ratioOf('ratio',['crC','crS','crA','customRatio']);
   const [pc,ps,pa]=ratioOf('pccRatio',['cpC','cpS','cpA','customPcc']);
 
@@ -201,15 +207,15 @@ function calc(){
     volNote=`flat ${fmt(A1*flat)} + frustum ${fmt(slopeH/3*(A1+A2+Math.sqrt(A1*A2)))} cft`;
   }
   const conc=concOne*nos, dry=conc*1.54, parts=rc+rs+ra;
-  const cem=dry*rc/parts/1.25*wMul, sand=dry*rs/parts*wMul, agg=dry*ra/parts*wMul;
+  const cem=dry*rc/parts/1.25*concMul, sand=dry*rs/parts*concMul, agg=dry*ra/parts*concMul;
 
   const countX=Math.floor((B*12-2*cover)/spX)+1;   // bars running along L, spaced across B
   const countY=Math.floor((L*12-2*cover)/spY)+1;   // bars running along B, spaced across L
   const lenX=(L*12-2*cover)/12+(hook?2*10*diaX/304.8:0);
   const lenY=(B*12-2*cover)/12+(hook?2*10*diaY/304.8:0);
   const unitX=diaX*diaX/162, unitY=diaY*diaY/162;
-  const kgX=countX*lenX*0.3048*unitX*nos*wMul;
-  const kgY=countY*lenY*0.3048*unitY*nos*wMul;
+  const kgX=countX*lenX*0.3048*unitX*nos*steelMul;
+  const kgY=countY*lenY*0.3048*unitY*nos*steelMul;
 
   let kgTop=0, topNote='';
   if(footType==='raft'){
@@ -217,13 +223,13 @@ function calc(){
     const spTX=(+$('spTX').value||6)/(m?25.4:1), spTY=(+$('spTY').value||6)/(m?25.4:1);
     const cTX=Math.floor((B*12-2*cover)/spTX)+1, cTY=Math.floor((L*12-2*cover)/spTY)+1;
     const lTX=(L*12-2*cover)/12, lTY=(B*12-2*cover)/12;
-    kgTop=(cTX*lTX*0.3048*diaTX*diaTX/162 + cTY*lTY*0.3048*diaTY*diaTY/162)*nos*wMul;
-    topNote=`Top mesh: ${cTX} bars along L + ${cTY} bars along B, weight = ${fmt(kgTop/wMul)} kg<br>`;
+    kgTop=(cTX*lTX*0.3048*diaTX*diaTX/162 + cTY*lTY*0.3048*diaTY*diaTY/162)*nos*steelMul;
+    topNote=`Top mesh: ${cTX} bars along L + ${cTY} bars along B, weight = ${fmt(kgTop/steelMul)} kg<br>`;
   }
   const pccOn=$('pccOn').checked;
   const pccT=(+$('pccT').value||0)/(m?25.4:1);
   const pccVol=pccOn?L*B*pccT/12*nos:0, pccDry=pccVol*1.54, pParts=pc+ps+pa;
-  const pCem=pccDry*pc/pParts/1.25*wMul, pSand=pccDry*ps/pParts*wMul, pAgg=pccDry*pa/pParts*wMul;
+  const pCem=pccDry*pc/pParts/1.25*pccMul, pSand=pccDry*ps/pParts*pccMul, pAgg=pccDry*pa/pParts*pccMul;
 
   draw(L,B,cover,countX,countY);
   $('barNote').textContent=`${diaX} @ ${fmt(spX)}" along L, ${diaY} @ ${fmt(spY)}" along B, cover ${fmt(cover)}"`;
@@ -232,20 +238,20 @@ function calc(){
 Volume per ${footType} footing = ${volNote} = ${fmt(concOne)} cft<br>
 Total = ${fmt(concOne)} x ${nos} Nos = ${hl(fmt(conc)+' cft')}<br>
 Dry volume = ${fmt(conc)} x 1.54 = ${fmt(dry)} cft, ratio ${rc} : ${rs} : ${ra}<br>
-Cement = ${fmt(cem/wMul)} bags, Sand = ${fmt(sand/wMul)} cft, Aggregate = ${fmt(agg/wMul)} cft<br>
-With ${wastage}% wastage: cement ${hl(fmt(cem)+' bags')}, sand ${hl(fmt(sand)+' cft')}, aggregate ${hl(fmt(agg)+' cft')}`;
+Cement = ${fmt(cem/concMul)} bags, Sand = ${fmt(sand/concMul)} cft, Aggregate = ${fmt(agg/concMul)} cft<br>
+cement ${hl(fmt(cem)+' bags')}, sand ${hl(fmt(sand)+' cft')}, aggregate ${hl(fmt(agg)+' cft')}${inclW(concW)}`;
   $('secSteel').innerHTML=
 `<b>Steel calculation</b><br>
 Along L: ${countX} bars x ${fmt(lenX)} ft x ${nos} Nos = ${fmt(countX*lenX*nos)} ft (${fmt(countX*lenX*nos*0.3048)} m)<br>
-Unit weight ${diaX} mm = ${fmt(unitX,2)} kg/m, weight = ${fmt(kgX/wMul)} kg<br>
+Unit weight ${diaX} mm = ${fmt(unitX,2)} kg/m, weight = ${fmt(kgX/steelMul)} kg<br>
 Along B: ${countY} bars x ${fmt(lenY)} ft x ${nos} Nos = ${fmt(countY*lenY*nos)} ft (${fmt(countY*lenY*nos*0.3048)} m)<br>
-Unit weight ${diaY} mm = ${fmt(unitY,2)} kg/m, weight = ${fmt(kgY/wMul)} kg<br>
-${topNote}Net total = ${fmt((kgX+kgY+kgTop)/wMul)} kg, with ${wastage}% wastage = ${hl(fmt(kgX+kgY+kgTop)+' kg')}`;
+Unit weight ${diaY} mm = ${fmt(unitY,2)} kg/m, weight = ${fmt(kgY/steelMul)} kg<br>
+${topNote}${steelW>0?`Net total = ${fmt((kgX+kgY+kgTop)/steelMul)} kg, `:''}Total = ${hl(fmt(kgX+kgY+kgTop)+' kg')}${inclW(steelW)}`;
   $('secPcc').innerHTML=pccOn?
 `<b>PCC calculation</b><br>
 Volume = ${fmt(L)} x ${fmt(B)} x ${fmt(pccT/12)} ft x ${nos} Nos = ${hl(fmt(pccVol)+' cft')}<br>
 Dry volume = ${fmt(pccVol)} x 1.54 = ${fmt(pccDry)} cft, ratio ${pc} : ${ps} : ${pa}<br>
-With ${wastage}% wastage: cement ${hl(fmt(pCem)+' bags')}, sand ${hl(fmt(pSand)+' cft')}, aggregate ${hl(fmt(pAgg)+' cft')}`
+cement ${hl(fmt(pCem)+' bags')}, sand ${hl(fmt(pSand)+' cft')}, aggregate ${hl(fmt(pAgg)+' cft')}${inclW(pccW)}`
 :`<b>PCC:</b> not included`;
   $('results').innerHTML=`
     <div class="row total"><span>Concrete, ${nos} Nos</span><span class="v">${fmt(conc)} cft (${fmt(conc*0.0283168,2)} m3)</span></div>

@@ -81,7 +81,6 @@
     <label id="lblThickCustom" hidden>Custom thickness <span class="unit" data-u="in">(inch)</span><input id="thickCustom" type="number" inputmode="decimal" value="10" min="1" step="0.5"></label>
     <label>Number of walls <span class="unit">(Nos)</span><input id="nos" type="number" inputmode="numeric" value="1" min="1" step="1"></label>
     <label>Openings deduction <span class="unit" data-u="area">(sft)</span><input id="openings" type="number" inputmode="decimal" value="0" min="0" step="1"></label>
-    <label>Wastage <span class="unit">(%, manual)</span><input id="wastage" type="number" inputmode="decimal" value="0" min="0" step="1"></label>
   </div>
   <div class="secres" id="secGeometry"></div>
 
@@ -102,6 +101,7 @@
         <input id="cmS" type="number" inputmode="decimal" value="5" step="0.25" aria-label="Mortar sand part">
       </span>
     </label>
+    <label>Brickwork wastage <span class="unit">(%, manual)</span><input id="wastageBrickwork" type="number" inputmode="decimal" value="0" min="0" step="1"></label>
   </div>
   <div class="secres" id="secBrick"></div>
 
@@ -124,6 +124,7 @@
         <input id="cpS" type="number" inputmode="decimal" value="3" step="0.25" aria-label="Plaster sand part">
       </span>
     </label>
+    <label>Plaster wastage <span class="unit">(%, manual)</span><input id="wastagePlaster" type="number" inputmode="decimal" value="0" min="0" step="1"></label>
   </div>
   <div class="secres" id="secPlaster"></div>
 
@@ -140,6 +141,7 @@
 const $ = id => document.getElementById(id);
 const fmt=(n,d=2)=>Number(n).toLocaleString('en-IN',{minimumFractionDigits:d,maximumFractionDigits:d});
 const hl=v=>`<mark style="background:var(--hl);padding:0 4px">${v}</mark>`;
+const inclW=w=>w>0?` (incl. ${w}% wastage)`:'';
 let unitMode='imperial', thickMode='10', plasterFaces=2;
 
 document.querySelectorAll('input,select').forEach(el=>el.addEventListener('input',calc));
@@ -194,7 +196,8 @@ function calc(){
   const thickIn=thickMode==='custom' ? (+$('thickCustom').value||0)/(metric?25.4:1) : +thickMode;
   const nos=Math.max(1,Math.round(+$('nos').value||1));
   const openings=Math.max(0,(+$('openings').value||0)/(metric?0.092903:1));
-  const wastage=Math.max(0,+$('wastage').value||0), wMul=1+wastage/100;
+  const brickW=Math.max(0,+$('wastageBrickwork').value||0), brickMul=1+brickW/100;
+  const plasterW=Math.max(0,+$('wastagePlaster').value||0), plasterMul=1+plasterW/100;
   const bl=(+$('brickL').value||0)/(metric?25.4:1);
   const bw=(+$('brickW').value||0)/(metric?25.4:1);
   const bh=(+$('brickH').value||0)/(metric?25.4:1);
@@ -226,12 +229,12 @@ function calc(){
   const plasterCemOne=plasterParts>0?plasterDryOne*pc/plasterParts/1.25:0;
   const plasterSandOne=plasterParts>0?plasterDryOne*ps/plasterParts:0;
 
-  const bricksTotal=bricksOne*nos*wMul;
-  const mortarCemTotal=mortarCemOne*nos*wMul;
-  const mortarSandTotal=mortarSandOne*nos*wMul;
+  const bricksTotal=bricksOne*nos*brickMul;
+  const mortarCemTotal=mortarCemOne*nos*brickMul;
+  const mortarSandTotal=mortarSandOne*nos*brickMul;
   const plasterAreaTotal=plasterAreaOne*nos;
-  const plasterCemTotal=plasterCemOne*nos*wMul;
-  const plasterSandTotal=plasterSandOne*nos*wMul;
+  const plasterCemTotal=plasterCemOne*nos*plasterMul;
+  const plasterSandTotal=plasterSandOne*nos*plasterMul;
 
   draw(L,H,thickIn,openings,bl,joint,bh);
   $('wallNote').textContent=`${fmt(thickIn)} inch wall, plaster ${plasterFaces} face${plasterFaces===1?'':'s'}`
@@ -256,7 +259,7 @@ Wet mortar = ${fmt(volOne)} - ${fmt(solidOne)} = ${fmt(wetMortarOne)} cft<br>
 Dry mortar = ${fmt(wetMortarOne)} x 1.33 = ${fmt(dryMortarOne)} cft, ratio ${mc} : ${ms}<br>
 Cement = ${fmt(dryMortarOne)} x ${mc}/${fmt(mortarParts)} / 1.25 = ${hl(fmt(mortarCemOne)+' bags per wall')}<br>
 Sand = ${fmt(dryMortarOne)} x ${ms}/${fmt(mortarParts)} = ${hl(fmt(mortarSandOne)+' cft per wall')}<br>
-Total ${nos} Nos with ${fmt(wastage)}% wastage: bricks ${hl(fmt(bricksTotal)+' Nos')}, cement ${hl(fmt(mortarCemTotal)+' bags')}, sand ${hl(fmt(mortarSandTotal)+' cft')}`;
+Total ${nos} Nos: bricks ${hl(fmt(bricksTotal)+' Nos')}, cement ${hl(fmt(mortarCemTotal)+' bags')}, sand ${hl(fmt(mortarSandTotal)+' cft')}${inclW(brickW)}`;
 
   $('secPlaster').innerHTML=
 `<b>Plaster calculation</b><br>
@@ -265,20 +268,20 @@ Wet volume = ${fmt(plasterAreaOne)} sft x ${fmt(plT)} mm / 304.8 = ${fmt(plaster
 Dry volume = ${fmt(plasterWetOne)} x 1.33 = ${fmt(plasterDryOne)} cft, ratio ${pc} : ${ps}<br>
 Cement = ${fmt(plasterDryOne)} x ${pc}/${fmt(plasterParts)} / 1.25 = ${hl(fmt(plasterCemOne)+' bags per wall')}<br>
 Sand = ${fmt(plasterDryOne)} x ${ps}/${fmt(plasterParts)} = ${hl(fmt(plasterSandOne)+' cft per wall')}<br>
-Total ${nos} Nos with ${fmt(wastage)}% wastage: area ${hl(fmt(plasterAreaTotal)+' sft')}, cement ${hl(fmt(plasterCemTotal)+' bags')}, sand ${hl(fmt(plasterSandTotal)+' cft')}`;
+Total ${nos} Nos: area ${hl(fmt(plasterAreaTotal)+' sft')}, cement ${hl(fmt(plasterCemTotal)+' bags')}, sand ${hl(fmt(plasterSandTotal)+' cft')}${inclW(plasterW)}`;
 
   $('results').innerHTML=`
     <div class="row"><span>Net wall area, per wall</span><span class="v">${fmt(net)} sft</span></div>
     <div class="row"><span>Wall volume, per wall</span><span class="v">${fmt(volOne)} cft</span></div>
     <div class="row total"><span>Wall volume, ${nos} Nos</span><span class="v">${fmt(volTotal)} cft (${fmt(volTotal*0.0283168)} m3)</span></div>
     <div class="row"><span>Bricks, net per wall</span><span class="v">${fmt(bricksOne)} Nos</span></div>
-    <div class="row total"><span>Bricks, ${nos} Nos with wastage</span><span class="v">${fmt(bricksTotal)} Nos</span></div>
+    <div class="row total"><span>Bricks, ${nos} Nos${inclW(brickW)}</span><span class="v">${fmt(bricksTotal)} Nos</span></div>
     <div class="row"><span>Mortar cement / sand, per wall</span><span class="v">${fmt(mortarCemOne)} bags / ${fmt(mortarSandOne)} cft</span></div>
-    <div class="row total"><span>Mortar cement / sand, total</span><span class="v">${fmt(mortarCemTotal)} bags / ${fmt(mortarSandTotal)} cft</span></div>
+    <div class="row total"><span>Mortar cement / sand, total${inclW(brickW)}</span><span class="v">${fmt(mortarCemTotal)} bags / ${fmt(mortarSandTotal)} cft</span></div>
     <div class="row"><span>Plaster area, per wall</span><span class="v">${fmt(plasterAreaOne)} sft</span></div>
     <div class="row total"><span>Plaster area, ${nos} Nos</span><span class="v">${fmt(plasterAreaTotal)} sft</span></div>
     <div class="row"><span>Plaster cement / sand, per wall</span><span class="v">${fmt(plasterCemOne)} bags / ${fmt(plasterSandOne)} cft</span></div>
-    <div class="row total"><span>Plaster cement / sand, total</span><span class="v">${fmt(plasterCemTotal)} bags / ${fmt(plasterSandTotal)} cft</span></div>`;
+    <div class="row total"><span>Plaster cement / sand, total${inclW(plasterW)}</span><span class="v">${fmt(plasterCemTotal)} bags / ${fmt(plasterSandTotal)} cft</span></div>`;
 
   $('steps').textContent=
 `Net area = L x H - openings = ${fmt(L)} x ${fmt(H)} - ${fmt(openings)} = ${fmt(net)} sft
@@ -292,7 +295,7 @@ Dry mortar = wet x 1.33 = ${fmt(dryMortarOne)} cft, ratio ${mc}:${ms}
 Mortar cement = ${fmt(mortarCemOne)} bags, sand = ${fmt(mortarSandOne)} cft per wall
 Plaster area = net area x faces = ${fmt(net)} x ${plasterFaces} = ${fmt(plasterAreaOne)} sft per wall
 Plaster cement = ${fmt(plasterCemOne)} bags, sand = ${fmt(plasterSandOne)} cft per wall
-Totals multiply by ${nos} Nos; ${fmt(wastage)}% wastage applied to bricks and cement/sand materials.`;
+Totals multiply by ${nos} Nos; ${(brickW||plasterW)?`wastage applied per section: brickwork ${brickW}% (bricks and mortar cement/sand), plaster ${plasterW}% (plaster cement/sand).`:'no wastage applied (all sections 0%).'}`;
 }
 
 function draw(L,H,thickIn,openings,bl,joint,bh){

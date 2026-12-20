@@ -106,7 +106,7 @@
   <div class="grid">
     <label>Tile area <span class="unit">(sft)</span>
       <input id="area" type="number" inputmode="decimal" value="100" min="0" step="10"></label>
-    <label>Wastage <span class="unit">(%, cutting and breakage)</span>
+    <label>Tile wastage <span class="unit">(%, cutting and breakage)</span>
       <input id="wastage" type="number" inputmode="decimal" value="10" min="0" step="1"></label>
   </div>
   <p class="sub" style="margin-top:14px">Do not know the area? Measure the room:</p>
@@ -145,6 +145,10 @@
   <h2><span class="no">03</span> &nbsp;BEDDING, CLEANING SEQUENCE, TILES PUTTING AND SMALL ITEMS</h2>
   <div class="q">How will the tiles be fixed?</div>
   <div class="opts" id="qBedding"></div>
+  <div class="grid" style="margin-top:12px">
+    <label>Bedding wastage <span class="unit">(%, manual, mortar or adhesive)</span>
+      <input id="bedWastage" type="number" inputmode="decimal" value="0" min="0" step="1"></label>
+  </div>
 
   <div class="rowcard" id="mortarCard">
     <div class="rowhead"><span class="step">BED</span>
@@ -194,6 +198,11 @@
     <li>Wipe off cleaning agent and dust with gauze cloth.</li>
     <li>Do the tiles putting in the joints.</li>
   </ol></div>
+
+  <div class="grid" style="margin-top:14px">
+    <label>Accessories wastage <span class="unit">(%, manual, spacers / Vixol / sandpaper / gauze)</span>
+      <input id="accWastage" type="number" inputmode="decimal" value="0" min="0" step="1"></label>
+  </div>
 
   <div class="rowcard" id="spacerCard">
     <div class="rowhead"><span class="step">JOINT</span>
@@ -288,6 +297,8 @@
         <input id="groutKg" type="number" inputmode="decimal" value="0.05" min="0" step="0.01"></label>
       <label>Tiles putting rate <span class="unit">(taka/kg)</span>
         <input id="groutRate" type="number" inputmode="decimal" value="70" min="0" step="5"></label>
+      <label>Tiles putting wastage <span class="unit">(%, manual)</span>
+        <input id="groutWastage" type="number" inputmode="decimal" value="0" min="0" step="1"></label>
     </div>
     <div class="secres" id="groutBox"></div>
   </div>
@@ -306,6 +317,8 @@
         <input id="skirtRft" type="number" inputmode="decimal" value="0" min="0" step="1"></label>
       <label>Skirting height <span class="unit">(inch)</span>
         <input id="skirtHt" type="number" inputmode="decimal" value="4" min="0" step="0.5"></label>
+      <label>Skirting wastage <span class="unit">(%, manual, cutting)</span>
+        <input id="skirtWastage" type="number" inputmode="decimal" value="0" min="0" step="1"></label>
     </div>
     <div class="secres" id="skirtBox"></div>
   </div>
@@ -323,6 +336,7 @@ const $=id=>document.getElementById(id);
 const fmt=(n,d=2)=>Number(n).toLocaleString('en-IN',{minimumFractionDigits:d,maximumFractionDigits:d});
 const hl=v=>`<mark>${v}</mark>`;
 const taka=n=>'&#2547;'+fmt(n);
+const inclW=w=>w>0?` (incl. ${fmt(w,Number.isInteger(w)?0:2)}% wastage)`:'';
 
 /* Catalogue: type x size price bands, taka/sft, starting suggestion only.
    Source: docs/research/tile-brands-bd.md s9, dealer listings 19 Dec 2026.
@@ -479,12 +493,16 @@ function calc(){
   const area=Math.max(0,+$('area').value||0);
   const wastage=Math.max(0,+$('wastage').value||0);
   const purchased=area*(1+wastage/100);
+  const bedWastage=Math.max(0,+$('bedWastage').value||0),bwf=1+bedWastage/100;
+  const accWastage=Math.max(0,+$('accWastage').value||0),awf=1+accWastage/100;
+  const groutWastage=Math.max(0,+$('groutWastage').value||0),gwf=1+groutWastage/100;
+  const skirtWastage=Math.max(0,+$('skirtWastage').value||0),swf=1+skirtWastage/100;
   const len=+$('hLen').value||0,wid=+$('hWid').value||0;
   $('secArea').innerHTML=
 `<b>Area</b><br>
 Tile area to cover = ${hl(fmt(area)+' sft')} (${fmt(area/10.7639)} m2)<br>
 Helper check: ${fmt(len)} x ${fmt(wid)} = ${fmt(len*wid)} sft<br>
-With ${fmt(wastage,0)}% wastage, area to purchase = ${hl(fmt(purchased)+' sft')}`;
+Area to purchase = ${hl(fmt(purchased)+' sft')}${inclW(wastage)}`;
 
   const summaryRows=[],unknown=[];
   const s=SIZES[state.size],tileSft=s.w*s.h/144;
@@ -496,12 +514,12 @@ With ${fmt(wastage,0)}% wastage, area to purchase = ${hl(fmt(purchased)+' sft')}
 `<b>Tiles calculation</b><br>
 One tile = ${s.w} x ${s.h} in = ${fmt(tileSft)} sft<br>
 Tiles needed = purchased area / one tile = ${fmt(purchased)} / ${fmt(tileSft)}<br>
-= ${hl(fmt(pcs)+' pcs')} exact<br>
+= ${hl(fmt(pcs)+' pcs')} exact${inclW(wastage)}<br>
 Boxes = purchased area / packing = ${fmt(purchased)} / ${fmt(sftBox)} sft per box<br>
-= ${hl(fmt(boxes)+' boxes')} exact, buy ${fmt(Math.ceil(boxes),0)} boxes<br>
-Cost is charged on purchased area including wastage, because that is what you buy:<br>
-Cost = ${fmt(purchased)} sft x your price ${taka(rate)}/sft = ${hl(taka(tileCost))}<br>
-Suggestion band for reference: low taka ${band[0]} = ${taka(purchased*band[0])} · upper taka ${band[2]} = ${taka(purchased*band[2])}`;
+= ${hl(fmt(boxes)+' boxes')} exact, buy ${fmt(Math.ceil(boxes),0)} boxes${inclW(wastage)}<br>
+Cost is charged on purchased area${inclW(wastage)}, because that is what you buy:<br>
+Cost = ${fmt(purchased)} sft x your price ${taka(rate)}/sft = ${hl(taka(tileCost))}${inclW(wastage)}<br>
+Suggestion band for reference: low taka ${band[0]} = ${taka(purchased*band[0])} · upper taka ${band[2]} = ${taka(purchased*band[2])}${inclW(wastage)}`;
   summaryRows.push(`<div class="row"><span>${TYPES[state.type].name} ${s.t}</span>
     <span class="v">${fmt(pcs)} pcs · ${fmt(boxes)} boxes · ${taka(tileCost)}</span></div>`);
 
@@ -510,7 +528,7 @@ Suggestion band for reference: low taka ${band[0]} = ${taka(purchased*band[0])} 
     const thk=Math.max(0,+$('bedThk').value||0);
     const rc=Math.max(0.01,+$('ratioC').value||1),rs=Math.max(0,+$('ratioS').value||0);
     const wet=area*thk/12,dry=wet*1.33;
-    const cemCft=dry*rc/(rc+rs),sandCft=dry*rs/(rc+rs),bags=cemCft/1.25;
+    const cemCft=dry*rc/(rc+rs),sandCft=dry*rs/(rc+rs)*bwf,bags=cemCft/1.25*bwf;
     const crRaw=$('cementRate').value,srRaw=$('sandRate').value;
     const cr=crRaw===''?null:Math.max(0,+crRaw||0);
     const sr=srRaw===''?null:Math.max(0,+srRaw||0);
@@ -522,12 +540,12 @@ Suggestion band for reference: low taka ${band[0]} = ${taka(purchased*band[0])} 
 Wet volume = area x thickness = ${fmt(area)} sft x ${fmt(thk)} in / 12 = ${fmt(wet)} cft<br>
 Dry volume = ${fmt(wet)} x 1.33 = ${fmt(dry)} cft<br>
 Ratio ${fmt(rc,0)} : ${fmt(rs,0)} - cement = ${fmt(dry)} x ${fmt(rc,0)}/${fmt(rc+rs,0)} = ${fmt(cemCft)} cft<br>
-Cement = ${fmt(cemCft)} / 1.25 cft per bag = ${hl(fmt(bags)+' bags')}<br>
-Sand = ${fmt(dry)} x ${fmt(rs,0)}/${fmt(rc+rs,0)} = ${hl(fmt(sandCft)+' cft')}<br>
+Cement = ${fmt(cemCft)} / 1.25 cft per bag${bedWastage?` x ${fmt(bwf)} wastage`:''} = ${hl(fmt(bags)+' bags')}${inclW(bedWastage)}<br>
+Sand = ${fmt(dry)} x ${fmt(rs,0)}/${fmt(rc+rs,0)}${bedWastage?` x ${fmt(bwf)} wastage`:''} = ${hl(fmt(sandCft)+' cft')}${inclW(bedWastage)}<br>
 ${cCost===null?'Cement cost = rate not in database, add your rate above'
-  :`Cement cost = ${fmt(bags)} bags x ${taka(cr)} = ${hl(taka(cCost))}`}<br>
+  :`Cement cost = ${fmt(bags)} bags x ${taka(cr)} = ${hl(taka(cCost))}${inclW(bedWastage)}`}<br>
 ${sCost===null?'Sand cost = rate not in database, add your rate above'
-  :`Sand cost = ${fmt(sandCft)} cft x ${taka(sr)} = ${hl(taka(sCost))}`}`;
+  :`Sand cost = ${fmt(sandCft)} cft x ${taka(sr)} = ${hl(taka(sCost))}${inclW(bedWastage)}`}`;
     summaryRows.push(`<div class="row"><span>Bedding cement</span>
       <span class="v">${fmt(bags)} bags${cCost!==null?' · '+taka(cCost):' · rate needed'}</span></div>`);
     summaryRows.push(`<div class="row"><span>Bedding sand</span>
@@ -535,13 +553,13 @@ ${sCost===null?'Sand cost = rate not in database, add your rate above'
   }else{
     const price=Math.max(0,+$('adhPrice').value||0);
     const cov=Math.max(0.01,+$('adhCov').value||0.01);
-    const bags=area/cov;bedCost=bags*price;
+    const bags=area/cov*bwf;bedCost=bags*price;
     $('adhesiveBox').innerHTML=
 `<b>Tile adhesive calculation</b><br>
-Bags = area / coverage = ${fmt(area)} sft / ${fmt(cov)} sft per bag<br>
-= ${hl(fmt(bags)+' bags')} exact, buy ${fmt(Math.ceil(bags),0)} bags<br>
-Cost = ${fmt(bags)} bags x ${taka(price)} = ${hl(taka(bedCost))}<br>
-(About ${taka(price/cov)} per sft of adhesive material)`;
+Bags = area / coverage = ${fmt(area)} sft / ${fmt(cov)} sft per bag${bedWastage?` x ${fmt(bwf)} wastage`:''}<br>
+= ${hl(fmt(bags)+' bags')} exact, buy ${fmt(Math.ceil(bags),0)} bags${inclW(bedWastage)}<br>
+Cost = ${fmt(bags)} bags x ${taka(price)} = ${hl(taka(bedCost))}${inclW(bedWastage)}<br>
+(About ${taka(price/cov*bwf)} per sft of adhesive material${inclW(bedWastage)})`;
     summaryRows.push(`<div class="row"><span>Tile adhesive</span>
       <span class="v">${fmt(bags)} bags · ${taka(bedCost)}</span></div>`);
   }
@@ -550,12 +568,12 @@ Cost = ${fmt(bags)} bags x ${taka(price)} = ${hl(taka(bedCost))}<br>
   const spacerOn=$('spacerOn').checked;
   $('spacerCard').classList.toggle('off',!spacerOn);
   const spPer=Math.max(0,+$('spacerPer').value||0),spPrice=Math.max(0,+$('spacerPrice').value||0);
-  const spQty=spacerOn?area*spPer:0;spacerCost=spQty*spPrice;
+  const spQty=spacerOn?area*spPer*awf:0;spacerCost=spQty*spPrice;
   $('spacerBox').innerHTML=!spacerOn?'<b>Spacers:</b> not included':
 `<b>Spacers calculation</b><br>
-Quantity = area x assumption = ${fmt(area)} sft x ${fmt(spPer)} pcs/sft<br>
-= ${hl(fmt(spQty)+' pcs')}<br>
-Cost = ${fmt(spQty)} x ${taka(spPrice)} = ${hl(taka(spacerCost))}`;
+Quantity = area x assumption = ${fmt(area)} sft x ${fmt(spPer)} pcs/sft${accWastage?` x ${fmt(awf)} wastage`:''}<br>
+= ${hl(fmt(spQty)+' pcs')}${inclW(accWastage)}<br>
+Cost = ${fmt(spQty)} x ${taka(spPrice)} = ${hl(taka(spacerCost))}${inclW(accWastage)}`;
   if(spacerOn)summaryRows.push(`<div class="row"><span>Tile spacers</span>
     <span class="v">${fmt(spQty)} pcs · ${taka(spacerCost)}</span></div>`);
 
@@ -563,12 +581,12 @@ Cost = ${fmt(spQty)} x ${taka(spPrice)} = ${hl(taka(spacerCost))}`;
   const vixolOn=$('vixolOn').checked;
   $('vixolCard').classList.toggle('off',!vixolOn);
   const vixolCov=Math.max(0.01,+$('vixolCov').value||0.01),vixolRate=Math.max(0,+$('vixolRate').value||0);
-  const vixolQty=vixolOn?area/vixolCov:0;vixolCost=vixolQty*vixolRate;
+  const vixolQty=vixolOn?area/vixolCov*awf:0;vixolCost=vixolQty*vixolRate;
   $('vixolBox').innerHTML=!vixolOn?'<b>Vixol:</b> not included':
 `<b>Vixol calculation</b><br>
-Quantity = area / coverage = ${fmt(area)} sft / ${fmt(vixolCov)} sft per L<br>
-= ${hl(fmt(vixolQty)+' L')} (assumption, verify on site)<br>
-Cost = ${fmt(vixolQty)} L x ${taka(vixolRate)}/L = ${hl(taka(vixolCost))}`;
+Quantity = area / coverage = ${fmt(area)} sft / ${fmt(vixolCov)} sft per L${accWastage?` x ${fmt(awf)} wastage`:''}<br>
+= ${hl(fmt(vixolQty)+' L')}${inclW(accWastage)} (assumption, verify on site)<br>
+Cost = ${fmt(vixolQty)} L x ${taka(vixolRate)}/L = ${hl(taka(vixolCost))}${inclW(accWastage)}`;
   if(vixolOn)summaryRows.push(`<div class="row"><span>Cleaning agent (Vixol)</span>
     <span class="v">${fmt(vixolQty)} L · ${taka(vixolCost)}</span></div>`);
 
@@ -576,12 +594,12 @@ Cost = ${fmt(vixolQty)} L x ${taka(vixolRate)}/L = ${hl(taka(vixolCost))}`;
   const sandOn=$('sandpaperOn').checked;
   $('sandpaperCard').classList.toggle('off',!sandOn);
   const sandCov=Math.max(0.01,+$('sandCov').value||0.01),sandPrice=Math.max(0,+$('sandPrice').value||0);
-  const sandQty=sandOn?area/sandCov:0;sandCost=sandQty*sandPrice;
+  const sandQty=sandOn?area/sandCov*awf:0;sandCost=sandQty*sandPrice;
   $('sandpaperBox').innerHTML=!sandOn?'<b>Sandpaper:</b> not included':
 `<b>Sandpaper calculation</b><br>
-Sheets = area / coverage = ${fmt(area)} sft / ${fmt(sandCov)} sft per sheet<br>
-= ${hl(fmt(sandQty)+' sheets')} exact, buy ${fmt(Math.ceil(sandQty),0)} sheets<br>
-Cost = ${fmt(sandQty)} sheets x ${taka(sandPrice)} = ${hl(taka(sandCost))}`;
+Sheets = area / coverage = ${fmt(area)} sft / ${fmt(sandCov)} sft per sheet${accWastage?` x ${fmt(awf)} wastage`:''}<br>
+= ${hl(fmt(sandQty)+' sheets')} exact, buy ${fmt(Math.ceil(sandQty),0)} sheets${inclW(accWastage)}<br>
+Cost = ${fmt(sandQty)} sheets x ${taka(sandPrice)} = ${hl(taka(sandCost))}${inclW(accWastage)}`;
   if(sandOn)summaryRows.push(`<div class="row"><span>Sandpaper</span>
     <span class="v">${fmt(sandQty)} sheets · ${taka(sandCost)}</span></div>`);
 
@@ -591,15 +609,15 @@ Cost = ${fmt(sandQty)} sheets x ${taka(sandPrice)} = ${hl(taka(sandCost))}`;
   const gauzeCov=Math.max(0.01,+$('gauzeCov').value||0.01);
   const gauzePriceRaw=$('gauzePrice').value;
   const gauzePrice=gauzePriceRaw===''?null:Math.max(0,+gauzePriceRaw||0);
-  const gauzeQty=gauzeOn?area/gauzeCov:0;
+  const gauzeQty=gauzeOn?area/gauzeCov*awf:0;
   if(gauzeOn&&gauzePrice!==null)gauzeCost=gauzeQty*gauzePrice;
   if(gauzeOn&&gauzePrice===null)unknown.push('gauze cloth');
   $('gauzeBox').innerHTML=!gauzeOn?'<b>Gauze cloth:</b> not included':
 `<b>Gauze cloth calculation</b><br>
-Pieces = area / coverage = ${fmt(area)} sft / ${fmt(gauzeCov)} sft per pc<br>
-= ${hl(fmt(gauzeQty)+' pcs')} exact, buy ${fmt(Math.ceil(gauzeQty),0)} pcs (assumption, verify on site)<br>
+Pieces = area / coverage = ${fmt(area)} sft / ${fmt(gauzeCov)} sft per pc${accWastage?` x ${fmt(awf)} wastage`:''}<br>
+= ${hl(fmt(gauzeQty)+' pcs')} exact, buy ${fmt(Math.ceil(gauzeQty),0)} pcs${inclW(accWastage)} (assumption, verify on site)<br>
 ${gauzePrice===null?'Cost = price not in database, add your rate above'
-  :`Cost = ${fmt(gauzeQty)} pcs x ${taka(gauzePrice)} = ${hl(taka(gauzeCost))}`}`;
+  :`Cost = ${fmt(gauzeQty)} pcs x ${taka(gauzePrice)} = ${hl(taka(gauzeCost))}${inclW(accWastage)}`}`;
   if(gauzeOn)summaryRows.push(`<div class="row"><span>Gauze cloth (cleaning wipe)</span>
     <span class="v">${fmt(gauzeQty)} pcs${gauzePrice!==null?' · '+taka(gauzeCost):' · rate needed'}</span></div>`);
 
@@ -607,24 +625,25 @@ ${gauzePrice===null?'Cost = price not in database, add your rate above'
   const groutOn=$('groutOn').checked;
   $('groutCard').classList.toggle('off',!groutOn);
   const gKg=Math.max(0,+$('groutKg').value||0),gRate=Math.max(0,+$('groutRate').value||0);
-  const groutQty=groutOn?area*gKg:0;groutCost=groutQty*gRate;
+  const groutQty=groutOn?area*gKg*gwf:0;groutCost=groutQty*gRate;
   $('groutBox').innerHTML=!groutOn?'<b>Tiles putting:</b> not included':
 `<b>Tiles putting calculation</b><br>
-Quantity = area x consumption = ${fmt(area)} sft x ${fmt(gKg,3)} kg/sft<br>
-= ${hl(fmt(groutQty)+' kg')}<br>
-Cost = ${fmt(groutQty)} kg x ${taka(gRate)}/kg = ${hl(taka(groutCost))}`;
+Quantity = area x consumption = ${fmt(area)} sft x ${fmt(gKg,3)} kg/sft${groutWastage?` x ${fmt(gwf)} wastage`:''}<br>
+= ${hl(fmt(groutQty)+' kg')}${inclW(groutWastage)}<br>
+Cost = ${fmt(groutQty)} kg x ${taka(gRate)}/kg = ${hl(taka(groutCost))}${inclW(groutWastage)}`;
   if(groutOn)summaryRows.push(`<div class="row"><span>Tiles putting (${state.grout})</span>
     <span class="v">${fmt(groutQty)} kg · ${taka(groutCost)}</span></div>`);
 
   const rft=Math.max(0,+$('skirtRft').value||0),skHt=Math.max(0,+$('skirtHt').value||0);
-  const skRate=rate*skHt/12,skCost=rft*skRate;
+  const skRate=rate*skHt/12,skQty=rft*swf,skCost=skQty*skRate;
   $('skirtBox').innerHTML=rft===0?'<b>Skirting:</b> not included, enter running ft to add it':
 `<b>Skirting calculation</b><br>
 Material rate = your tile price x height/12 = ${taka(rate)} x ${fmt(skHt)}/12<br>
 = ${taka(skRate)} per running ft (cut from floor tile)<br>
-Cost = ${fmt(rft)} rft x ${taka(skRate)} = ${hl(taka(skCost))}`;
+Length to purchase = ${hl(fmt(skQty)+' rft')}${inclW(skirtWastage)}<br>
+Cost = ${fmt(skQty)} rft x ${taka(skRate)} = ${hl(taka(skCost))}${inclW(skirtWastage)}`;
   if(rft>0)summaryRows.push(`<div class="row"><span>Skirting</span>
-    <span class="v">${fmt(rft)} rft · ${taka(skCost)}</span></div>`);
+    <span class="v">${fmt(skQty)} rft · ${taka(skCost)}</span></div>`);
 
   const total=tileCost+bedCost+spacerCost+vixolCost+sandCost+gauzeCost+groutCost+skCost;
   const perSft=area>0?total/area:0;
@@ -639,7 +658,7 @@ Cost = ${fmt(rft)} rft x ${taka(skRate)} = ${hl(taka(skCost))}`;
 `Total excludes ${unknown.join(' and ')}: rate not in database yet, add your rate above and it joins the total. `:
 'All rows priced. ')
 +'Material only: tile-fixing labour, cutting charges and transport are NOT included. '
-+'Tile cost is on purchased area including wastage.';
++(wastage?'Tile cost is on purchased area'+inclW(wastage)+'.':'Tile cost is on purchased area.');
 }
 $('applyHelper').addEventListener('click',()=>{
   $('area').value=((+$('hLen').value||0)*(+$('hWid').value||0)).toFixed(2);

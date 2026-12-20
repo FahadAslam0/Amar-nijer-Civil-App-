@@ -96,6 +96,7 @@
         <input id="crA" type="number" inputmode="decimal" value="2.5" step="0.25" aria-label="Aggregate part">
       </span>
     </label>
+    <label>Concrete wastage <span class="unit">(%, manual)</span><input id="wastageConcrete" type="number" inputmode="decimal" value="0" min="0" step="1"></label>
   </div>
 
   <div class="secres" id="secConcrete"></div>
@@ -106,6 +107,7 @@
     <label>Main bars <span class="unit">(Nos)</span><input id="mainNos" type="number" inputmode="numeric" value="4" min="4" step="1"></label>
     <label>Tie dia <span class="unit">(mm)</span><input id="tieDia" type="number" inputmode="numeric" value="8" min="6" step="1"></label>
     <label>Tie spacing <span class="unit" data-u="sp">(inch c/c)</span><input id="tieSp" type="number" inputmode="decimal" value="6" min="1" step="0.5"></label>
+    <label>Steel wastage <span class="unit">(%, manual)</span><input id="wastageSteel" type="number" inputmode="decimal" value="0" min="0" step="1"></label>
   </div>
   <label class="check"><input id="lap" type="checkbox"> Add lap length 50d to main bars</label>
   <div class="secres" id="secSteel"></div>
@@ -135,7 +137,7 @@
         <input id="cpS" type="number" inputmode="decimal" value="3" step="0.25" aria-label="Sand part">
       </span>
     </label>
-    <label>Wastage <span class="unit">(%, manual)</span><input id="wastage" type="number" inputmode="decimal" value="0" min="0" step="1"></label>
+    <label>Plaster wastage <span class="unit">(%, manual)</span><input id="wastagePlaster" type="number" inputmode="decimal" value="0" min="0" step="1"></label>
   </div>
 
   <div class="secres" id="secPlaster"></div>
@@ -196,6 +198,7 @@ document.querySelectorAll('#unitToggle .face').forEach(btn=>{
   });
 });
 const fmt=(n,d=2)=>Number(n).toLocaleString('en-IN',{minimumFractionDigits:d,maximumFractionDigits:d});
+const inclW=w=>w>0?` (incl. ${w}% wastage)`:'';
 
 function barPositions(n,x,y,w,h){
   // distribute bars around the tie perimeter, corners first
@@ -218,7 +221,7 @@ function calc(){
         nos=Math.max(1,Math.round(+$('nos').value||1)), cover=(+$('cover').value||0)/(metric?25.4:1),
         mainDia=+$('mainDia').value||0, mainNos=Math.max(4,Math.round(+$('mainNos').value||4)),
         tieDia=+$('tieDia').value||0, tieSp=(+$('tieSp').value||6)/(metric?25.4:1),
-        lap=$('lap').checked, wastage=+$('wastage').value||0,
+        lap=$('lap').checked,
         plT=metric?(+$('plT').value||12):(+$('plT').value||0.472)*25.4;
   $('customRatio').hidden=$('ratio').value!=='custom';
   $('customPlRatio').hidden=$('plRatio').value!=='custom';
@@ -228,29 +231,31 @@ function calc(){
   const [pc,ps]=$('plRatio').value==='custom'
     ? [+$('cpC').value||1,+$('cpS').value||0]
     : $('plRatio').value.split(',').map(Number);
-  const wMul=1+wastage/100;
+  const concW=Math.max(0,+$('wastageConcrete').value||0), concMul=1+concW/100;
+  const steelW=Math.max(0,+$('wastageSteel').value||0), steelMul=1+steelW/100;
+  const plasterW=Math.max(0,+$('wastagePlaster').value||0), plasterMul=1+plasterW/100;
 
   const D=(+$('dia').value||0)/(metric?25.4:1);
   // concrete
   const concOne=colShape==='round' ? Math.PI*Math.pow(D/12,2)/4*h : (b/12)*(d/12)*h;
   const conc=concOne*nos;
   const dry=conc*1.54, parts=rc+rs+ra;
-  const cemBags=dry*rc/parts/1.25*wMul, sand=dry*rs/parts*wMul, agg=dry*ra/parts*wMul;
+  const cemBags=dry*rc/parts/1.25*concMul, sand=dry*rs/parts*concMul, agg=dry*ra/parts*concMul;
 
   // steel
   const lapFt=lap?50*mainDia/304.8:0;
   const mainLenFt=(h+lapFt)*mainNos*nos;
-  const mainKg=mainDia*mainDia/162*mainLenFt*0.3048*wMul;
+  const mainKg=mainDia*mainDia/162*mainLenFt*0.3048*steelMul;
   const tieLenFt=(colShape==='round' ? Math.PI*(D-2*cover)/12 : 2*((b-2*cover)+(d-2*cover))/12) + 2*10*tieDia/304.8;
   const tieCount=(Math.ceil(h*12/tieSp)+1)*nos;
-  const tieKg=tieDia*tieDia/162*tieLenFt*tieCount*0.3048*wMul;
+  const tieKg=tieDia*tieDia/162*tieLenFt*tieCount*0.3048*steelMul;
 
   // plaster
   const faceWidth=colShape==='round' ? Math.PI*D*roundPart
     : (faces.top?b:0)+(faces.bottom?b:0)+(faces.left?d:0)+(faces.right?d:0);
   const plArea=faceWidth/12*h*nos;
   const plWet=plArea*(plT/304.8), plDry=plWet*1.33;
-  const plCem=plDry*pc/(pc+ps)/1.25*wMul, plSand=plDry*ps/(pc+ps)*wMul;
+  const plCem=plDry*pc/(pc+ps)/1.25*plasterMul, plSand=plDry*ps/(pc+ps)*plasterMul;
 
   if(colShape==='round') drawRound(D,cover,mainDia,mainNos); else draw(b,d,cover,mainDia,mainNos,tieDia);
   $('barNote').textContent = mainNos+'-'+mainDia+' main, '+tieDia+' ties @ '+tieSp+'" c/c';
@@ -259,25 +264,25 @@ function calc(){
 `<b>Concrete calculation</b><br>
 Volume = ${colShape==='round'?`pi x ${fmt(D/12)}^2 / 4 x ${fmt(h)}`:`${fmt(b/12)} x ${fmt(d/12)} x ${fmt(h)}`} ft x ${nos} Nos = ${hl(fmt(conc)+' cft')}<br>
 Dry volume = ${fmt(conc)} x 1.54 = ${fmt(dry)} cft, ratio ${rc} : ${rs} : ${ra}<br>
-Cement = ${fmt(dry)} x ${rc}/${parts} / 1.25 = ${fmt(cemBags/wMul)} bags<br>
-Sand = ${fmt(sand/wMul)} cft, Aggregate = ${fmt(agg/wMul)} cft<br>
-With ${wastage}% wastage: cement ${hl(fmt(cemBags)+' bags')}, sand ${hl(fmt(sand)+' cft')}, aggregate ${hl(fmt(agg)+' cft')}`;
+Cement = ${fmt(dry)} x ${rc}/${parts} / 1.25 = ${fmt(cemBags/concMul)} bags<br>
+Sand = ${fmt(sand/concMul)} cft, Aggregate = ${fmt(agg/concMul)} cft<br>
+cement ${hl(fmt(cemBags)+' bags')}, sand ${hl(fmt(sand)+' cft')}, aggregate ${hl(fmt(agg)+' cft')}${inclW(concW)}`;
   const mainUnit=mainDia*mainDia/162, tieUnit=tieDia*tieDia/162;
   $('secSteel').innerHTML=
 `<b>Steel calculation</b><br>
 Main: ${mainNos} bars x ${fmt(h+lapFt)} ft x ${nos} Nos = ${fmt(mainLenFt)} ft (${fmt(mainLenFt*0.3048)} m)<br>
 Unit weight ${mainDia} mm = ${mainDia}^2/162 = ${fmt(mainUnit,3)} kg/m (${fmt(mainUnit*0.3048,3)} kg/ft)<br>
-Main weight = ${fmt(mainLenFt*0.3048)} m x ${fmt(mainUnit,3)} = ${fmt(mainKg/wMul)} kg<br>
+Main weight = ${fmt(mainLenFt*0.3048)} m x ${fmt(mainUnit,3)} = ${fmt(mainKg/steelMul)} kg<br>
 Ties: ${tieCount} Nos x ${fmt(tieLenFt)} ft = ${fmt(tieLenFt*tieCount)} ft (${fmt(tieLenFt*tieCount*0.3048)} m)<br>
-Unit weight ${tieDia} mm = ${fmt(tieUnit,3)} kg/m, tie weight = ${fmt(tieKg/wMul)} kg<br>
-Net total = ${fmt((mainKg+tieKg)/wMul)} kg, with ${wastage}% wastage = ${hl(fmt(mainKg+tieKg)+' kg')}`;
+Unit weight ${tieDia} mm = ${fmt(tieUnit,3)} kg/m, tie weight = ${fmt(tieKg/steelMul)} kg<br>
+${steelW>0?`Net total = ${fmt((mainKg+tieKg)/steelMul)} kg, `:''}Total = ${hl(fmt(mainKg+tieKg)+' kg')}${inclW(steelW)}`;
   $('secPlaster').innerHTML=
 `<b>Plaster calculation</b><br>
 Area = ${fmt(faceWidth)}" ${colShape==='round'?'circumference x '+roundPart:'selected faces'} / 12 x ${fmt(h)} ft x ${nos} Nos = ${hl(fmt(plArea)+' sft')}<br>
 Wet volume = ${fmt(plArea)} sft x ${fmt(plT)} mm = ${fmt(plWet)} cft<br>
 Dry volume = ${fmt(plWet)} x 1.33 = ${fmt(plDry)} cft, ratio ${pc} : ${ps}<br>
-Cement = ${fmt(plCem/wMul)} bags, Sand = ${fmt(plSand/wMul)} cft<br>
-With ${wastage}% wastage: cement ${hl(fmt(plCem)+' bags')}, sand ${hl(fmt(plSand)+' cft')}`;
+Cement = ${fmt(plCem/plasterMul)} bags, Sand = ${fmt(plSand/plasterMul)} cft<br>
+cement ${hl(fmt(plCem)+' bags')}, sand ${hl(fmt(plSand)+' cft')}${inclW(plasterW)}`;
   $('results').innerHTML = `
     <div class="row"><span>Concrete, per column</span><span class="v">${fmt(concOne)} cft</span></div>
     <div class="row total"><span>Concrete, ${nos} Nos</span><span class="v">${fmt(conc)} cft (${fmt(conc*0.0283168,3)} m3)</span></div>
@@ -292,13 +297,13 @@ With ${wastage}% wastage: cement ${hl(fmt(plCem)+' bags')}, sand ${hl(fmt(plSand
   $('steps').textContent =
 `Concrete = (${b}/12) x (${d}/12) x ${h} x ${nos} = ${fmt(conc)} cft
 Dry volume = ${fmt(conc)} x 1.54 = ${fmt(dry)} cft, ratio ${rc}:${rs}:${ra}
-Cement = ${fmt(dry)} x ${rc}/${parts} / 1.25 = ${fmt(cemBags/wMul)} bags
+Cement = ${fmt(dry)} x ${rc}/${parts} / 1.25 = ${fmt(cemBags/concMul)} bags
 Main steel = ${mainNos} bars x ${fmt(h+lapFt)} ft x ${nos} Nos
-  weight = ${mainDia}^2/162 x ${fmt(mainLenFt*0.3048)} m = ${fmt(mainKg/wMul)} kg
+  weight = ${mainDia}^2/162 x ${fmt(mainLenFt*0.3048)} m = ${fmt(mainKg/steelMul)} kg
 Tie length = ${colShape==='round'?`pi x (${fmt(D)}-2x${cover})/12`:`2[(${b}-2x${cover})+(${d}-2x${cover})]/12`} + hooks = ${fmt(tieLenFt)} ft
 Tie count = ceil(${h}x12/${tieSp}) + 1 = ${tieCount/nos} per column
 Plaster area = ${faceWidth}" faces /12 x ${h} ft x ${nos} = ${fmt(plArea)} sft
-Wastage ${wastage}% applied to materials${wastage?'':' (none)'}.`;
+${(concW||steelW||plasterW)?`Wastage applied per section: concrete ${concW}%, steel ${steelW}%, plaster ${plasterW}%.`:'No wastage applied (all sections 0%).'}`;
 }
 
 function draw(b,d,cover,mainDia,mainNos,tieDia){

@@ -90,6 +90,7 @@
         <input id="crA" type="number" inputmode="decimal" value="2.5" step="0.25" aria-label="Aggregate part">
       </span>
     </label>
+    <label>Concrete wastage <span class="unit">(%, manual)</span><input id="wastageConcrete" type="number" inputmode="decimal" value="0" min="0" step="1"></label>
   </div>
   <div class="secres" id="secConcrete"></div>
 
@@ -111,6 +112,7 @@
         <option value="0">None</option>
       </select>
     </label>
+    <label>Steel wastage <span class="unit">(%, manual)</span><input id="wastageSteel" type="number" inputmode="decimal" value="0" min="0" step="1"></label>
   </div>
   <div class="secres" id="secSteel"></div>
 
@@ -133,7 +135,7 @@
         <input id="cpS" type="number" inputmode="decimal" value="3" step="0.25" aria-label="Sand part">
       </span>
     </label>
-    <label>Wastage <span class="unit">(%, manual)</span><input id="wastage" type="number" inputmode="decimal" value="0" step="1"></label>
+    <label>Plaster wastage <span class="unit">(%, manual)</span><input id="wastagePlaster" type="number" inputmode="decimal" value="0" min="0" step="1"></label>
   </div>
   <div class="secres" id="secPlaster"></div>
 
@@ -146,6 +148,7 @@
 const $=id=>document.getElementById(id);
 const fmt=(n,d=2)=>Number(n).toLocaleString('en-IN',{minimumFractionDigits:d,maximumFractionDigits:d});
 const hl=v=>`<mark style="background:var(--hl);padding:0 4px">${v}</mark>`;
+const inclW=w=>w>0?` (incl. ${w}% wastage)`:'';
 let unitMode='imperial';
 const faces={left:true,right:true,bottom:true};
 document.querySelectorAll('#faces .face').forEach(btn=>{
@@ -192,30 +195,32 @@ function calc(){
   const botDia=+$('botDia').value||0, botNos=Math.max(0,Math.round(+$('botNos').value||0));
   const topDia=+$('topDia').value||0, topNos=Math.max(0,Math.round(+$('topNos').value||0));
   const stDia=+$('stDia').value||0, stSp=(+$('stSp').value||6)/(m?25.4:1);
-  const wastage=+$('wastage').value||0, wMul=1+wastage/100;
+  const concW=Math.max(0,+$('wastageConcrete').value||0), concMul=1+concW/100;
+  const steelW=Math.max(0,+$('wastageSteel').value||0), steelMul=1+steelW/100;
+  const plasterW=Math.max(0,+$('wastagePlaster').value||0), plasterMul=1+plasterW/100;
   const plT=m?(+$('plT').value||12):(+$('plT').value||0.47)*25.4;
   const [rc,rs,ra]=ratio3('ratio',['crC','crS','crA','customRatio']);
   const [pc,ps]=ratio2('plRatio',['cpC','cpS','customPlRatio']);
 
   const concOne=L*(w/12)*(d/12), conc=concOne*nos, dry=conc*1.54, parts=rc+rs+ra;
-  const cem=dry*rc/parts/1.25*wMul, sand=dry*rs/parts*wMul, agg=dry*ra/parts*wMul;
+  const cem=dry*rc/parts/1.25*concMul, sand=dry*rs/parts*concMul, agg=dry*ra/parts*concMul;
 
   const barLen=L-2*cover/12;
   const botUnit=botDia*botDia/162, topUnit=topDia*topDia/162, stUnit=stDia*stDia/162;
-  const botKg=botNos*barLen*0.3048*botUnit*nos*wMul;
-  const topKg=topNos*barLen*0.3048*topUnit*nos*wMul;
+  const botKg=botNos*barLen*0.3048*botUnit*nos*steelMul;
+  const topKg=topNos*barLen*0.3048*topUnit*nos*steelMul;
   const stLen=2*((w-2*cover)+(d-2*cover))/12 + 2*10*stDia/304.8;
   const stCount=(Math.ceil(L*12/stSp)+1)*nos;
-  const stKg=stCount*stLen*0.3048*stUnit*wMul;
+  const stKg=stCount*stLen*0.3048*stUnit*steelMul;
   const exDia=+$('exDia').value||0, exNos=Math.max(0,Math.round(+$('exNos').value||0));
   const exDiv=Math.max(1,+$('exDiv').value||3), exEnds=+$('exEnds').value;
   const exLenEach=L/exDiv, exUnit=exDia*exDia/162;
-  const exKg=exNos*exEnds*exLenEach*0.3048*exUnit*nos*wMul;
+  const exKg=exNos*exEnds*exLenEach*0.3048*exUnit*nos*steelMul;
 
   const faceWidth=(faces.left?d:0)+(faces.right?d:0)+(faces.bottom?w:0);
   const plArea=faceWidth/12*L*nos;
   const plWet=plArea*(plT/304.8), plDry=plWet*1.33;
-  const plCem=plDry*pc/(pc+ps)/1.25*wMul, plSand=plDry*ps/(pc+ps)*wMul;
+  const plCem=plDry*pc/(pc+ps)/1.25*plasterMul, plSand=plDry*ps/(pc+ps)*plasterMul;
 
   draw(L,w,d,cover,botDia,botNos,topDia,topNos,stDia,stSp,exEnds,exDiv);
   $('barNote').textContent=`${botNos}-${botDia} bottom, ${topNos}-${topDia} top, ${stDia} stirrups @ ${fmt(stSp)}" c/c`;
@@ -224,28 +229,28 @@ function calc(){
 Volume per beam = ${fmt(L)} x ${fmt(w/12)} x ${fmt(d/12)} ft = ${fmt(concOne)} cft<br>
 Total = ${fmt(concOne)} x ${nos} Nos = ${hl(fmt(conc)+' cft')}<br>
 Dry volume = ${fmt(conc)} x 1.54 = ${fmt(dry)} cft, ratio ${rc} : ${rs} : ${ra}<br>
-Cement = ${fmt(cem/wMul)} bags, Sand = ${fmt(sand/wMul)} cft, Aggregate = ${fmt(agg/wMul)} cft<br>
-With ${wastage}% wastage: cement ${hl(fmt(cem)+' bags')}, sand ${hl(fmt(sand)+' cft')}, aggregate ${hl(fmt(agg)+' cft')}`;
+Cement = ${fmt(cem/concMul)} bags, Sand = ${fmt(sand/concMul)} cft, Aggregate = ${fmt(agg/concMul)} cft<br>
+cement ${hl(fmt(cem)+' bags')}, sand ${hl(fmt(sand)+' cft')}, aggregate ${hl(fmt(agg)+' cft')}${inclW(concW)}`;
   $('secSteel').innerHTML=
 `<b>Steel calculation</b><br>
 Bar length = ${fmt(L)} ft - 2 x ${fmt(cover)}" cover = ${fmt(barLen)} ft<br>
 Bottom: ${botNos} bars x ${fmt(barLen)} ft x ${nos} Nos = ${fmt(botNos*barLen*nos)} ft (${fmt(botNos*barLen*nos*0.3048)} m)<br>
-Unit weight ${botDia} mm = ${fmt(botUnit,2)} kg/m, weight = ${fmt(botKg/wMul)} kg<br>
+Unit weight ${botDia} mm = ${fmt(botUnit,2)} kg/m, weight = ${fmt(botKg/steelMul)} kg<br>
 Top: ${topNos} bars x ${fmt(barLen)} ft x ${nos} Nos = ${fmt(topNos*barLen*nos)} ft (${fmt(topNos*barLen*nos*0.3048)} m)<br>
-Unit weight ${topDia} mm = ${fmt(topUnit,2)} kg/m, weight = ${fmt(topKg/wMul)} kg<br>
+Unit weight ${topDia} mm = ${fmt(topUnit,2)} kg/m, weight = ${fmt(topKg/steelMul)} kg<br>
 Extra top: ${exNos} bars x ${exEnds} ends x L/${fmt(exDiv)} (${fmt(exLenEach)} ft) x ${nos} Nos = ${fmt(exNos*exEnds*exLenEach*nos)} ft (${fmt(exNos*exEnds*exLenEach*nos*0.3048)} m)<br>
-Unit weight ${exDia} mm = ${fmt(exUnit,2)} kg/m, weight = ${fmt(exKg/wMul)} kg<br>
+Unit weight ${exDia} mm = ${fmt(exUnit,2)} kg/m, weight = ${fmt(exKg/steelMul)} kg<br>
 Stirrup length = 2[(${fmt(w)}-2x${fmt(cover)})+(${fmt(d)}-2x${fmt(cover)})]/12 + hooks = ${fmt(stLen)} ft<br>
 Stirrups: ${stCount} Nos x ${fmt(stLen)} ft = ${fmt(stCount*stLen)} ft (${fmt(stCount*stLen*0.3048)} m)<br>
-Unit weight ${stDia} mm = ${fmt(stUnit,2)} kg/m, weight = ${fmt(stKg/wMul)} kg<br>
-Net total = ${fmt((botKg+topKg+exKg+stKg)/wMul)} kg, with ${wastage}% wastage = ${hl(fmt(botKg+topKg+exKg+stKg)+' kg')}`;
+Unit weight ${stDia} mm = ${fmt(stUnit,2)} kg/m, weight = ${fmt(stKg/steelMul)} kg<br>
+${steelW>0?`Net total = ${fmt((botKg+topKg+exKg+stKg)/steelMul)} kg, `:''}Total = ${hl(fmt(botKg+topKg+exKg+stKg)+' kg')}${inclW(steelW)}`;
   $('secPlaster').innerHTML=
 `<b>Plaster calculation</b><br>
 Area = ${fmt(faceWidth)}" selected faces / 12 x ${fmt(L)} ft x ${nos} Nos = ${hl(fmt(plArea)+' sft')}<br>
 Wet volume = ${fmt(plArea)} sft x ${fmt(plT)} mm = ${fmt(plWet)} cft<br>
 Dry volume = ${fmt(plWet)} x 1.33 = ${fmt(plDry)} cft, ratio ${pc} : ${ps}<br>
-Cement = ${fmt(plCem/wMul)} bags, Sand = ${fmt(plSand/wMul)} cft<br>
-With ${wastage}% wastage: cement ${hl(fmt(plCem)+' bags')}, sand ${hl(fmt(plSand)+' cft')}`;
+Cement = ${fmt(plCem/plasterMul)} bags, Sand = ${fmt(plSand/plasterMul)} cft<br>
+cement ${hl(fmt(plCem)+' bags')}, sand ${hl(fmt(plSand)+' cft')}${inclW(plasterW)}`;
   $('results').innerHTML=`
     <div class="row total"><span>Concrete, ${nos} Nos</span><span class="v">${fmt(conc)} cft (${fmt(conc*0.0283168,2)} m3)</span></div>
     <div class="row"><span>Cement / sand / aggregate</span><span class="v">${fmt(cem)} bags / ${fmt(sand)} / ${fmt(agg)} cft</span></div>
