@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Projects - Amar Nijer Civil App</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{--paper:#F5F0E8;--paper2:#FAF7F0;--white:#fff;--ink:#1C1917;--ink2:#57534E;--ink3:#A8A29E;--blue:#1E40AF;--red:#C2410C;--hl:#FEF08A;--wash:#DBEAFE}
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:'IBM Plex Sans',system-ui,sans-serif;
+    background-image:radial-gradient(circle,#C5BFB0 1px,transparent 1px);background-size:20px 20px}
+  main{max-width:640px;margin:0 auto;padding:20px 14px 44px}
+  .sheet{background:var(--paper2);border:1.5px solid var(--ink);box-shadow:4px 4px 0 var(--ink);padding:18px 16px;position:relative}
+  .reg{position:absolute;font-family:'IBM Plex Mono',monospace;color:var(--ink3)}
+  .tl{top:6px;left:8px}.tr{top:6px;right:8px}.bl{bottom:6px;left:8px}.br{bottom:6px;right:8px}
+  .kicker{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.12em;color:var(--ink2)}
+  h1{font-size:26px;margin:6px 0 2px}
+  .sub{color:var(--ink2);font-size:14px;margin:0;line-height:1.5}
+  a.back{color:var(--blue);font-family:'IBM Plex Mono',monospace;font-size:12px;text-decoration:none}
+  h2{font-size:13px;letter-spacing:.12em;margin:24px 0 10px;border-bottom:1.5px solid var(--ink);padding-bottom:6px}
+  h2 .no{color:var(--blue);font-family:'IBM Plex Mono',monospace}
+  .warnbox{background:#FFF7ED;border:1.5px solid var(--red);padding:10px 12px;font-size:13px;line-height:1.55;margin-top:14px}
+  .warnbox b{color:var(--red)}
+  .card{background:var(--white);border:1.5px solid var(--ink);box-shadow:2px 2px 0 var(--ink);padding:12px 14px;margin-bottom:12px}
+  .card .t{font-weight:600;font-size:16px}
+  .card .meta{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--ink2);margin-top:3px}
+  .card .note{background:var(--hl);padding:6px 8px;font-size:14px;margin-top:8px;line-height:1.45}
+  .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  button,.btnlink{min-height:44px;padding:9px 14px;border:1.5px solid var(--ink);border-radius:4px;background:var(--white);
+    color:var(--ink);font-family:'IBM Plex Sans',sans-serif;font-size:14px;font-weight:600;cursor:pointer;
+    box-shadow:2px 2px 0 var(--ink);text-decoration:none;display:inline-flex;align-items:center}
+  button.primary,.btnlink.primary{background:var(--blue);color:#fff}
+  button.danger{color:var(--red);border-color:var(--red)}
+  .rowflex{display:flex;gap:8px}
+  .rowflex input{flex:1}
+  input[type=text]{padding:11px 10px;font-size:16px;font-family:'IBM Plex Mono',monospace;color:var(--ink);
+    background:var(--white);border:1.5px solid var(--ink);border-radius:3px;min-height:48px;width:100%}
+  .empty{color:var(--ink2);font-size:14px;line-height:1.6;padding:8px 0}
+  .msg{font-size:14px;margin-top:10px;line-height:1.5}
+  footer{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--ink3);letter-spacing:.08em;margin-top:26px}
+</style>
+</head>
+<body>
+<main>
+  <div class="sheet">
+    <span class="reg tl">+</span><span class="reg tr">+</span>
+    <span class="reg bl">+</span><span class="reg br">+</span>
+    <a class="back" href="index.html">&#8592; HOME SHEET</a>
+    <div class="kicker" style="margin-top:10px">PR-01 · PROJECTS · SAVE &amp; EXPORT PROTOTYPE</div>
+    <h1>Projects</h1>
+    <p class="sub">Bottom-up estimation: calculate footing, column, beam one by one,
+      save each into a project with your own note, then export the whole project as a report.</p>
+
+    <div class="warnbox"><b>Prototype storage:</b> projects are saved in this browser only
+      (localStorage). Clearing browser data will delete them. Export a JSON backup below
+      and keep it safe. The Android version will store projects permanently on your phone.</div>
+
+    <div id="listView">
+      <h2><span class="no">01</span> &nbsp;YOUR PROJECTS</h2>
+      <div id="projectList"></div>
+      <h2><span class="no">02</span> &nbsp;NEW PROJECT</h2>
+      <div class="rowflex">
+        <input type="text" id="newProjectName" placeholder="e.g. 3-storey building, Ashulia">
+        <button class="primary" id="createProject">Create</button>
+      </div>
+      <h2><span class="no">03</span> &nbsp;BACKUP</h2>
+      <div class="actions">
+        <button id="exportJson">Export JSON backup</button>
+        <button id="importJsonBtn">Import JSON backup</button>
+        <input type="file" id="importJsonFile" accept="application/json,.json" hidden>
+      </div>
+      <div class="msg" id="backupMsg"></div>
+    </div>
+
+    <div id="detailView" hidden>
+      <div class="actions" style="margin-top:16px">
+        <button id="backToList">&#8592; All projects</button>
+      </div>
+      <h2><span class="no">PR</span> &nbsp;<span id="detailName"></span></h2>
+      <div class="meta" id="detailMeta" style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--ink2)"></div>
+      <div class="actions">
+        <a class="btnlink primary" id="exportReport" href="#">Export Report (print / PDF)</a>
+        <button id="renameProject">Rename</button>
+        <button id="deleteProject" class="danger">Delete project</button>
+      </div>
+      <h2><span class="no">01</span> &nbsp;SAVED CALCULATIONS</h2>
+      <div id="calcList"></div>
+    </div>
+
+    <footer>DRAWING NO. ANCA-PR01 · AMAR NIJER CIVIL APP</footer>
+  </div>
+</main>
+<script src="project.js"></script>
+<script>
+(function(){
+  'use strict';
+  var A=window.AmarProjects,esc=A.esc;
+  var $=function(id){return document.getElementById(id);};
+  var openId=null;
+
+  function calcsOf(d,pid){return d.calculations.filter(function(c){return c.projectId===pid;});}
+
+  function renderList(){
+    var d=A.load(),wrap=$('projectList');
+    if(!d.projects.length){
+      wrap.innerHTML='<div class="empty">No projects yet. Create one below, or open any calculator '
+        +'and tap <b>Save to Project</b>.</div>';
+      return;
+    }
+    wrap.innerHTML=d.projects.map(function(p){
+      var n=calcsOf(d,p.id).length;
+      return '<div class="card"><div class="t">'+esc(p.name)+'</div>'
+        +'<div class="meta">Created '+esc(A.fmtDate(p.created))+' · '+n+' calculation'+(n===1?'':'s')+'</div>'
+        +'<div class="actions"><button class="primary" data-open="'+esc(p.id)+'">Open</button>'
+        +'<a class="btnlink" href="report.html?project='+encodeURIComponent(p.id)+'">Export Report</a></div></div>';
+    }).join('');
+    wrap.querySelectorAll('[data-open]').forEach(function(b){
+      b.addEventListener('click',function(){openProject(b.getAttribute('data-open'));});
+    });
+  }
+
+  function openProject(id){
+    var d=A.load();
+    var p=d.projects.find(function(x){return x.id===id;});
+    if(!p){renderList();return;}
+    openId=id;
+    $('listView').hidden=true;$('detailView').hidden=false;
+    $('detailName').textContent=p.name;
+    var calcs=calcsOf(d,id);
+    $('detailMeta').textContent='Created '+A.fmtDate(p.created)+' · '+calcs.length+' calculation'+(calcs.length===1?'':'s');
+    $('exportReport').href='report.html?project='+encodeURIComponent(id);
+    var wrap=$('calcList');
+    if(!calcs.length){
+      wrap.innerHTML='<div class="empty">No calculations saved yet. Open a calculator, do the '
+        +'calculation, tap <b>Save to Project</b> and choose this project.</div>';
+      return;
+    }
+    wrap.innerHTML=calcs.map(function(c,i){
+      return '<div class="card"><div class="t">'+(i+1)+'. '+esc(c.title)+'</div>'
+        +'<div class="meta">'+esc(c.type)+' · '+esc(A.fmtDate(c.created))+'</div>'
+        +(c.note?'<div class="note">'+esc(c.note)+'</div>':'')
+        +'<div class="actions">'
+        +'<button data-dup="'+esc(c.id)+'">Duplicate</button>'
+        +'<button class="danger" data-del="'+esc(c.id)+'">Delete</button>'
+        +'</div></div>';
+    }).join('');
+    wrap.querySelectorAll('[data-del]').forEach(function(b){
+      b.addEventListener('click',function(){
+        if(!confirm('Delete this saved calculation?'))return;
+        var d2=A.load();
+        d2.calculations=d2.calculations.filter(function(c){return c.id!==b.getAttribute('data-del');});
+        A.save(d2);openProject(openId);
+      });
+    });
+    wrap.querySelectorAll('[data-dup]').forEach(function(b){
+      b.addEventListener('click',function(){
+        var d2=A.load();
+        var src=d2.calculations.find(function(c){return c.id===b.getAttribute('data-dup');});
+        if(!src)return;
+        var copy=JSON.parse(JSON.stringify(src));
+        copy.id=A.uid();copy.title=src.title+' (copy)';copy.created=new Date().toISOString();
+        d2.calculations.push(copy);A.save(d2);openProject(openId);
+      });
+    });
+  }
+
+  $('backToList').addEventListener('click',function(){
+    openId=null;$('detailView').hidden=true;$('listView').hidden=false;renderList();
+  });
+  $('createProject').addEventListener('click',function(){
+    var name=$('newProjectName').value.trim();
+    if(!name){$('newProjectName').focus();return;}
+    var d=A.load();
+    var p={id:A.uid(),name:name,created:new Date().toISOString()};
+    d.projects.push(p);A.save(d);
+    $('newProjectName').value='';
+    openProject(p.id);
+  });
+  $('renameProject').addEventListener('click',function(){
+    var d=A.load();
+    var p=d.projects.find(function(x){return x.id===openId;});
+    if(!p)return;
+    var name=prompt('Project name',p.name);
+    if(name===null||!name.trim())return;
+    p.name=name.trim();A.save(d);openProject(openId);
+  });
+  $('deleteProject').addEventListener('click',function(){
+    var d=A.load();
+    var p=d.projects.find(function(x){return x.id===openId;});
+    if(!p)return;
+    if(!confirm('Delete project "'+p.name+'" and all its saved calculations?'))return;
+    d.projects=d.projects.filter(function(x){return x.id!==openId;});
+    d.calculations=d.calculations.filter(function(c){return c.projectId!==openId;});
+    A.save(d);openId=null;
+    $('detailView').hidden=true;$('listView').hidden=false;renderList();
+  });
+
+  $('exportJson').addEventListener('click',function(){
+    var blob=new Blob([JSON.stringify(A.load(),null,2)],{type:'application/json'});
+    var a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);
+    a.download='amar-nijer-civil-app-backup.json';
+    document.body.appendChild(a);a.click();a.remove();
+    setTimeout(function(){URL.revokeObjectURL(a.href);},4000);
+    $('backupMsg').textContent='Backup downloaded. Keep it somewhere safe, e.g. Google Drive.';
+  });
+  $('importJsonBtn').addEventListener('click',function(){$('importJsonFile').click();});
+  $('importJsonFile').addEventListener('change',function(){
+    var f=this.files&&this.files[0];
+    if(!f)return;
+    var reader=new FileReader();
+    reader.onload=function(){
+      try{
+        var d=JSON.parse(reader.result);
+        if(!d||!Array.isArray(d.projects)||!Array.isArray(d.calculations))throw new Error('bad shape');
+        if(!confirm('Import '+d.projects.length+' project(s) and '+d.calculations.length
+          +' calculation(s)? This replaces current browser data.'))return;
+        A.save({version:1,projects:d.projects,calculations:d.calculations});
+        $('backupMsg').textContent='Backup imported.';
+        renderList();
+      }catch(e){
+        $('backupMsg').textContent='That file is not a valid Amar Nijer Civil App backup.';
+      }
+    };
+    reader.readAsText(f);
+    this.value='';
+  });
+
+  var startId=new URLSearchParams(location.search).get('project');
+  if(startId)openProject(startId);else renderList();
+})();
+</script>
+</body>
+</html>
