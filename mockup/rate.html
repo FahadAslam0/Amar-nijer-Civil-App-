@@ -71,6 +71,13 @@ window.onerror=function(message,source,line){
   .eff{font-size:12.5px;color:var(--ink2);margin-top:6px}
   .eff b{background:var(--hl);padding:0 4px;color:var(--ink);font-family:'IBM Plex Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
   .scope{display:inline-block;font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:10px;letter-spacing:.07em;padding:2px 6px;border:1px solid var(--blue);color:var(--blue);background:var(--wash)} .tagyou{font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:10px;color:var(--red);letter-spacing:.08em}
+
+  details.includes{margin-top:8px;border:1px dashed var(--ink3);background:var(--paper2);padding:0 10px}
+  details.includes summary{cursor:pointer;min-height:40px;display:flex;align-items:center;font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:11px;letter-spacing:.08em;color:var(--blue);font-weight:600}
+  details.includes .incbody{padding:0 0 10px;font-size:13px;line-height:1.5;color:var(--ink2)}
+  details.includes h4{margin:6px 0 3px;font-size:11px;letter-spacing:.08em;color:var(--ink)}
+  details.includes ul{margin:0;padding-left:18px}
+  details.includes li{margin:2px 0}
   /* builder lines */
   .line{background:var(--white);border:1.5px solid var(--ink);box-shadow:2px 2px 0 var(--ink);padding:12px;margin-bottom:10px}
   .line.off{opacity:.55}
@@ -256,7 +263,7 @@ window.onerror=function(message,source,line){
 (function(){
 'use strict';
 /* Amar Nijer Civil App - Rate (SoR) estimate.
-   Data: rates-data.js defines window.RATE_ITEMS [{id,group,kind,name,unit,rate,sor}]
+   Data: rates-data.js defines window.RATE_ITEMS [{id,group,kind,name,unit,rate,sor,includes:{in:[],out:[]}}]
    and window.RATE_GROUPS (array of names, or {id,name} objects).
    Browser storage keys:
      amarCivilProjects    saved projects/calculations (read only here)
@@ -639,6 +646,25 @@ function effectiveRate(item,overrides){
     return num(overrides[item.id]);
   return num(item.rate);
 }
+
+function includesHtml(item){
+  if(!item)return '';
+  var inc=item.includes||{};
+  var inn=isArr(inc['in'])?inc['in']:(isArr(inc)?inc:[]);
+  var out=isArr(inc.out)?inc.out:[];
+  if(!inn.length&&!out.length){
+    inn=['Material and labour for the named finished work','Tools and finishing'];
+    out=['Work not named in the item - check scope before estimating'];
+  }
+  function list(title,arr){
+    if(!arr.length)return '';
+    return '<h4>'+esc(title)+'</h4><ul>'+arr.map(function(x){
+      return '<li>'+esc(x)+'</li>';}).join('')+'</ul>';
+  }
+  return '<details class="includes"><summary>What\'s included</summary>'
+    +'<div class="incbody">'+list('INCLUDED IN THIS RATE',inn)
+    +list('NOT INCLUDED',out)+'</div></details>';
+}
 /* Default variant: unit family must match the saved quantity first, then
    name keywords for the element (e.g. column shuttering, PCC foundation),
    avoiding add-on items. The user can always change the dropdown. */
@@ -834,7 +860,7 @@ function renderRateList(){
     var label=groupLabelOf(it,info.names);
     if(group&&label!==group)return false;
     if(!query)return true;
-    var hay=(it.name+' '+label+' '+(KIND_LABELS[it.kind]||it.kind||'')+' '+(it.sor||'')+' '+(it.unit||'')).toLowerCase();
+    var hay=(it.name+' '+label+' '+(KIND_LABELS[it.kind]||it.kind||'')+' '+(it.sor||'')+' '+(it.unit||'')+' '+JSON.stringify(it.includes||'')).toLowerCase();
     return hay.indexOf(query)>-1;
   });
   $('rateCount').textContent=shown.length+' of '+items.length+' items'
@@ -858,6 +884,7 @@ function renderRateList(){
         +(it.custom?' <span class="tagyou">YOUR ITEM</span>':'')+'</div>'
         +'<div class="meta"><span class="scope">FINISHED WORK · MATERIAL + LABOUR</span> '+esc(KIND_LABELS[it.kind]||it.kind||'')
         +(it.sor?' · SoR '+esc(it.sor):'')+' · per '+esc(it.unit||'')+'</div>'
+        +includesHtml(it)
         +'<div class="rategrid">'
         +'<div><div class="lab">'+(it.custom?'YOUR RATE':'SoR RATE (MAX REGIONAL)')+'</div>'
         +'<div class="sorval">'+fmtMoney(it.rate)+' / '+esc(it.unit||'')+'</div></div>'
@@ -1052,6 +1079,7 @@ function renderLines(){
       +'<button class="small danger" data-f="remove">Remove</button></div>'
       +'<label class="fld">Item (variants of this kind)'
       +'<select data-f="item">'+variantOptions(line,items,info)+'</select></label>'
+      +includesHtml(findItem(items,line.itemId))
       +'<div class="linegrid">'
       +'<div><div class="lab">QUANTITY ('+esc(line.unit||'unit')+')</div>'
       +'<input type="number" inputmode="decimal" min="0" step="any" data-f="qty" value="'+esc(line.qty)+'"></div>'
