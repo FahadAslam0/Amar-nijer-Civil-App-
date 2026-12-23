@@ -70,7 +70,7 @@ window.onerror=function(message,source,line){
   .rategrid input{margin-top:3px}
   .eff{font-size:12.5px;color:var(--ink2);margin-top:6px}
   .eff b{background:var(--hl);padding:0 4px;color:var(--ink);font-family:'IBM Plex Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
-  .tagyou{font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:10px;color:var(--red);letter-spacing:.08em}
+  .scope{display:inline-block;font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:10px;letter-spacing:.07em;padding:2px 6px;border:1px solid var(--blue);color:var(--blue);background:var(--wash)} .tagyou{font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:10px;color:var(--red);letter-spacing:.08em}
   /* builder lines */
   .line{background:var(--white);border:1.5px solid var(--ink);box-shadow:2px 2px 0 var(--ink);padding:12px;margin-bottom:10px}
   .line.off{opacity:.55}
@@ -144,7 +144,7 @@ window.onerror=function(message,source,line){
     <h1>Rate Estimate</h1>
     <p class="sub">Item rates from the Schedule of Rates (maximum regional rate shown),
       your own rate where you set one, quantities pulled from your saved calculations,
-      then profit, overhead and VAT on top.</p>
+      then profit, overhead and VAT on top. These are <b>finished-work rates: material + labour together</b>. For exact material cost or contractor labour separately, use <a href="material-rates.html">Material &amp; Labour Rates</a>. Never add both for the same work.</p>
 
     <div id="fatalError" class="errbox" hidden></div>
     <div id="storageWarning" class="errbox" hidden></div>
@@ -856,7 +856,7 @@ function renderRateList(){
       html+='<div class="rateitem">'
         +'<div class="nm">'+esc(it.name)
         +(it.custom?' <span class="tagyou">YOUR ITEM</span>':'')+'</div>'
-        +'<div class="meta">'+esc(KIND_LABELS[it.kind]||it.kind||'')
+        +'<div class="meta"><span class="scope">FINISHED WORK · MATERIAL + LABOUR</span> '+esc(KIND_LABELS[it.kind]||it.kind||'')
         +(it.sor?' · SoR '+esc(it.sor):'')+' · per '+esc(it.unit||'')+'</div>'
         +'<div class="rategrid">'
         +'<div><div class="lab">'+(it.custom?'YOUR RATE':'SoR RATE (MAX REGIONAL)')+'</div>'
@@ -1141,7 +1141,7 @@ function renderPrintSheet(t){
   }else{
     rows=included.map(function(l,i){
       return '<tr><td class="num">'+(i+1)+'</td>'
-        +'<td>'+esc(l.name)+(l.sor?'<span class="sorno">SoR '+esc(l.sor)+'</span>':'')
+        +'<td>'+esc(l.name)+'<span class="sorno">FINISHED WORK · MATERIAL + LABOUR</span>'+(l.sor?'<span class="sorno">SoR '+esc(l.sor)+'</span>':'')
         +(l.source?'<span class="sorno">'+esc(l.source)+'</span>':'')+'</td>'
         +'<td class="num">'+fmtQty(l.qty)+'</td>'
         +'<td>'+esc(l.unit||'')+'</td>'
