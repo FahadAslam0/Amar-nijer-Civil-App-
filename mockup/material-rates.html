@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Material & Labour Rates - Amar Nijer Civil App</title>
+<title>Material Cost - Amar Nijer Civil App</title>
 <script>window.onerror=function(m,s,l){var b=document.getElementById('fatalError');if(b){b.hidden=false;b.textContent='Page error: '+m+(l?' (line '+l+')':'')+'. Your saved data was not deleted.';}return false;};</script>
 <style>
 :root{--paper:#F5F0E8;--paper2:#FAF7F0;--white:#fff;--ink:#1C1917;--ink2:#57534E;--ink3:#A8A29E;--blue:#1E40AF;--red:#C2410C;--hl:#FEF08A;--wash:#DBEAFE}
@@ -17,7 +17,7 @@ label.fld{display:block;font-size:12px;color:var(--ink2);margin-top:10px}
 input,select{width:100%;margin-top:5px;padding:10px;font-size:16px;font-family:ui-monospace,monospace;background:#fff;border:1.5px solid var(--ink);border-radius:3px;min-height:48px}
 .rowflex{display:flex;gap:8px;flex-wrap:wrap}.rowflex>*{flex:1;min-width:140px}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.chip{min-height:44px;padding:9px 14px;border:1.5px solid var(--ink);border-radius:999px;background:#fff;font-weight:600;cursor:pointer;box-shadow:2px 2px 0 var(--ink)}
-.chip.on{background:var(--blue);color:#fff}
+.chip.on{background:var(--blue);color:#fff}.chip.secondary{min-height:36px;padding:6px 10px;font-size:12px;color:var(--ink2);box-shadow:1px 1px 0 var(--ink)}.chip.secondary.on{background:var(--ink2);color:#fff}
 .grouphead{font-family:ui-monospace,monospace;font-size:11px;letter-spacing:.12em;color:var(--blue);margin:16px 0 6px}
 .item{background:#fff;border:1.5px solid var(--ink);box-shadow:2px 2px 0 var(--ink);padding:10px 12px;margin-bottom:8px}
 .nm{font-weight:600;font-size:15px;line-height:1.35}.meta{font-family:ui-monospace,monospace;font-size:11px;color:var(--ink2);margin-top:3px;line-height:1.6}
@@ -28,22 +28,21 @@ input,select{width:100%;margin-top:5px;padding:10px;font-size:16px;font-family:u
 button{min-height:44px;padding:9px 14px;border:1.5px solid var(--ink);border-radius:4px;background:#fff;font-weight:600;cursor:pointer;box-shadow:2px 2px 0 var(--ink)}button.primary{background:var(--blue);color:#fff}button.small{min-height:36px;font-size:12.5px}
 .msg{font-size:14px;margin-top:10px}.mono{font-family:ui-monospace,monospace}footer{font-family:ui-monospace,monospace;font-size:10px;color:var(--ink3);margin-top:26px}
 </style></head><body><main><div class="sheet">
-<a class="back" href="index.html">&#8592; HOME SHEET</a> &nbsp; <a class="back" href="rate.html">FINISHED-WORK RATES &#8594;</a>
-<div class="kicker" style="margin-top:10px">DB-02 · MATERIAL &amp; LABOUR RATES · PWD SoR</div>
-<h1>Material &amp; Labour Rates</h1>
-<p class="sub">Exact material cost and contractor/labour cost, kept separate. This is <b>not</b> the finished-work rate: RCC, brickwork, tiles and plaster complete items (material + labour together) are in the <a href="rate.html">Rate Estimate</a> section. Never add both for the same work, that double-counts.</p>
+<a class="back" href="index.html">&#8592; HOME SHEET</a> &nbsp; <a class="back" href="rate.html">MATERIAL + LABOUR COST &#8594;</a>
+<div class="kicker" style="margin-top:10px">RT-01 · MATERIAL COST · PWD SoR</div>
+<h1>Material Cost</h1>
+<p class="sub">Exact <b>material only</b> cost: cement, sand, aggregate, steel, bricks, boards, tiles and more, with your own shop rates. For complete RCC, brickwork, tiles and plaster items with material + labour together, use <a href="rate.html">Material + Labour Cost</a>. Never add both for the same work, that double-counts.</p>
 <div id="fatalError" class="errbox" hidden></div><div id="storageWarning" class="errbox" hidden></div>
 <noscript><div class="errbox">JavaScript is off or blocked. Open in Chrome with JavaScript enabled.</div></noscript>
 
-<h2><span class="no">01</span> &nbsp;SEARCH RATES</h2>
-<p class="note">SoR rate is the <b>maximum regional rate</b>. Set <b>Your rate</b> for your market/shop/contractor price; clear it to return to SoR. Overrides and your own materials save in this browser only.</p>
+<h2><span class="no">01</span> &nbsp;SEARCH MATERIALS</h2>
+<p class="note">SoR rate is the <b>maximum regional rate</b>. Set <b>Your rate</b> for your market/shop price; clear it to return to SoR. Overrides and your own materials save in this browser only. Labour-only day rates are kept as a small reference filter below.</p>
 <div class="chips" id="scopeChips">
-<button class="chip on" data-scope="">All</button>
-<button class="chip" data-scope="Material only">Material only</button>
-<button class="chip" data-scope="Labour only">Labour only</button>
+<button class="chip on" data-scope="Material only">Material only</button>
+<button class="chip secondary" data-scope="Labour only">Labour only (reference)</button>
 </div>
 <div class="rowflex">
-<label class="fld" style="flex:2">Search<input type="search" id="search" placeholder="e.g. cement, sand FM 2.2, tiles 600, mason"></label>
+<label class="fld" style="flex:2">Search<input type="search" id="search" placeholder="e.g. cement, sand FM 2.2, tiles 600, stone chips"></label>
 <label class="fld">Group<select id="groupFilter"><option value="">All groups</option></select></label>
 </div>
 <div class="msg mono" id="count" style="font-size:12px;color:var(--ink2)"></div>
@@ -66,12 +65,12 @@ button{min-height:44px;padding:9px 14px;border:1.5px solid var(--ink);border-rad
 </div>
 <div style="margin-top:12px"><button class="primary" id="addMine">Add my material</button></div>
 <div class="msg" id="myMsg"></div>
-<footer>DRAWING NO. ANCA-DB02 · AMAR NIJER CIVIL APP · SOURCE: PWD SoR 2022 (2ND REVISED)</footer>
+<footer>DRAWING NO. ANCA-RT01 · AMAR NIJER CIVIL APP · SOURCE: PWD SoR 2022 (2ND REVISED)</footer>
 </div></main>
 <script src="material-rates-data.js"></script>
 <script>
 (function(){'use strict';
-var KEY_OV='amarMaterialRateOverrides',KEY_MY='amarMyMaterials',scope='',mem={};
+var KEY_OV='amarMaterialRateOverrides',KEY_MY='amarMyMaterials',scope='Material only',mem={};
 function $(id){return document.getElementById(id);}
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 function num(v){var n=parseFloat(v);return isNaN(n)?0:n;}
@@ -94,8 +93,8 @@ function conv(it,rate){
  return out.length?'Also: <b>'+esc(out.join(' · '))+'</b>':'';
 }
 function renderGroups(){
- var gs=[],items=all();items.forEach(function(it){if(gs.indexOf(it.group)<0)gs.push(it.group);});
- var cur=$('groupFilter').value,html='<option value="">All groups</option>';
+ var gs=[],items=all();items.forEach(function(it){if(scope&&it.scope!==scope)return;if(gs.indexOf(it.group)<0)gs.push(it.group);});
+ var cur=$('groupFilter').value;if(gs.indexOf(cur)<0)cur='';var html='<option value="">All groups</option>';
  gs.forEach(function(g){html+='<option'+(g===cur?' selected':'')+'>'+esc(g)+'</option>';});
  $('groupFilter').innerHTML=html;
 }
@@ -107,7 +106,8 @@ function render(){
   if(!q)return true;
   return (it.name+' '+it.group+' '+it.scope+' '+(it.sor||'')+' '+(it.unit||'')+' '+(it.size||'')+' '+(it.supplier||'')).toLowerCase().indexOf(q)>-1;
  });
- $('count').textContent=shown.length+' of '+items.length+' items · SoR = maximum regional rate'+(shown.length>250?' · showing first 250, refine search/group':'');
+ var scopeTotal=items.filter(function(it){return !scope||it.scope===scope;}).length;
+ $('count').textContent=shown.length+' of '+scopeTotal+(scope==='Labour only'?' labour reference items':' material items')+' · SoR = maximum regional rate'+(shown.length>250?' · showing first 250, refine search/group':'');
  if(!shown.length){$('list').innerHTML='<p class="note">No item matches. Try a shorter word, clear filters, or add your own material below.</p>';return;}
  var html='',last='';
  shown.slice(0,250).forEach(function(it){
@@ -130,7 +130,7 @@ function render(){
  Array.prototype.forEach.call(document.querySelectorAll('[data-del]'),function(b){b.addEventListener('click',function(){if(!confirm('Delete this material of yours?'))return;save(KEY_MY,load(KEY_MY,[]).filter(function(x){return x.id!==b.getAttribute('data-del');}));renderGroups();render();});});
 }
 Array.prototype.forEach.call(document.querySelectorAll('#scopeChips .chip'),function(c){c.addEventListener('click',function(){
- scope=c.getAttribute('data-scope');Array.prototype.forEach.call(document.querySelectorAll('#scopeChips .chip'),function(x){x.className='chip'+(x===c?' on':'');});render();});});
+ scope=c.getAttribute('data-scope');Array.prototype.forEach.call(document.querySelectorAll('#scopeChips .chip'),function(x){x.className='chip'+(x.getAttribute('data-scope')==='Labour only'?' secondary':'')+(x===c?' on':'');});renderGroups();render();});});
 $('search').addEventListener('input',render);$('groupFilter').addEventListener('change',render);
 $('addMine').addEventListener('click',function(){
  var name=$('myName').value.trim(),unit=$('myUnit').value.trim(),rate=num($('myRate').value);
@@ -139,7 +139,7 @@ $('addMine').addEventListener('click',function(){
  if(!(rate>0)){$('myMsg').textContent='Enter your rate.';$('myRate').focus();return;}
  var mine=load(KEY_MY,[]);mine.push({id:'mine-'+Date.now(),group:$('myGroup').value.trim()||'My Materials',scope:'Material only',name:name,unit:unit,rate:rate,sor:'YOUR MATERIAL',size:$('mySize').value.trim(),supplier:$('mySupplier').value.trim(),note:$('myNote').value.trim(),custom:true});
  var ok=save(KEY_MY,mine);$('myMsg').textContent=ok?('Added "'+name+'". Find it in search above.'):'Added for this page, but storage is blocked so it will not be kept.';
- $('myName').value='';$('myRate').value='';renderGroups();render();
+ $('myName').value='';$('myRate').value='';scope='Material only';Array.prototype.forEach.call(document.querySelectorAll('#scopeChips .chip'),function(x){x.className='chip'+(x.getAttribute('data-scope')==='Labour only'?' secondary':'')+(x.getAttribute('data-scope')==='Material only'?' on':'');});renderGroups();render();
 });
 window.AmarMaterialRates={conversion:conv,all:all};
 renderGroups();render();
