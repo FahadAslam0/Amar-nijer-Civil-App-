@@ -1,0 +1,1293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rate Estimate - Amar Nijer Civil App</title>
+<script>
+window.__amarPageErrors=[];
+window.onerror=function(message,source,line){
+  var text=String(message||'Unknown error')+(line?' (line '+line+')':'');
+  window.__amarPageErrors.push(text);
+  var tries=0;
+  (function show(){
+    try{
+      var box=document.getElementById('fatalError');
+      if(box){box.hidden=false;box.innerHTML='<b>Page error:</b> '+text.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'<br>Your saved data was not deleted. Try reloading, or open in Chrome in the same browser where you saved.';return;}
+    }catch(e){}
+    if(++tries<40)setTimeout(show,50);
+  })();
+  return false;
+};
+</script>
+<style>
+  :root{--paper:#F5F0E8;--paper2:#FAF7F0;--white:#fff;--ink:#1C1917;--ink2:#57534E;--ink3:#A8A29E;--blue:#1E40AF;--red:#C2410C;--hl:#FEF08A;--wash:#DBEAFE}
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+    background-image:radial-gradient(circle,#C5BFB0 1px,transparent 1px);background-size:20px 20px}
+  main{max-width:680px;margin:0 auto;padding:20px 14px 10px}
+  .sheet{background:var(--paper2);border:1.5px solid var(--ink);box-shadow:4px 4px 0 var(--ink);padding:18px 16px;position:relative}
+  .reg{position:absolute;font-family:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;color:var(--ink3)}
+  .tl{top:6px;left:8px}.tr{top:6px;right:8px}.bl{bottom:6px;left:8px}.br{bottom:6px;right:8px}
+  .kicker{font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:11px;letter-spacing:.12em;color:var(--ink2)}
+  h1{font-size:26px;margin:6px 0 2px}
+  .sub{color:var(--ink2);font-size:14px;margin:0;line-height:1.55}
+  a.back{color:var(--blue);font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:12px;text-decoration:none}
+  h2{font-size:13px;letter-spacing:.12em;margin:26px 0 10px;border-bottom:1.5px solid var(--ink);padding-bottom:6px}
+  h2 .no{color:var(--blue);font-family:'IBM Plex Mono',ui-monospace,monospace}
+  .warnbox{background:#FFF7ED;border:1.5px solid var(--red);padding:10px 12px;font-size:13px;line-height:1.55;margin-top:14px}
+  .warnbox b{color:var(--red)}
+  .errbox{background:#FEF2F2;border:1.5px solid var(--red);padding:12px 14px;font-size:14px;line-height:1.6;margin-top:14px}
+  .errbox b{color:var(--red)}
+  .errbox code{font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:12px;word-break:break-word}
+  .note{font-size:13px;color:var(--ink2);line-height:1.55;margin:8px 0}
+  .note b{color:var(--ink)}
+  label.fld{display:block;font-size:12px;color:var(--ink2);letter-spacing:.03em;margin-top:10px}
+  input[type=text],input[type=number],input[type=search],select{width:100%;margin-top:5px;padding:10px;
+    font-size:16px;font-family:'IBM Plex Mono',ui-monospace,monospace;color:var(--ink);
+    background:var(--white);border:1.5px solid var(--ink);border-radius:3px;min-height:48px}
+  input[type=checkbox]{width:22px;height:22px;accent-color:var(--blue);flex:none}
+  .rowflex{display:flex;gap:8px;flex-wrap:wrap}
+  .rowflex>*{flex:1;min-width:140px}
+  .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  button{min-height:44px;padding:9px 14px;border:1.5px solid var(--ink);border-radius:4px;background:var(--white);
+    color:var(--ink);font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;box-shadow:2px 2px 0 var(--ink)}
+  button.primary{background:var(--blue);color:#fff}
+  button.danger{color:var(--red);border-color:var(--red)}
+  button.small{min-height:36px;padding:5px 10px;font-size:12.5px;box-shadow:1.5px 1.5px 0 var(--ink)}
+  .empty{color:var(--ink2);font-size:14px;line-height:1.6;padding:8px 0}
+  .msg{font-size:14px;margin-top:10px;line-height:1.55}
+  .mono{font-family:'IBM Plex Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+  /* rate list */
+  .grouphead{font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:11px;letter-spacing:.12em;color:var(--blue);margin:16px 0 6px}
+  .rateitem{background:var(--white);border:1.5px solid var(--ink);box-shadow:2px 2px 0 var(--ink);padding:10px 12px;margin-bottom:8px}
+  .rateitem .nm{font-weight:600;font-size:15px;line-height:1.35}
+  .rateitem .meta{font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:11px;color:var(--ink2);margin-top:2px}
+  .rategrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;align-items:end}
+  .rategrid .lab{font-size:11px;color:var(--ink2);letter-spacing:.04em}
+  .rategrid .sorval{font-family:'IBM Plex Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums;font-size:16px;padding:10px 0 12px}
+  .rategrid input{margin-top:3px}
+  .eff{font-size:12.5px;color:var(--ink2);margin-top:6px}
+  .eff b{background:var(--hl);padding:0 4px;color:var(--ink);font-family:'IBM Plex Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+  .tagyou{font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:10px;color:var(--red);letter-spacing:.08em}
+  /* builder lines */
+  .line{background:var(--white);border:1.5px solid var(--ink);box-shadow:2px 2px 0 var(--ink);padding:12px;margin-bottom:10px}
+  .line.off{opacity:.55}
+  .line .lhead{display:flex;gap:8px;align-items:flex-start}
+  .line .lhead .kind{font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:11px;letter-spacing:.1em;color:var(--blue)}
+  .line .lhead .src{font-size:12.5px;color:var(--ink2);line-height:1.45}
+  .line .lhead .grow{flex:1}
+  .line select{font-family:inherit;font-size:15px}
+  .linegrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+  .linegrid .lab{font-size:11px;color:var(--ink2);letter-spacing:.04em}
+  .linegrid input{margin-top:3px}
+  .amount{font-family:'IBM Plex Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums;font-size:17px;font-weight:600;
+    background:var(--wash);border:1.5px solid var(--blue);padding:10px;margin-top:10px;display:flex;justify-content:space-between;gap:8px}
+  .linenote{font-size:12.5px;color:var(--red);line-height:1.5;margin-top:7px}
+  .parsenotes{background:var(--white);border:1.5px dashed var(--ink3);padding:10px 12px;font-size:13px;line-height:1.6;color:var(--ink2);margin-top:12px}
+  .parsenotes b{color:var(--ink)}
+  /* markups + totals */
+  .mkrow{display:flex;gap:8px;align-items:center;background:var(--white);border:1.5px solid var(--ink);
+    box-shadow:2px 2px 0 var(--ink);padding:10px 12px;margin-bottom:8px}
+  .mkrow .mkname{flex:1;font-weight:600;font-size:15px}
+  .mkrow .mkpct{display:flex;align-items:center;gap:4px;font-family:'IBM Plex Mono',ui-monospace,monospace}
+  .mkrow .mkpct input{width:76px;margin-top:0;text-align:right}
+  .mkrow .mkamt{font-family:'IBM Plex Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums;min-width:96px;text-align:right}
+  .totrow{display:flex;justify-content:space-between;gap:10px;font-size:15px;padding:7px 2px;border-bottom:1px dashed var(--ink3)}
+  .totrow .v{font-family:'IBM Plex Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+  .grand{display:flex;justify-content:space-between;gap:10px;align-items:baseline;margin-top:12px;
+    background:var(--hl);border:1.5px solid var(--ink);box-shadow:2px 2px 0 var(--ink);padding:12px}
+  .grand .gl{font-weight:700;letter-spacing:.06em}
+  .grand .gv{font-family:'IBM Plex Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums;font-size:21px;font-weight:700}
+  .card{background:var(--white);border:1.5px solid var(--ink);box-shadow:2px 2px 0 var(--ink);padding:12px 14px;margin-bottom:12px}
+  .card .t{font-weight:600;font-size:16px}
+  .card .meta{font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:11px;color:var(--ink2);margin-top:3px;line-height:1.6}
+  footer{font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:10px;color:var(--ink3);letter-spacing:.08em;margin-top:26px}
+  /* print sheet (screen preview + print) */
+  #printWrap{max-width:680px;margin:0 auto;padding:0 14px 44px}
+  #printSheet{background:#fff;border:1.5px solid var(--ink);box-shadow:4px 4px 0 var(--ink);
+    padding:22px 20px;position:relative;color:var(--ink)}
+  #printSheet .trademark{position:absolute;top:14px;right:18px;text-align:right;
+    font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:11px;letter-spacing:.1em;color:var(--blue);font-weight:600}
+  #printSheet .trademark small{display:block;color:var(--ink3);font-weight:400;letter-spacing:.06em;margin-top:2px}
+  #printSheet h1{font-size:23px;margin:4px 0 2px;max-width:70%}
+  #printSheet .pmeta{font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:11.5px;color:var(--ink2);line-height:1.7}
+  #printSheet table{width:100%;border-collapse:collapse;margin-top:16px;font-size:13.5px}
+  #printSheet th,#printSheet td{border:1px solid var(--ink);padding:7px 8px;vertical-align:top}
+  #printSheet th{font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:11px;letter-spacing:.06em;text-align:left;background:var(--paper)}
+  #printSheet td.num,#printSheet th.num{text-align:right;font-family:'IBM Plex Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums;white-space:nowrap}
+  #printSheet .sorno{display:block;font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:10px;color:var(--ink2);margin-top:2px}
+  #printSheet tr.sub td{font-weight:600}
+  #printSheet tr.grandtr td{font-weight:700;background:var(--hl)}
+  #printSheet .pfoot{margin-top:18px;border-top:1.5px solid var(--ink);padding-top:8px;
+    font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:10.5px;color:var(--ink2);line-height:1.7}
+  @page{margin:14mm 12mm;
+    @bottom-left{content:"Exported from Amar Nijer Civil App";font-family:monospace;font-size:9pt;color:#57534E}
+    @top-right{content:"AMAR NIJER CIVIL APP";font-family:monospace;font-size:9pt;color:#1E40AF}}
+  @media print{
+    body{background:#fff;background-image:none}
+    main,.screenOnly{display:none!important}
+    #printWrap{max-width:none;margin:0;padding:0}
+    #printSheet{border:none;box-shadow:none;padding:0}
+    #printSheet tr{break-inside:avoid;page-break-inside:avoid}
+  }
+</style>
+</head>
+<body>
+<main>
+  <div class="sheet">
+    <span class="reg tl">+</span><span class="reg tr">+</span>
+    <span class="reg bl">+</span><span class="reg br">+</span>
+    <a class="back" href="index.html">&#8592; HOME SHEET</a>
+    <div class="kicker" style="margin-top:10px">RT-01 · RATE · SoR ESTIMATE</div>
+    <h1>Rate Estimate</h1>
+    <p class="sub">Item rates from the Schedule of Rates (maximum regional rate shown),
+      your own rate where you set one, quantities pulled from your saved calculations,
+      then profit, overhead and VAT on top.</p>
+
+    <div id="fatalError" class="errbox" hidden></div>
+    <div id="storageWarning" class="errbox" hidden></div>
+    <div id="dataWarning" class="warnbox" hidden></div>
+    <div id="initError" class="errbox" hidden></div>
+    <noscript><div class="errbox"><b>JavaScript is off or blocked</b> in this browser,
+      so rates and saved projects cannot be shown. Open this page in Chrome with
+      JavaScript enabled, in the same browser where you saved the calculations.</div></noscript>
+
+    <h2><span class="no">01</span> &nbsp;RATE ITEMS</h2>
+    <p class="note">SoR rate is the <b>maximum regional rate</b> for the item.
+      Set <b>Your rate</b> to override it everywhere on this page; clear the box to
+      go back to the SoR rate. Overrides and your own items are saved in this browser only.</p>
+    <div class="rowflex">
+      <label class="fld" style="flex:2">Search items
+        <input type="search" id="rateSearch" placeholder="e.g. RCC column, plaster, 5.01"></label>
+      <label class="fld">Group
+        <select id="groupFilter"><option value="">All groups</option></select></label>
+    </div>
+    <div class="msg mono" id="rateCount" style="font-size:12px;color:var(--ink2)"></div>
+    <div id="rateList"><div class="empty">Loading rate items&hellip;</div></div>
+
+    <h2><span class="no">02</span> &nbsp;ADD YOUR OWN ITEM</h2>
+    <div class="rowflex">
+      <label class="fld" style="flex:2">Item name
+        <input type="text" id="customName" placeholder="e.g. Brickwork 10 inch, my rate"></label>
+      <label class="fld">Unit
+        <input type="text" id="customUnit" list="unitList" placeholder="cum / sqm / kg">
+        <datalist id="unitList">
+          <option value="cum"></option><option value="sqm"></option><option value="kg"></option>
+          <option value="cft"></option><option value="sft"></option><option value="rm"></option>
+          <option value="nos"></option><option value="tonne"></option>
+        </datalist></label>
+    </div>
+    <div class="rowflex">
+      <label class="fld">Group<select id="customGroup"></select></label>
+      <label class="fld">Used for (kind)<select id="customKind"></select></label>
+      <label class="fld">Your rate (Tk)<input type="number" id="customRate" inputmode="decimal" min="0" step="any" placeholder="0"></label>
+    </div>
+    <div class="actions"><button class="primary" id="addCustom">Add my item</button></div>
+    <div class="msg" id="customMsg"></div>
+
+    <h2><span class="no">03</span> &nbsp;RATE BUILDER</h2>
+    <p class="note">Pick a saved project and one calculation (or the whole project),
+      then load suggested lines. Quantities are read from the saved result text and
+      converted to SoR units (cft &#8594; cum, sft &#8594; sqm). Every line stays editable:
+      untick it, change the item variant, quantity or rate, or remove it.</p>
+    <div class="rowflex">
+      <label class="fld">Project<select id="projectSelect"></select></label>
+      <label class="fld">Calculation<select id="calcSelect"></select></label>
+    </div>
+    <label class="fld">Estimate title (shown on the printed sheet)
+      <input type="text" id="estimateTitle" placeholder="e.g. Column C1 rate estimate"></label>
+    <div class="actions">
+      <button class="primary" id="loadLines">Load suggested lines</button>
+      <button id="sampleBtn">Try sample column</button>
+    </div>
+    <div class="msg" id="builderMsg"></div>
+    <div id="parseNotes" class="parsenotes" hidden></div>
+    <div id="linesWrap" style="margin-top:14px"></div>
+    <div class="rowflex" style="margin-top:6px">
+      <label class="fld" style="flex:2">Add a line manually (any item)
+        <select id="addLineSelect"></select></label>
+    </div>
+    <div class="actions"><button id="addLineBtn">+ Add line</button></div>
+
+    <h2><span class="no">04</span> &nbsp;MARKUPS &amp; TOTAL</h2>
+    <p class="note"><b>Basis:</b> profit, overhead and VAT are each calculated on the
+      <b>subtotal</b> (they are not compounded on each other). Untick any markup you
+      do not want, or change its percentage.</p>
+    <div class="mkrow">
+      <input type="checkbox" id="mkProfitOn" checked aria-label="Include profit">
+      <span class="mkname">Profit</span>
+      <span class="mkpct"><input type="number" id="mkProfitPct" inputmode="decimal" min="0" step="any" value="10">%</span>
+      <span class="mkamt" id="mkProfitAmt">Tk 0.00</span>
+    </div>
+    <div class="mkrow">
+      <input type="checkbox" id="mkOverheadOn" checked aria-label="Include overhead">
+      <span class="mkname">Overhead</span>
+      <span class="mkpct"><input type="number" id="mkOverheadPct" inputmode="decimal" min="0" step="any" value="3.5">%</span>
+      <span class="mkamt" id="mkOverheadAmt">Tk 0.00</span>
+    </div>
+    <div class="mkrow">
+      <input type="checkbox" id="mkVatOn" checked aria-label="Include VAT">
+      <span class="mkname">VAT</span>
+      <span class="mkpct"><input type="number" id="mkVatPct" inputmode="decimal" min="0" step="any" value="10">%</span>
+      <span class="mkamt" id="mkVatAmt">Tk 0.00</span>
+    </div>
+    <div class="totrow"><span>Subtotal (ticked lines)</span><span class="v" id="subtotalOut">Tk 0.00</span></div>
+    <div class="grand"><span class="gl">GRAND TOTAL</span><span class="gv" id="grandTotalOut">Tk 0.00</span></div>
+
+    <h2><span class="no">05</span> &nbsp;SAVE &amp; PRINT</h2>
+    <div class="actions">
+      <button class="primary" id="saveEstimate">Save rate estimate</button>
+      <button id="printBtn">Print / save PDF</button>
+    </div>
+    <div class="msg" id="saveMsg"></div>
+    <div id="savedList" style="margin-top:12px"></div>
+
+    <footer>DRAWING NO. ANCA-RT01 · AMAR NIJER CIVIL APP</footer>
+  </div>
+</main>
+<div id="printWrap">
+  <h2 class="screenOnly" style="max-width:680px;margin:18px auto 10px"><span class="no" style="color:var(--blue);font-family:'IBM Plex Mono',ui-monospace,monospace">06</span> &nbsp;RATE SHEET (PRINT PREVIEW)</h2>
+  <section id="printSheet" aria-label="Printable rate sheet"></section>
+</div>
+<script src="rates-data.js"></script>
+<script id="rateAppScript">
+(function(){
+'use strict';
+/* Amar Nijer Civil App - Rate (SoR) estimate.
+   Data: rates-data.js defines window.RATE_ITEMS [{id,group,kind,name,unit,rate,sor}]
+   and window.RATE_GROUPS (array of names, or {id,name} objects).
+   Browser storage keys:
+     amarCivilProjects    saved projects/calculations (read only here)
+     amarRateOverrides    {itemId: rate}
+     amarRateCustomItems  [item,...]
+     amarRateEstimates    [{id,projectId,projectName,calcTitle,created,lines,markups,subtotal,total}]
+   Pure helpers are exported as window.AmarRate so they can be tested outside the page. */
+
+var KINDS=['rcc-footing','rcc-column','rcc-beam-slab','rcc-wall','rcc-other','reinforcement',
+  'shuttering','pcc','excavation','sand-filling','brickwork','plaster','paint','tiles',
+  'ceiling','partition','door-window','other'];
+var KIND_LABELS={'rcc-footing':'RCC Footing','rcc-column':'RCC Column','rcc-beam-slab':'RCC Beam / Slab',
+  'rcc-wall':'RCC Wall','rcc-other':'RCC (other)','reinforcement':'Reinforcement','shuttering':'Shuttering',
+  'pcc':'PCC','excavation':'Excavation','sand-filling':'Sand Filling','brickwork':'Brickwork',
+  'plaster':'Plaster','paint':'Paint','tiles':'Tiles','ceiling':'False Ceiling','partition':'Partition',
+  'door-window':'Door / Window','other':'Other'};
+
+/* Used only when rates-data.js is missing, so the builder can still be tried.
+   Clearly labelled placeholder, never presented as SoR. */
+var PLACEHOLDER_ITEMS=[
+  {id:'ph-rcc-footing',group:'Placeholder (demo)',kind:'rcc-footing',name:'RCC footing (placeholder rate)',unit:'cum',rate:16500,sor:'PLACEHOLDER'},
+  {id:'ph-rcc-column',group:'Placeholder (demo)',kind:'rcc-column',name:'RCC column (placeholder rate)',unit:'cum',rate:18500,sor:'PLACEHOLDER'},
+  {id:'ph-rcc-beam-slab',group:'Placeholder (demo)',kind:'rcc-beam-slab',name:'RCC beam / slab (placeholder rate)',unit:'cum',rate:19500,sor:'PLACEHOLDER'},
+  {id:'ph-rcc-wall',group:'Placeholder (demo)',kind:'rcc-wall',name:'RCC wall (placeholder rate)',unit:'cum',rate:19000,sor:'PLACEHOLDER'},
+  {id:'ph-rcc-other',group:'Placeholder (demo)',kind:'rcc-other',name:'RCC other (placeholder rate)',unit:'cum',rate:17000,sor:'PLACEHOLDER'},
+  {id:'ph-reinforcement',group:'Placeholder (demo)',kind:'reinforcement',name:'Reinforcement (placeholder rate)',unit:'kg',rate:115,sor:'PLACEHOLDER'},
+  {id:'ph-shuttering',group:'Placeholder (demo)',kind:'shuttering',name:'Shuttering (placeholder rate)',unit:'sqm',rate:850,sor:'PLACEHOLDER'},
+  {id:'ph-pcc',group:'Placeholder (demo)',kind:'pcc',name:'PCC (placeholder rate)',unit:'cum',rate:9500,sor:'PLACEHOLDER'},
+  {id:'ph-excavation',group:'Placeholder (demo)',kind:'excavation',name:'Excavation (placeholder rate)',unit:'cum',rate:450,sor:'PLACEHOLDER'},
+  {id:'ph-sand-filling',group:'Placeholder (demo)',kind:'sand-filling',name:'Sand filling (placeholder rate)',unit:'cum',rate:1200,sor:'PLACEHOLDER'},
+  {id:'ph-brickwork',group:'Placeholder (demo)',kind:'brickwork',name:'Brickwork (placeholder rate)',unit:'cum',rate:14500,sor:'PLACEHOLDER'},
+  {id:'ph-plaster',group:'Placeholder (demo)',kind:'plaster',name:'Plaster (placeholder rate)',unit:'sqm',rate:450,sor:'PLACEHOLDER'},
+  {id:'ph-paint',group:'Placeholder (demo)',kind:'paint',name:'Paint (placeholder rate)',unit:'sqm',rate:320,sor:'PLACEHOLDER'},
+  {id:'ph-tiles',group:'Placeholder (demo)',kind:'tiles',name:'Tiles (placeholder rate)',unit:'sqm',rate:1800,sor:'PLACEHOLDER'},
+  {id:'ph-ceiling',group:'Placeholder (demo)',kind:'ceiling',name:'False ceiling (placeholder rate)',unit:'sqm',rate:2200,sor:'PLACEHOLDER'},
+  {id:'ph-partition',group:'Placeholder (demo)',kind:'partition',name:'Partition (placeholder rate)',unit:'sqm',rate:3500,sor:'PLACEHOLDER'},
+  {id:'ph-door-window',group:'Placeholder (demo)',kind:'door-window',name:'Door / window (placeholder rate)',unit:'sqm',rate:8500,sor:'PLACEHOLDER'},
+  {id:'ph-other',group:'Placeholder (demo)',kind:'other',name:'Other item (placeholder rate)',unit:'nos',rate:1000,sor:'PLACEHOLDER'}
+];
+
+function isArr(x){return Object.prototype.toString.call(x)==='[object Array]';}
+function num(x){var n=parseFloat(String(x===null||x===undefined?'':x).replace(/,/g,''));return isFinite(n)?n:0;}
+function round3(x){return Math.round(x*1000)/1000;}
+function round2(x){return Math.round(x*100)/100;}
+function esc(s){return String(s===null||s===undefined?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;')
+  .replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+/* Bangladeshi / lakh grouping: 1,23,456.78 */
+function groupInt(s){
+  var neg=false;if(s.charAt(0)==='-'){neg=true;s=s.slice(1);}
+  if(s.length<=3)return (neg?'-':'')+s;
+  var tail=s.slice(-3),head=s.slice(0,-3),parts=[];
+  while(head.length>2){parts.unshift(head.slice(-2));head=head.slice(0,-2);}
+  if(head)parts.unshift(head);
+  return (neg?'-':'')+parts.join(',')+','+tail;
+}
+function fmtMoney(n){
+  n=round2(num(n));
+  var s=Math.abs(n).toFixed(2),dot=s.indexOf('.');
+  return (n<0?'-':'')+'Tk '+groupInt(s.slice(0,dot))+s.slice(dot);
+}
+function fmtQty(n){
+  n=round3(num(n));
+  var s=String(n);
+  if(s.indexOf('e')>-1||s.indexOf('E')>-1)s=n.toFixed(3);
+  var dot=s.indexOf('.');
+  if(dot>-1){s=s.replace(/0+$/,'').replace(/\.$/,'');dot=s.indexOf('.');}
+  if(dot===-1)return groupInt(s);
+  return groupInt(s.slice(0,dot))+s.slice(dot);
+}
+function fmtDate(iso){
+  var d=new Date(iso);if(isNaN(d.getTime()))return '';
+  var months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  var hh=d.getHours(),mm=d.getMinutes();
+  return d.getDate()+' '+months[d.getMonth()]+' '+d.getFullYear()+', '+(hh<10?'0':'')+hh+':'+(mm<10?'0':'')+mm;
+}
+function uid(){return 'id-'+new Date().getTime().toString(36)+'-'+Math.random().toString(36).slice(2,8);}
+
+/* ---------- units ---------- */
+function normUnit(u){
+  var s=String(u||'').toLowerCase().replace(/[\s.]/g,'');
+  if(s==='cum'||s==='m3'||s==='m³'||s==='cu.m'||s==='cubicmetre'||s==='cubicmeter')return 'cum';
+  if(s==='sqm'||s==='m2'||s==='m²'||s==='sq.m'||s==='squaremetre'||s==='squaremeter')return 'sqm';
+  if(s==='cft'||s==='ft3'||s==='cubicfeet'||s==='cubicfoot')return 'cft';
+  if(s==='sft'||s==='sqft'||s==='ft2'||s==='squarefeet'||s==='squarefoot')return 'sft';
+  if(s==='kg'||s==='kgs')return 'kg';
+  if(s==='tonne'||s==='tonnes'||s==='ton'||s==='tons'||s==='mt'||s==='t')return 'tonne';
+  if(s==='rm'||s==='rft'||s==='m'||s==='metre'||s==='meter'||s==='runningmetre')return 'rm';
+  if(s==='nos'||s==='no'||s==='pc'||s==='pcs'||s==='each'||s==='item')return 'nos';
+  return s;
+}
+/* Convert a line's stored base quantity (cft / sft / kg as calculated) into the
+   chosen item's unit. Returns null when the families do not match. */
+function convertBase(base,unit){
+  if(!base)return null;
+  var u=normUnit(unit);
+  if(base.cft!==null&&base.cft!==undefined){
+    if(u==='cum')return round3(base.cft/35.315);
+    if(u==='cft')return round3(base.cft);
+  }
+  if(base.sft!==null&&base.sft!==undefined){
+    if(u==='sqm')return round3(base.sft/10.764);
+    if(u==='sft')return round3(base.sft);
+  }
+  if(base.kg!==null&&base.kg!==undefined){
+    if(u==='kg')return round3(base.kg);
+    if(u==='tonne')return round3(base.kg/1000);
+  }
+  return null;
+}
+function baseNote(base,unit){
+  if(!base)return '';
+  var u=normUnit(unit);
+  if(base.cft!==null&&base.cft!==undefined&&(u==='cum'||u==='cft'))
+    return fmtQty(base.cft)+' cft'+(u==='cum'?' / 35.315 = '+fmtQty(base.cft/35.315)+' cum':'');
+  if(base.sft!==null&&base.sft!==undefined&&(u==='sqm'||u==='sft'))
+    return fmtQty(base.sft)+' sft'+(u==='sqm'?' / 10.764 = '+fmtQty(base.sft/10.764)+' sqm':'');
+  if(base.kg!==null&&base.kg!==undefined&&(u==='kg'||u==='tonne'))
+    return fmtQty(base.kg)+' kg'+(u==='tonne'?' / 1000 = '+fmtQty(base.kg/1000)+' tonne':'');
+  return '';
+}
+
+/* ---------- parsing saved calculations ----------
+   Saved shape: {type,title,inputs:[{label,value}],results:[text],summaryText,steelHints}
+   Result text lines look like (label and value may run together):
+     "Concrete, 1 Nos10.00 cft (0.28 m3)"   "Total steel28.18 kg"
+     "Plaster area40.00 sft"                "PCC12.00 cft, 2.00 bags"
+     "Wall volume, 2 Nos90.00 cft (2.55 m3)" "Net wall area, per wall100.00 sft"
+     "Paint area250.00 sft" / "Tile area..." / "Ceiling area..." / "Net partition area..."
+   Steps text looks like: "Concrete = (12/12) x ... = 10.00 cft",
+     "Plaster area = ... = 40.00 sft". Component lines (dry volume, sand,
+     aggregate, main steel, ties, plaster cement...) must not be picked up. */
+var NUM='([0-9][0-9,]*(?:\\.[0-9]+)?)';
+function calcLines(calc){
+  var parts=[];
+  if(calc&&isArr(calc.results))parts=parts.concat(calc.results);
+  if(calc&&calc.summaryText)parts.push(calc.summaryText);
+  var seen={},out=[];
+  parts.join('\n').split('\n').forEach(function(raw){
+    var line=String(raw||'').replace(/\s+/g,' ').trim();
+    if(line&&!seen[line]){seen[line]=1;out.push(line);}
+  });
+  return out;
+}
+/* Try each regex (in priority order) over all lines; first hit wins. */
+function findQty(lines,patterns){
+  for(var p=0;p<patterns.length;p++){
+    for(var i=0;i<lines.length;i++){
+      var m=lines[i].match(patterns[p]);
+      if(m)return {value:num(m[1]),line:lines[i]};
+    }
+  }
+  return null;
+}
+function rx(s){return new RegExp(s,'i');}
+function parseQuantities(calc){
+  var lines=calcLines(calc);
+  var q={};
+  function grab(key,patterns){
+    var hit=findQty(lines,patterns);
+    q[key]=hit?hit.value:null;
+    if(hit)q[key+'Line']=hit.line;
+  }
+  grab('concreteCft',[
+    rx('concrete,\\s*[0-9.]+\\s*nos\\s*'+NUM+'\\s*cft'),
+    rx('^concrete\\s*=.*=\\s*'+NUM+'\\s*cft'),
+    rx('^volume\\s*=.*=\\s*'+NUM+'\\s*cft'),
+    rx('concrete,\\s*per\\s+\\w+\\s*'+NUM+'\\s*cft')
+  ]);
+  grab('pccCft',[
+    rx('pcc[^=\\n]*=\\s*[^=\\n]*=\\s*'+NUM+'\\s*cft'),
+    rx('^pcc\\s*'+NUM+'\\s*cft'),
+    rx('pcc\\s+volume[^0-9]*'+NUM+'\\s*cft')
+  ]);
+  grab('steelKg',[
+    rx('total\\s+steel\\s*'+NUM+'\\s*kg'),
+    rx('shear\\s+wall\\s+steel[^0-9]*[0-9.]*\\s*(?:layers?)?[^0-9]*'+NUM+'\\s*kg'),
+    rx('^total\\s*=\\s*'+NUM+'\\s*kg')
+  ]);
+  grab('plasterSft',[
+    rx('plaster\\s+area,\\s*[0-9.]+\\s*nos\\s*'+NUM+'\\s*sft'),
+    rx('ceiling\\s+plaster\\s*'+NUM+'\\s*sft'),
+    rx('plaster\\s+area\\s*=.*=\\s*'+NUM+'\\s*sft'),
+    rx('plaster\\s+area\\s*'+NUM+'\\s*sft'),
+    rx('^plaster\\s*'+NUM+'\\s*sft')
+  ]);
+  grab('wallVolCft',[
+    rx('wall\\s+volume,\\s*[0-9.]+\\s*nos\\s*'+NUM+'\\s*cft'),
+    rx('wall\\s+volume,\\s*per\\s+wall\\s*'+NUM+'\\s*cft')
+  ]);
+  grab('wallAreaPerSft',[
+    rx('net\\s+wall\\s+area,\\s*per\\s+wall\\s*'+NUM+'\\s*sft'),
+    rx('net\\s+wall\\s+area\\s*'+NUM+'\\s*sft')
+  ]);
+  grab('paintSft',[rx('paint\\s+area\\s*'+NUM+'\\s*sft')]);
+  grab('tilesSft',[rx('tile\\s+area\\s*'+NUM+'\\s*sft')]);
+  grab('ceilingSft',[rx('ceiling\\s+area\\s*'+NUM+'\\s*sft')]);
+  grab('partitionSft',[rx('net\\s+partition\\s+area\\s*'+NUM+'\\s*sft'),
+                       rx('partition\\s+area\\s*'+NUM+'\\s*sft')]);
+  /* wall count: from the volume total label, else inputs */
+  q.wallNos=null;
+  var m=calcLines(calc).join('\n').match(/wall\s+volume,\s*([0-9.]+)\s*nos/i);
+  if(m)q.wallNos=num(m[1]);
+  if(!q.wallNos){
+    var inp=getInput(calc,/number of walls/i);
+    if(inp)q.wallNos=num(inp.value);
+  }
+  if(q.wallAreaPerSft!==null&&q.wallAreaPerSft!==undefined)
+    q.wallAreaSft=round3(q.wallAreaPerSft*(q.wallNos||1));
+  else q.wallAreaSft=null;
+  return q;
+}
+function getInput(calc,labelRx){
+  if(!calc||!isArr(calc.inputs))return null;
+  for(var i=0;i<calc.inputs.length;i++){
+    var inp=calc.inputs[i];
+    if(inp&&labelRx.test(String(inp.label||'')))return inp;
+  }
+  return null;
+}
+/* Input labels carry their unit, e.g. "Width b (inch)", "Height (ft)",
+   or in metric mode "Width b (mm)", "Height (m)". Convert length to feet. */
+function inputFt(calc,labelRx,defaultUnit){
+  var inp=getInput(calc,labelRx);
+  if(!inp)return null;
+  var v=num(inp.value);
+  if(!v)return null;
+  var label=String(inp.label||'').toLowerCase();
+  var unit=defaultUnit||'ft';
+  if(/\(mm\)/.test(label))unit='mm';
+  else if(/\(cm\)/.test(label))unit='cm';
+  else if(/\(inch\)/.test(label))unit='inch';
+  else if(/\(m\)/.test(label))unit='m';
+  else if(/\(ft\)/.test(label))unit='ft';
+  if(unit==='inch')return v/12;
+  if(unit==='mm')return v/304.8;
+  if(unit==='cm')return v/30.48;
+  if(unit==='m')return v*3.28084;
+  return v;
+}
+function inputNos(calc,labelRx){
+  var inp=getInput(calc,labelRx);
+  var v=inp?num(inp.value):0;
+  return v>0?v:1;
+}
+/* Shuttering area in sft, derived from inputs where possible.
+   Returns {sft,note} or null when inputs do not allow it. */
+function deriveShuttering(calc){
+  var type=String((calc&&calc.type)||'').toLowerCase();
+  var nos,sft;
+  if(type==='column'){
+    var h=inputFt(calc,/^height/i,'ft');
+    var dia=inputFt(calc,/^diameter/i,'inch');
+    var b=inputFt(calc,/^width b/i,'inch');
+    var d=inputFt(calc,/^depth d/i,'inch');
+    nos=inputNos(calc,/number of columns/i);
+    if(h&&dia){sft=Math.PI*dia*h*nos;
+      return {sft:round3(sft),note:'Shuttering derived: circumference x height x '+nos+' Nos = '+fmtQty(sft)+' sft.'};}
+    if(h&&b&&d){sft=2*(b+d)*h*nos;
+      return {sft:round3(sft),note:'Shuttering derived: perimeter 2(b+d) x height x '+nos+' Nos = '+fmtQty(sft)+' sft.'};}
+    return null;
+  }
+  if(type==='beam'){
+    var L=inputFt(calc,/^length/i,'ft');
+    var w=inputFt(calc,/^width w/i,'inch');
+    var bd=inputFt(calc,/^depth d/i,'inch');
+    nos=inputNos(calc,/number of beams/i);
+    if(L&&w&&bd){sft=(2*bd+w)*L*nos;
+      return {sft:round3(sft),note:'Shuttering derived approx: (2 x depth + width) x length x '+nos+' Nos = '+fmtQty(sft)+' sft. Check beam ends / slab junction.'};}
+    return null;
+  }
+  if(type==='slab'){
+    var sl=inputFt(calc,/^length/i,'ft');
+    var sb=inputFt(calc,/^width/i,'ft');
+    nos=inputNos(calc,/number of slabs/i);
+    if(sl&&sb){sft=sl*sb*nos;
+      return {sft:round3(sft),note:'Shuttering derived: slab soffit L x B x '+nos+' Nos = '+fmtQty(sft)+' sft (edge shuttering not added).'};}
+    return null;
+  }
+  if(type==='footing'){
+    var fl=inputFt(calc,/^length/i,'ft');
+    var fb=inputFt(calc,/^width/i,'ft');
+    var fd=inputFt(calc,/^depth/i,'inch');
+    nos=inputNos(calc,/number of footings/i);
+    if(fl&&fb&&fd){sft=2*(fl+fb)*fd*nos;
+      return {sft:round3(sft),note:'Shuttering derived approx: footing sides 2(L+B) x depth x '+nos+' Nos = '+fmtQty(sft)+' sft. Sloped part not measured separately.'};}
+    return null;
+  }
+  return null;
+}
+
+/* Suggested line specs for one calculation. Each spec:
+   {kind, base:{cft|sft|kg}, note, source} - qty/rate filled by materialize(). */
+function suggestLines(calc){
+  var type=String((calc&&calc.type)||'').toLowerCase();
+  var title=(calc&&calc.title)||type||'Calculation';
+  var q=parseQuantities(calc);
+  var specs=[],notes=[];
+  function add(kind,base,note,prefer,avoid){
+    specs.push({kind:kind,base:base||null,note:note||'',source:title,
+      prefer:prefer||[],avoid:avoid||[]});
+  }
+  function concrete(kind){
+    if(q.concreteCft)add(kind,{cft:q.concreteCft});
+    else{add(kind,null,'Concrete volume not found in the saved result - enter quantity manually.');
+      notes.push(title+': concrete volume not found in saved text.');}
+  }
+  function steel(required){
+    if(q.steelKg)add('reinforcement',{kg:q.steelKg});
+    else if(required){add('reinforcement',null,'Steel weight not found in the saved result - enter quantity manually.');
+      notes.push(title+': steel weight not found in saved text.');}
+  }
+  function shuttering(){
+    var sh=deriveShuttering(calc);
+    var prefer=type==='column'?['column']:type==='beam'?['beam']:
+      type==='slab'?['slab']:type==='footing'?['footing']:[];
+    var avoid=type==='beam'?['foundation','tie']:type==='slab'?['cornice','drop']:[];
+    if(sh&&sh.sft>0)add('shuttering',{sft:sh.sft},sh.note,prefer,avoid);
+    else add('shuttering',null,'Enter shuttering area (could not derive it from the saved inputs).',prefer,avoid);
+  }
+  function plaster(){
+    var prefer=type==='slab'?['ceiling']:[];
+    if(q.plasterSft)add('plaster',{sft:q.plasterSft},'',prefer);
+    else{add('plaster',null,'Plaster area not found (or zero) in the saved result - enter quantity manually, or untick.',prefer);
+      notes.push(title+': plaster area not found in saved text.');}
+  }
+  function area(kind,value,label){
+    if(value)add(kind,{sft:value});
+    else{add(kind,null,label+' area not found in the saved result - enter quantity manually.');
+      notes.push(title+': '+label.toLowerCase()+' area not found in saved text.');}
+  }
+  if(type==='footing'){
+    concrete('rcc-footing');steel(true);shuttering();
+    if(q.pccCft)add('pcc',{cft:q.pccCft},'',['pcc','foundation']);
+    else add('pcc',null,'PCC not found / not included in this calculation - enter quantity manually, or untick.',['pcc','foundation']);
+  }else if(type==='column'){
+    concrete('rcc-column');steel(true);shuttering();plaster();
+  }else if(type==='beam'||type==='slab'){
+    concrete('rcc-beam-slab');steel(true);shuttering();plaster();
+  }else if(type==='wall'){
+    var base={};
+    if(q.wallVolCft)base.cft=q.wallVolCft;
+    if(q.wallAreaSft)base.sft=q.wallAreaSft;
+    if(base.cft||base.sft)
+      add('brickwork',base,'Brickwork quantity follows the item unit: volume (cum) or net wall area (sqm).',
+        ['250mm'],['foundation','exposed']);
+    else{add('brickwork',null,'Wall volume/area not found in the saved result - enter quantity manually.');
+      notes.push(title+': wall volume/area not found in saved text.');}
+    plaster();
+    steel(false); /* shear-wall steel only when present */
+  }else if(type==='paint'){area('paint',q.paintSft,'Paint');
+  }else if(type==='tiles'){area('tiles',q.tilesSft,'Tile');
+  }else if(type==='ceiling'){area('ceiling',q.ceilingSft,'Ceiling');
+  }else if(type==='partition'){area('partition',q.partitionSft,'Partition');
+  }else{
+    /* quick / unknown type: suggest whatever quantities were found */
+    if(q.concreteCft)add('rcc-other',{cft:q.concreteCft});
+    if(q.wallVolCft||q.wallAreaSft){
+      var wb={};if(q.wallVolCft)wb.cft=q.wallVolCft;if(q.wallAreaSft)wb.sft=q.wallAreaSft;
+      add('brickwork',wb,'Brickwork quantity follows the item unit: volume (cum) or net wall area (sqm).');
+    }
+    if(q.steelKg)add('reinforcement',{kg:q.steelKg});
+    if(q.plasterSft)add('plaster',{sft:q.plasterSft});
+    if(q.paintSft)add('paint',{sft:q.paintSft});
+    if(q.tilesSft)add('tiles',{sft:q.tilesSft});
+    if(q.ceilingSft)add('ceiling',{sft:q.ceilingSft});
+    if(q.partitionSft)add('partition',{sft:q.partitionSft});
+    if(q.pccCft)add('pcc',{cft:q.pccCft});
+    if(!specs.length)notes.push(title+': no known quantity found in the saved text - add lines manually below.');
+  }
+  return {specs:specs,notes:notes,quantities:q};
+}
+
+/* ---------- items, lines, totals (pure) ---------- */
+function itemsOfKind(items,kind){
+  return (items||[]).filter(function(it){return it&&it.kind===kind;});
+}
+function effectiveRate(item,overrides){
+  if(!item)return 0;
+  if(overrides&&overrides[item.id]!==undefined&&overrides[item.id]!==null&&overrides[item.id]!=='')
+    return num(overrides[item.id]);
+  return num(item.rate);
+}
+/* Default variant: unit family must match the saved quantity first, then
+   name keywords for the element (e.g. column shuttering, PCC foundation),
+   avoiding add-on items. The user can always change the dropdown. */
+function pickVariant(variants,spec){
+  var best=null,bestScore=-Infinity;
+  (variants||[]).forEach(function(it,idx){
+    var score=-idx*0.01;
+    if(spec.base&&convertBase(spec.base,it.unit)!==null)score+=100;
+    var name=String(it.name||'').toLowerCase();
+    (spec.prefer||[]).forEach(function(k){if(name.indexOf(k)>-1)score+=10;});
+    (spec.avoid||[]).forEach(function(k){if(name.indexOf(k)>-1)score-=10;});
+    if(/addl|additional|extra/.test(name))score-=20;
+    if(score>bestScore){bestScore=score;best=it;}
+  });
+  return best;
+}
+function makeLine(spec,items,overrides){
+  var variants=itemsOfKind(items,spec.kind);
+  var item=pickVariant(variants,spec);
+  var qty=0,note=spec.note||'';
+  if(item){
+    var converted=convertBase(spec.base,item.unit);
+    if(converted!==null)qty=converted;
+    else if(spec.base)note=(note?note+' ':'')+'Saved quantity does not match this item unit ('+item.unit+') - enter quantity manually.';
+  }else{
+    note=(note?note+' ':'')+'No SoR item of this kind in the rate list - pick any item in the dropdown, or add your own item above.';
+  }
+  return {uid:uid(),kind:spec.kind,itemId:item?item.id:'',name:item?item.name:(KIND_LABELS[spec.kind]||spec.kind),
+    unit:item?item.unit:'',sor:item?(item.sor||''):'',qty:qty,
+    rate:item?effectiveRate(item,overrides):0,include:true,note:note,
+    source:spec.source||'',base:spec.base||null};
+}
+function materialize(specs,items,overrides){
+  return (specs||[]).map(function(s){return makeLine(s,items,overrides);});
+}
+function lineAmount(line){
+  if(!line||!line.include)return 0;
+  return round2(num(line.qty)*num(line.rate));
+}
+/* markups: {profit:{on,pct},overhead:{on,pct},vat:{on,pct}}
+   Each percentage is applied on the subtotal (not compounded). */
+function computeTotals(lines,markups){
+  var subtotal=0;
+  (lines||[]).forEach(function(l){subtotal+=lineAmount(l);});
+  subtotal=round2(subtotal);
+  function mk(m){return (m&&m.on)?round2(subtotal*num(m.pct)/100):0;}
+  var amounts={profit:mk(markups&&markups.profit),
+    overhead:mk(markups&&markups.overhead),vat:mk(markups&&markups.vat)};
+  return {subtotal:subtotal,amounts:amounts,
+    total:round2(subtotal+amounts.profit+amounts.overhead+amounts.vat)};
+}
+function sampleCalc(){
+  return {id:'sample-column',projectId:'',type:'column',title:'Sample column (demo)',
+    note:'',created:new Date().toISOString(),page:'column.html',
+    inputs:[{label:'Width b (inch)',value:'12'},{label:'Depth d (inch)',value:'12'},
+      {label:'Height (ft)',value:'10'},{label:'Number of columns (Nos)',value:'1'}],
+    results:['Concrete calculation Volume = 1 x 1 x 10 ft x 1 Nos = 10.00 cft',
+      'Steel calculation Total = 28.18 kg',
+      'Plaster calculation Area = 48" selected faces / 12 x 10 ft x 1 Nos = 40.00 sft'],
+    summaryText:'Concrete, per column10.00 cft\nConcrete, 1 Nos10.00 cft (0.28 m3)\n'
+      +'Total steel28.18 kg\nPlaster area40.00 sft',
+    steelHints:[{label:'Main bar dia',diameterMm:16}]};
+}
+
+var AmarRate={KINDS:KINDS,KIND_LABELS:KIND_LABELS,PLACEHOLDER_ITEMS:PLACEHOLDER_ITEMS,
+  parseQuantities:parseQuantities,deriveShuttering:deriveShuttering,suggestLines:suggestLines,
+  materialize:materialize,makeLine:makeLine,computeTotals:computeTotals,lineAmount:lineAmount,
+  convertBase:convertBase,effectiveRate:effectiveRate,sampleCalc:sampleCalc,
+  fmtMoney:fmtMoney,fmtQty:fmtQty,normUnit:normUnit};
+if(typeof window!=='undefined')window.AmarRate=AmarRate;
+if(typeof module!=='undefined'&&module.exports)module.exports=AmarRate;
+if(typeof document==='undefined'||!document.getElementById)return;
+
+/* ================= page (browser only) ================= */
+var $=function(id){return document.getElementById(id);};
+var KEY_PROJECTS='amarCivilProjects',KEY_OVERRIDES='amarRateOverrides',
+    KEY_CUSTOM='amarRateCustomItems',KEY_ESTIMATES='amarRateEstimates';
+var storageBlocked=false;
+function showStorageWarning(){
+  var w=$('storageWarning');
+  if(w){w.hidden=false;w.innerHTML='<b>Browser storage is blocked.</b> Your rates, custom items and saved estimates cannot be kept permanently in this browser view. Open this site in Chrome (same browser for saving and viewing). Anything entered here now may be lost when you leave this page.';}
+}
+function loadJSON(key,fallback){
+  try{
+    var raw=window.localStorage.getItem(key);
+    if(!raw)return fallback;
+    var d=JSON.parse(raw);
+    return (d===null||d===undefined)?fallback:d;
+  }catch(e){storageBlocked=true;showStorageWarning();return fallback;}
+}
+function saveJSON(key,value){
+  try{window.localStorage.setItem(key,JSON.stringify(value));return true;}
+  catch(e){storageBlocked=true;showStorageWarning();return false;}
+}
+function loadProjects(){
+  var d=loadJSON(KEY_PROJECTS,{version:1,projects:[],calculations:[]});
+  if(!d||!isArr(d.projects)||!isArr(d.calculations))return {version:1,projects:[],calculations:[]};
+  return d;
+}
+function loadOverrides(){
+  var d=loadJSON(KEY_OVERRIDES,{});
+  return (d&&typeof d==='object'&&!isArr(d))?d:{};
+}
+function loadCustom(){
+  var d=loadJSON(KEY_CUSTOM,[]);
+  return isArr(d)?d.filter(function(it){return it&&it.id&&it.name;}):[];
+}
+function loadEstimates(){
+  var d=loadJSON(KEY_ESTIMATES,[]);
+  return isArr(d)?d.filter(function(e){return e&&e.id;}):[];
+}
+
+/* Rate data: real SoR items when rates-data.js loaded, else placeholders. */
+var usingPlaceholder=false;
+function sorItems(){
+  if(typeof window!=='undefined'&&isArr(window.RATE_ITEMS)&&window.RATE_ITEMS.length)
+    return window.RATE_ITEMS.filter(function(it){return it&&it.id&&it.name;});
+  return null;
+}
+function allItems(){
+  var base=sorItems();
+  usingPlaceholder=!base;
+  return (base||PLACEHOLDER_ITEMS).concat(loadCustom());
+}
+function groupLabelOf(item,groupNames){
+  var g=item&&item.group!==undefined&&item.group!==null?String(item.group):'Other';
+  return groupNames[g]||g;
+}
+/* RATE_GROUPS may be ["Earthwork",...] or [{id,name},...]; item.group may
+   hold either the id or the name. Normalise to ordered labels. */
+function groupInfo(items){
+  var names={},order=[];
+  var raw=(typeof window!=='undefined'&&isArr(window.RATE_GROUPS))?window.RATE_GROUPS:[];
+  raw.forEach(function(g){
+    if(typeof g==='string'){names[g]=g;if(order.indexOf(g)===-1)order.push(g);}
+    else if(g&&typeof g==='object'){
+      var label=String(g.name||g.label||g.title||g.id||'Other');
+      if(g.id!==undefined)names[String(g.id)]=label;
+      names[label]=label;
+      if(order.indexOf(label)===-1)order.push(label);
+    }
+  });
+  items.forEach(function(it){
+    var label=groupLabelOf(it,names);
+    if(order.indexOf(label)===-1)order.push(label);
+  });
+  return {names:names,order:order};
+}
+function findItem(items,id){
+  for(var i=0;i<items.length;i++)if(items[i].id===id)return items[i];
+  return null;
+}
+
+/* ---------- state ---------- */
+var currentLines=[];
+var currentProjectId='',currentProjectName='';
+
+function readMarkups(){
+  return {
+    profit:{on:$('mkProfitOn').checked,pct:num($('mkProfitPct').value)},
+    overhead:{on:$('mkOverheadOn').checked,pct:num($('mkOverheadPct').value)},
+    vat:{on:$('mkVatOn').checked,pct:num($('mkVatPct').value)}
+  };
+}
+function writeMarkups(m){
+  if(!m)return;
+  function set(prefix,v){
+    if(!v)return;
+    $(prefix+'On').checked=v.on!==false;
+    $(prefix+'Pct').value=(v.pct===undefined||v.pct===null)?$(prefix+'Pct').value:v.pct;
+  }
+  set('mkProfit',m.profit);set('mkOverhead',m.overhead);set('mkVat',m.vat);
+}
+
+/* ---------- 01 rate items list ---------- */
+function renderGroupFilter(){
+  var items=allItems(),info=groupInfo(items),sel=$('groupFilter'),keep=sel.value;
+  sel.innerHTML='<option value="">All groups</option>'+info.order.map(function(g){
+    return '<option value="'+esc(g)+'">'+esc(g)+'</option>';}).join('');
+  sel.value=keep;
+  var cg=$('customGroup'),keepCg=cg.value;
+  var groups=info.order.slice();
+  if(groups.indexOf('My Items')===-1)groups.push('My Items');
+  cg.innerHTML=groups.map(function(g){
+    return '<option value="'+esc(g)+'">'+esc(g)+'</option>';}).join('');
+  cg.value=keepCg||'My Items';
+}
+function renderRateList(){
+  var items=allItems(),info=groupInfo(items),overrides=loadOverrides();
+  var query=String($('rateSearch').value||'').toLowerCase().trim();
+  var group=$('groupFilter').value;
+  var shown=items.filter(function(it){
+    var label=groupLabelOf(it,info.names);
+    if(group&&label!==group)return false;
+    if(!query)return true;
+    var hay=(it.name+' '+label+' '+(KIND_LABELS[it.kind]||it.kind||'')+' '+(it.sor||'')+' '+(it.unit||'')).toLowerCase();
+    return hay.indexOf(query)>-1;
+  });
+  $('rateCount').textContent=shown.length+' of '+items.length+' items'
+    +(usingPlaceholder?' · PLACEHOLDER demo rates (rates-data.js not loaded)':' · SoR rate = maximum regional rate');
+  if(!shown.length){
+    $('rateList').innerHTML='<div class="empty">No rate item matches that search. '
+      +'Try a shorter word, clear the group filter, or add your own item below.</div>';
+    return;
+  }
+  var html='';
+  info.order.forEach(function(g){
+    var inGroup=shown.filter(function(it){return groupLabelOf(it,info.names)===g;});
+    if(!inGroup.length)return;
+    html+='<div class="grouphead">'+esc(g.toUpperCase())+'</div>';
+    inGroup.forEach(function(it){
+      var ov=overrides[it.id];
+      var hasOv=ov!==undefined&&ov!==null&&ov!=='';
+      var eff=effectiveRate(it,overrides);
+      html+='<div class="rateitem">'
+        +'<div class="nm">'+esc(it.name)
+        +(it.custom?' <span class="tagyou">YOUR ITEM</span>':'')+'</div>'
+        +'<div class="meta">'+esc(KIND_LABELS[it.kind]||it.kind||'')
+        +(it.sor?' · SoR '+esc(it.sor):'')+' · per '+esc(it.unit||'')+'</div>'
+        +'<div class="rategrid">'
+        +'<div><div class="lab">'+(it.custom?'YOUR RATE':'SoR RATE (MAX REGIONAL)')+'</div>'
+        +'<div class="sorval">'+fmtMoney(it.rate)+' / '+esc(it.unit||'')+'</div></div>'
+        +'<div><div class="lab">YOUR RATE (Tk / '+esc(it.unit||'')+')</div>'
+        +'<input type="number" inputmode="decimal" min="0" step="any" data-override="'+esc(it.id)+'" '
+        +'value="'+(hasOv?esc(ov):'')+'" placeholder="'+esc(it.rate)+'" aria-label="Your rate for '+esc(it.name)+'"></div>'
+        +'</div>'
+        +'<div class="eff">Rate used: <b>'+fmtMoney(eff)+' / '+esc(it.unit||'')+'</b>'
+        +(hasOv?' (your rate)':'')+'</div>'
+        +((hasOv||it.custom)?'<div class="actions">'
+          +(hasOv?'<button class="small" data-clear-override="'+esc(it.id)+'">Clear my rate</button>':'')
+          +(it.custom?'<button class="small danger" data-delete-custom="'+esc(it.id)+'">Delete my item</button>':'')
+          +'</div>':'')
+        +'</div>';
+    });
+  });
+  $('rateList').innerHTML=html;
+  Array.prototype.forEach.call($('rateList').querySelectorAll('[data-override]'),function(inp){
+    inp.addEventListener('change',function(){
+      var id=inp.getAttribute('data-override'),val=String(inp.value||'').trim();
+      var itemsNow=allItems(),item=findItem(itemsNow,id);
+      if(item&&item.custom){
+        var custom=loadCustom();
+        custom.forEach(function(c){if(c.id===id&&val!=='')c.rate=num(val);});
+        saveJSON(KEY_CUSTOM,custom);
+      }else{
+        var ov2=loadOverrides();
+        if(val==='')delete ov2[id];else ov2[id]=num(val);
+        saveJSON(KEY_OVERRIDES,ov2);
+      }
+      renderRateList();renderAddLineSelect();
+    });
+  });
+  Array.prototype.forEach.call($('rateList').querySelectorAll('[data-clear-override]'),function(btn){
+    btn.addEventListener('click',function(){
+      var ov2=loadOverrides();
+      delete ov2[btn.getAttribute('data-clear-override')];
+      saveJSON(KEY_OVERRIDES,ov2);
+      renderRateList();renderAddLineSelect();
+    });
+  });
+  Array.prototype.forEach.call($('rateList').querySelectorAll('[data-delete-custom]'),function(btn){
+    btn.addEventListener('click',function(){
+      if(!confirm('Delete this item of yours?'))return;
+      var id=btn.getAttribute('data-delete-custom');
+      saveJSON(KEY_CUSTOM,loadCustom().filter(function(c){return c.id!==id;}));
+      renderGroupFilter();renderRateList();renderAddLineSelect();
+    });
+  });
+}
+
+/* ---------- 02 add own item ---------- */
+function addCustomItem(){
+  var name=String($('customName').value||'').trim();
+  var unit=String($('customUnit').value||'').trim();
+  var rate=num($('customRate').value);
+  if(!name){$('customMsg').textContent='Give your item a name first.';$('customName').focus();return;}
+  if(!unit){$('customMsg').textContent='Give your item a unit (cum, sqm, kg...).';$('customUnit').focus();return;}
+  if(!(rate>0)){$('customMsg').textContent='Enter your rate for this item.';$('customRate').focus();return;}
+  var custom=loadCustom();
+  custom.push({id:'custom-'+uid(),group:$('customGroup').value||'My Items',
+    kind:$('customKind').value||'other',name:name,unit:unit,rate:rate,sor:'YOUR ITEM',custom:true});
+  var ok=saveJSON(KEY_CUSTOM,custom);
+  $('customMsg').textContent=ok?('Added "'+name+'". It now appears in the rate list and in the builder dropdowns.')
+    :'Item added for this page, but browser storage is blocked so it will not be kept.';
+  $('customName').value='';$('customRate').value='';
+  renderGroupFilter();renderRateList();renderAddLineSelect();
+}
+
+/* ---------- 03 builder ---------- */
+function renderProjects(){
+  var d=loadProjects(),sel=$('projectSelect'),keep=sel.value;
+  if(!d.projects.length){
+    sel.innerHTML='<option value="">No saved projects yet</option>';
+    $('calcSelect').innerHTML='<option value="">Nothing to load</option>';
+    $('builderMsg').innerHTML='No saved projects in this browser yet. Open a calculator '
+      +'(footing, column, wall...), tap <b>Save to Project</b>, then come back here. '
+      +'Or tap <b>Try sample column</b> to test the builder right now.';
+    return;
+  }
+  sel.innerHTML=d.projects.map(function(p){
+    return '<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>';}).join('');
+  if(keep&&findItem(d.projects,keep))sel.value=keep;
+  renderCalcOptions();
+}
+function renderCalcOptions(){
+  var d=loadProjects(),pid=$('projectSelect').value,sel=$('calcSelect');
+  var calcs=d.calculations.filter(function(c){return c.projectId===pid;});
+  if(!calcs.length){
+    sel.innerHTML='<option value="">No calculations saved in this project</option>';
+    return;
+  }
+  sel.innerHTML='<option value="__all__">Whole project ('+calcs.length+' calculations)</option>'
+    +calcs.map(function(c){
+      return '<option value="'+esc(c.id)+'">'+esc(c.title||c.type||'Calculation')+'</option>';}).join('');
+  /* default to the first single calculation when there is only one */
+  sel.value=calcs.length===1?calcs[0].id:'__all__';
+}
+function loadSuggested(){
+  var d=loadProjects(),pid=$('projectSelect').value,cid=$('calcSelect').value;
+  var project=findItem(d.projects,pid);
+  if(!project){
+    $('builderMsg').innerHTML='No saved project selected. Calculate something first and '
+      +'tap <b>Save to Project</b>, or use <b>Try sample column</b>.';
+    return;
+  }
+  var calcs=d.calculations.filter(function(c){return c.projectId===pid;});
+  if(cid!=='__all__')calcs=calcs.filter(function(c){return c.id===cid;});
+  if(!calcs.length){
+    $('builderMsg').textContent='This project has no saved calculations yet. '
+      +'Open a calculator, do the calculation and tap Save to Project.';
+    return;
+  }
+  var items=allItems(),overrides=loadOverrides(),specs=[],notes=[];
+  calcs.forEach(function(c){
+    var r=suggestLines(c);
+    specs=specs.concat(r.specs);notes=notes.concat(r.notes);
+  });
+  currentLines=materialize(specs,items,overrides);
+  currentProjectId=project.id;currentProjectName=project.name;
+  var calcTitle=cid==='__all__'?'Whole project ('+calcs.length+' calculations)':(calcs[0].title||calcs[0].type||'Calculation');
+  if(!$('estimateTitle').value.trim()||$('estimateTitle').getAttribute('data-auto')==='1'){
+    $('estimateTitle').value=project.name+' - '+calcTitle;
+    $('estimateTitle').setAttribute('data-auto','1');
+  }
+  $('builderMsg').textContent='Loaded '+currentLines.length+' suggested line(s) from '
+    +(cid==='__all__'?calcs.length+' calculations':('\"'+calcTitle+'\"'))
+    +'. Check each quantity, variant and rate before saving or printing.';
+  showParseNotes(notes);
+  renderLines();
+}
+function loadSample(){
+  var calc=sampleCalc(),items=allItems(),overrides=loadOverrides();
+  var r=suggestLines(calc);
+  currentLines=materialize(r.specs,items,overrides);
+  currentProjectId='';currentProjectName='Sample (demo)';
+  $('estimateTitle').value='Sample column - rate estimate';
+  $('estimateTitle').setAttribute('data-auto','1');
+  $('builderMsg').textContent='Sample column loaded: concrete 10 cft, steel 28.18 kg, '
+    +'plaster 40 sft, shuttering derived from 12" x 12" x 10 ft. '
+    +(usingPlaceholder?'Rates are PLACEHOLDER demo rates until rates-data.js is present.'
+      :'Rates use a default SoR variant of each kind (or your rate where set) - change variants in the dropdowns.');
+  showParseNotes(r.notes);
+  renderLines();
+}
+function showParseNotes(notes){
+  var box=$('parseNotes');
+  if(!notes||!notes.length){box.hidden=true;box.innerHTML='';return;}
+  box.hidden=false;
+  box.innerHTML='<b>Check these:</b><br>'+notes.map(esc).join('<br>');
+}
+function variantOptions(line,items,info){
+  var variants=itemsOfKind(items,line.kind);
+  var html='';
+  if(variants.length){
+    html+=variants.map(function(it){
+      return '<option value="'+esc(it.id)+'"'+(it.id===line.itemId?' selected':'')+'>'
+        +esc(it.name)+' ('+esc(it.unit||'')+')'+(it.sor?' · SoR '+esc(it.sor):'')+'</option>';
+    }).join('');
+  }
+  /* keep the current item selectable even if its kind differs (manual lines,
+     loaded estimates, or a kind with no SoR item) */
+  if(line.itemId&&!findItem(variants,line.itemId)){
+    var cur=findItem(items,line.itemId);
+    html+='<option value="'+esc(line.itemId)+'" selected>'
+      +esc(cur?cur.name:line.name)+' ('+esc(line.unit||'')+')</option>';
+  }
+  if(!variants.length){
+    html+='<optgroup label="All items (no item of this kind)">'
+      +items.map(function(it){
+        return '<option value="'+esc(it.id)+'"'+(it.id===line.itemId?' selected':'')+'>'
+          +esc(it.name)+' ('+esc(it.unit||'')+')</option>';}).join('')
+      +'</optgroup>';
+  }
+  if(!line.itemId)html='<option value="" selected>Choose an item...</option>'+html;
+  return html;
+}
+function renderLines(){
+  var wrap=$('linesWrap'),items=allItems(),info=groupInfo(items);
+  if(!currentLines.length){
+    wrap.innerHTML='<div class="empty">No lines yet. Load suggested lines from a saved '
+      +'calculation, try the sample column, or add a line manually below.</div>';
+    renderTotals();return;
+  }
+  wrap.innerHTML=currentLines.map(function(line,i){
+    var conv=baseNote(line.base,line.unit);
+    return '<div class="line'+(line.include?'':' off')+'" data-line="'+i+'">'
+      +'<div class="lhead"><input type="checkbox" data-f="include" '+(line.include?'checked':'')
+      +' aria-label="Include this line">'
+      +'<div class="grow"><div class="kind">'+esc((KIND_LABELS[line.kind]||line.kind||'').toUpperCase())+'</div>'
+      +(line.source?'<div class="src">From: '+esc(line.source)+'</div>':'')+'</div>'
+      +'<button class="small danger" data-f="remove">Remove</button></div>'
+      +'<label class="fld">Item (variants of this kind)'
+      +'<select data-f="item">'+variantOptions(line,items,info)+'</select></label>'
+      +'<div class="linegrid">'
+      +'<div><div class="lab">QUANTITY ('+esc(line.unit||'unit')+')</div>'
+      +'<input type="number" inputmode="decimal" min="0" step="any" data-f="qty" value="'+esc(line.qty)+'"></div>'
+      +'<div><div class="lab">RATE (Tk / '+esc(line.unit||'unit')+')</div>'
+      +'<input type="number" inputmode="decimal" min="0" step="any" data-f="rate" value="'+esc(line.rate)+'"></div>'
+      +'</div>'
+      +(conv?'<div class="note mono" style="margin:7px 0 0">Quantity: '+esc(conv)+'</div>':'')
+      +(line.note?'<div class="linenote">'+esc(line.note)+'</div>':'')
+      +'<div class="amount"><span>Amount</span><span data-f="amount">'+fmtMoney(lineAmount(line))+'</span></div>'
+      +'</div>';
+  }).join('');
+  Array.prototype.forEach.call(wrap.querySelectorAll('.line'),function(el){
+    var i=parseInt(el.getAttribute('data-line'),10),line=currentLines[i];
+    function field(name){return el.querySelector('[data-f="'+name+'"]');}
+    field('include').addEventListener('change',function(){
+      line.include=this.checked;
+      el.className='line'+(line.include?'':' off');
+      field('amount').textContent=fmtMoney(lineAmount(line));
+      renderTotals();
+    });
+    field('remove').addEventListener('click',function(){
+      currentLines.splice(i,1);renderLines();
+    });
+    field('item').addEventListener('change',function(){
+      var item=findItem(allItems(),this.value);
+      if(!item)return;
+      line.itemId=item.id;line.name=item.name;line.unit=item.unit;line.sor=item.sor||'';
+      line.kind=item.kind||line.kind;
+      line.rate=effectiveRate(item,loadOverrides());
+      var converted=convertBase(line.base,item.unit);
+      if(converted!==null)line.qty=converted;
+      renderLines();
+    });
+    field('qty').addEventListener('input',function(){
+      line.qty=num(this.value);
+      field('amount').textContent=fmtMoney(lineAmount(line));
+      renderTotals();
+    });
+    field('rate').addEventListener('input',function(){
+      line.rate=num(this.value);
+      field('amount').textContent=fmtMoney(lineAmount(line));
+      renderTotals();
+    });
+  });
+  renderTotals();
+}
+function renderAddLineSelect(){
+  var items=allItems(),info=groupInfo(items),sel=$('addLineSelect'),keep=sel.value;
+  sel.innerHTML=info.order.map(function(g){
+    var inGroup=items.filter(function(it){return groupLabelOf(it,info.names)===g;});
+    if(!inGroup.length)return '';
+    return '<optgroup label="'+esc(g)+'">'+inGroup.map(function(it){
+      return '<option value="'+esc(it.id)+'">'+esc(it.name)+' ('+esc(it.unit||'')+')'
+        +(it.sor?' · SoR '+esc(it.sor):'')+'</option>';}).join('')+'</optgroup>';
+  }).join('');
+  if(keep&&findItem(items,keep))sel.value=keep;
+}
+function addManualLine(){
+  var item=findItem(allItems(),$('addLineSelect').value);
+  if(!item){$('builderMsg').textContent='Choose an item to add first.';return;}
+  currentLines.push({uid:uid(),kind:item.kind||'other',itemId:item.id,name:item.name,
+    unit:item.unit,sor:item.sor||'',qty:1,rate:effectiveRate(item,loadOverrides()),
+    include:true,note:'Added manually - enter the quantity.',source:'Manual line',base:null});
+  renderLines();
+}
+
+/* ---------- 04 totals + 06 print sheet ---------- */
+function renderTotals(){
+  var t=computeTotals(currentLines,readMarkups());
+  $('subtotalOut').textContent=fmtMoney(t.subtotal);
+  $('mkProfitAmt').textContent=fmtMoney(t.amounts.profit);
+  $('mkOverheadAmt').textContent=fmtMoney(t.amounts.overhead);
+  $('mkVatAmt').textContent=fmtMoney(t.amounts.vat);
+  $('grandTotalOut').textContent=fmtMoney(t.total);
+  renderPrintSheet(t);
+  return t;
+}
+function renderPrintSheet(t){
+  t=t||computeTotals(currentLines,readMarkups());
+  var m=readMarkups();
+  var title=String($('estimateTitle').value||'').trim()||'Rate Estimate';
+  var included=currentLines.filter(function(l){return l.include;});
+  var rows='';
+  if(!included.length){
+    rows='<tr><td colspan="6">No lines ticked yet. Load suggested lines or add a line above, '
+      +'and the rate sheet will appear here.</td></tr>';
+  }else{
+    rows=included.map(function(l,i){
+      return '<tr><td class="num">'+(i+1)+'</td>'
+        +'<td>'+esc(l.name)+(l.sor?'<span class="sorno">SoR '+esc(l.sor)+'</span>':'')
+        +(l.source?'<span class="sorno">'+esc(l.source)+'</span>':'')+'</td>'
+        +'<td class="num">'+fmtQty(l.qty)+'</td>'
+        +'<td>'+esc(l.unit||'')+'</td>'
+        +'<td class="num">'+fmtMoney(l.rate).replace(/^Tk /,'')+'</td>'
+        +'<td class="num">'+fmtMoney(lineAmount(l)).replace(/^Tk /,'')+'</td></tr>';
+    }).join('');
+  }
+  function mkRow(label,mk,amount){
+    if(!mk.on)return '';
+    return '<tr><td colspan="5">'+label+' '+fmtQty(mk.pct)+'% on subtotal</td>'
+      +'<td class="num">'+fmtMoney(amount).replace(/^Tk /,'')+'</td></tr>';
+  }
+  $('printSheet').innerHTML=
+    '<div class="trademark">AMAR NIJER CIVIL APP<small>RATE ESTIMATE</small></div>'
+    +'<div class="kicker">RATE SHEET · SoR (MAX REGIONAL) / YOUR RATE</div>'
+    +'<h1>'+esc(title)+'</h1>'
+    +'<div class="pmeta">'
+    +(currentProjectName?'Project: '+esc(currentProjectName)+'<br>':'')
+    +'Date: '+esc(fmtDate(new Date().toISOString()))+'</div>'
+    +(usingPlaceholder?'<div class="warnbox"><b>Placeholder rates:</b> rates-data.js was not loaded, '
+      +'so these are demo rates, not SoR rates. Do not issue this sheet.</div>':'')
+    +'<table><thead><tr><th class="num">Sl</th><th>Item</th><th class="num">Qty</th>'
+    +'<th>Unit</th><th class="num">Rate (Tk)</th><th class="num">Amount (Tk)</th></tr></thead>'
+    +'<tbody>'+rows
+    +'<tr class="sub"><td colspan="5">Subtotal</td><td class="num">'
+    +fmtMoney(t.subtotal).replace(/^Tk /,'')+'</td></tr>'
+    +mkRow('Profit',m.profit,t.amounts.profit)
+    +mkRow('Overhead',m.overhead,t.amounts.overhead)
+    +mkRow('VAT',m.vat,t.amounts.vat)
+    +'<tr class="grandtr"><td colspan="5">Grand Total</td><td class="num">'
+    +fmtMoney(t.total).replace(/^Tk /,'')+'</td></tr>'
+    +'</tbody></table>'
+    +'<div class="pfoot">Basis: profit, overhead and VAT are each calculated on the subtotal '
+    +'(not compounded). Rates are maximum regional SoR rates unless a your-rate override is set.<br>'
+    +'Exported from Amar Nijer Civil App</div>';
+}
+
+/* ---------- 05 saved estimates ---------- */
+function saveEstimate(){
+  if(!currentLines.length){
+    $('saveMsg').textContent='Nothing to save yet - load suggested lines, try the sample, or add a line first.';
+    return;
+  }
+  var t=computeTotals(currentLines,readMarkups());
+  var title=String($('estimateTitle').value||'').trim()||'Rate Estimate';
+  var estimates=loadEstimates();
+  estimates.unshift({id:uid(),projectId:currentProjectId||'',
+    projectName:currentProjectName||'',calcTitle:title,
+    created:new Date().toISOString(),
+    lines:JSON.parse(JSON.stringify(currentLines)),
+    markups:readMarkups(),subtotal:t.subtotal,total:t.total});
+  var ok=saveJSON(KEY_ESTIMATES,estimates);
+  $('saveMsg').textContent=ok?('Saved "'+title+'" - grand total '+fmtMoney(t.total)+'.')
+    :'Estimate kept for this page only; browser storage is blocked.';
+  renderSaved();
+}
+function renderSaved(){
+  var estimates=loadEstimates(),wrap=$('savedList');
+  if(!estimates.length){
+    wrap.innerHTML='<div class="empty">No saved rate estimates yet. Build one above and tap '
+      +'<b>Save rate estimate</b>; it will be listed here to load or delete later.</div>';
+    return;
+  }
+  wrap.innerHTML='<div class="grouphead">SAVED RATE ESTIMATES</div>'+estimates.map(function(e){
+    return '<div class="card"><div class="t">'+esc(e.calcTitle||'Rate Estimate')+'</div>'
+      +'<div class="meta">'+(e.projectName?esc(e.projectName)+' · ':'')
+      +esc(fmtDate(e.created))+' · '+(isArr(e.lines)?e.lines.length:0)+' lines<br>'
+      +'Subtotal '+fmtMoney(e.subtotal)+' · Grand total <b>'+fmtMoney(e.total)+'</b></div>'
+      +'<div class="actions"><button class="primary" data-load-est="'+esc(e.id)+'">Load</button>'
+      +'<button class="danger" data-del-est="'+esc(e.id)+'">Delete</button></div></div>';
+  }).join('');
+  Array.prototype.forEach.call(wrap.querySelectorAll('[data-load-est]'),function(btn){
+    btn.addEventListener('click',function(){
+      var est=findItem(loadEstimates(),btn.getAttribute('data-load-est'));
+      if(!est)return;
+      currentLines=isArr(est.lines)?JSON.parse(JSON.stringify(est.lines)):[];
+      currentLines.forEach(function(l){if(!l.uid)l.uid=uid();});
+      currentProjectId=est.projectId||'';currentProjectName=est.projectName||'';
+      $('estimateTitle').value=est.calcTitle||'Rate Estimate';
+      $('estimateTitle').setAttribute('data-auto','0');
+      writeMarkups(est.markups);
+      $('saveMsg').textContent='Loaded "'+(est.calcTitle||'Rate Estimate')+'". '
+        +'Editing lines here does not change the saved copy until you save again.';
+      showParseNotes([]);
+      renderLines();
+      $('linesWrap').scrollIntoView();
+    });
+  });
+  Array.prototype.forEach.call(wrap.querySelectorAll('[data-del-est]'),function(btn){
+    btn.addEventListener('click',function(){
+      if(!confirm('Delete this saved rate estimate?'))return;
+      var id=btn.getAttribute('data-del-est');
+      saveJSON(KEY_ESTIMATES,loadEstimates().filter(function(e){return e.id!==id;}));
+      renderSaved();
+    });
+  });
+}
+
+/* ---------- init ---------- */
+function init(){
+  $('customKind').innerHTML=KINDS.map(function(k){
+    return '<option value="'+esc(k)+'">'+esc(KIND_LABELS[k])+'</option>';}).join('');
+  $('customKind').value='other';
+  if(!sorItems()){
+    var w=$('dataWarning');
+    w.hidden=false;
+    w.innerHTML='<b>Rate data not loaded:</b> rates-data.js is missing or empty, so the list below '
+      +'shows clearly labelled <b>placeholder demo rates</b> only, to let you try the builder. '
+      +'They are not SoR rates. Once rates-data.js is present, real SoR items will appear here.';
+  }
+  renderGroupFilter();
+  renderRateList();
+  renderAddLineSelect();
+  renderProjects();
+  renderLines();
+  renderSaved();
+  $('rateSearch').addEventListener('input',renderRateList);
+  $('groupFilter').addEventListener('change',renderRateList);
+  $('addCustom').addEventListener('click',addCustomItem);
+  $('projectSelect').addEventListener('change',renderCalcOptions);
+  $('loadLines').addEventListener('click',loadSuggested);
+  $('sampleBtn').addEventListener('click',loadSample);
+  $('addLineBtn').addEventListener('click',addManualLine);
+  $('estimateTitle').addEventListener('input',function(){
+    this.setAttribute('data-auto','0');renderTotals();
+  });
+  ['mkProfitOn','mkProfitPct','mkOverheadOn','mkOverheadPct','mkVatOn','mkVatPct'].forEach(function(id){
+    $(id).addEventListener('input',renderTotals);
+    $(id).addEventListener('change',renderTotals);
+  });
+  $('saveEstimate').addEventListener('click',saveEstimate);
+  $('printBtn').addEventListener('click',function(){renderTotals();window.print();});
+}
+try{init();}
+catch(err){
+  var box=$('initError');
+  if(box){
+    box.hidden=false;
+    box.innerHTML='<b>Rate page could not be loaded.</b> Your saved projects and rates are still '
+      +'in this browser; nothing was deleted. Try reloading the page. If it keeps happening, '
+      +'open this page in Chrome (same browser where you saved) and send a screenshot of this '
+      +'message.<br><code>'+esc(err&&err.message?err.message:String(err))+'</code>'
+      +'<div class="actions"><button class="primary" onclick="location.reload()">Reload page</button></div>';
+  }
+}
+})();
+</script>
+</body>
+</html>
